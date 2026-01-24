@@ -116,10 +116,10 @@ function CohortCard({ cohort }: { cohort: Cohort }) {
 
       {/* CTA */}
       <Link
-        to={`/apply/${cohort.slug}`}
+        to={`/cohorts/${cohort.slug}`}
         className="btn-primary btn-md w-full text-center flex items-center justify-center gap-2"
       >
-        Apply Now
+        View Program
         <ChevronRight size={16} />
       </Link>
     </div>

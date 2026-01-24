@@ -4,7 +4,18 @@ Admin configuration for cohorts app.
 
 from django.contrib import admin
 
-from .models import Cohort, PricingTier
+from .models import (
+    Cohort,
+    CurriculumModule,
+    FAQ,
+    HeroStat,
+    Inclusion,
+    Instructor,
+    LandingPageContent,
+    PainPoint,
+    PricingTier,
+    Transformation,
+)
 
 
 class PricingTierInline(admin.TabularInline):
@@ -79,3 +90,101 @@ class PricingTierAdmin(admin.ModelAdmin):
         if obj.original_price_inr:
             return f"Rs. {obj.original_price_inr:,.0f}"
         return "-"
+
+
+# =============================================================================
+# LANDING PAGE CONTENT ADMIN
+# =============================================================================
+
+
+class HeroStatInline(admin.TabularInline):
+    """Inline admin for hero stats."""
+
+    model = HeroStat
+    extra = 0
+    fields = ("value", "label", "display_order")
+
+
+class PainPointInline(admin.TabularInline):
+    """Inline admin for pain points."""
+
+    model = PainPoint
+    extra = 0
+    fields = ("title", "description", "display_order")
+
+
+class TransformationInline(admin.TabularInline):
+    """Inline admin for transformations."""
+
+    model = Transformation
+    extra = 0
+    fields = ("before", "after", "display_order")
+
+
+class InclusionInline(admin.TabularInline):
+    """Inline admin for inclusions."""
+
+    model = Inclusion
+    extra = 0
+    fields = ("title", "description", "icon", "display_order")
+
+
+class CurriculumModuleInline(admin.TabularInline):
+    """Inline admin for curriculum modules."""
+
+    model = CurriculumModule
+    extra = 0
+    fields = ("week", "title", "topics", "project", "display_order")
+
+
+class FAQInline(admin.TabularInline):
+    """Inline admin for FAQs."""
+
+    model = FAQ
+    extra = 0
+    fields = ("question", "answer", "display_order")
+
+
+@admin.register(LandingPageContent)
+class LandingPageContentAdmin(admin.ModelAdmin):
+    """Admin interface for LandingPageContent model."""
+
+    list_display = ("cohort", "hero_headline", "has_video", "updated_at")
+    list_filter = ("cohort",)
+    search_fields = ("cohort__name", "hero_headline", "hero_subheadline")
+
+    fieldsets = (
+        (None, {"fields": ("cohort",)}),
+        ("Hero Section", {"fields": ("hero_headline", "hero_subheadline", "video_url", "video_thumbnail")}),
+        ("Trust Elements", {"fields": ("refund_policy",)}),
+        ("Timestamps", {"fields": ("created_at", "updated_at")}),
+    )
+
+    readonly_fields = ("created_at", "updated_at")
+    inlines = [
+        HeroStatInline,
+        PainPointInline,
+        TransformationInline,
+        InclusionInline,
+        CurriculumModuleInline,
+        FAQInline,
+    ]
+
+    @admin.display(description="Has Video", boolean=True)
+    def has_video(self, obj):
+        return bool(obj.video_url)
+
+
+@admin.register(Instructor)
+class InstructorAdmin(admin.ModelAdmin):
+    """Admin interface for Instructor model."""
+
+    list_display = ("name", "title", "landing_content")
+    list_filter = ("landing_content__cohort",)
+    search_fields = ("name", "title", "bio")
+
+    fieldsets = (
+        (None, {"fields": ("landing_content",)}),
+        ("Profile", {"fields": ("name", "title", "bio", "photo_url", "linkedin_url")}),
+        ("Credentials", {"fields": ("credentials",)}),
+    )

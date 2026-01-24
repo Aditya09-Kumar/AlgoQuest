@@ -51,6 +51,78 @@ export interface PricingTier {
   display_order: number;
 }
 
+// Landing Page Content Types
+export interface HeroStat {
+  id: string;
+  value: string;
+  label: string;
+  display_order: number;
+}
+
+export interface PainPoint {
+  id: string;
+  title: string;
+  description: string;
+  display_order: number;
+}
+
+export interface Transformation {
+  id: string;
+  before: string;
+  after: string;
+  display_order: number;
+}
+
+export interface Inclusion {
+  id: string;
+  title: string;
+  description: string;
+  icon: string;
+  display_order: number;
+}
+
+export interface CurriculumModule {
+  id: string;
+  week: string;
+  title: string;
+  topics: string[];
+  project: string;
+  display_order: number;
+}
+
+export interface FAQ {
+  id: string;
+  question: string;
+  answer: string;
+  display_order: number;
+}
+
+export interface Instructor {
+  id: string;
+  name: string;
+  title: string;
+  bio: string;
+  photo_url: string;
+  linkedin_url: string;
+  credentials: string[];
+}
+
+export interface LandingPageContent {
+  id: string;
+  hero_headline: string;
+  hero_subheadline: string;
+  video_url: string;
+  video_thumbnail: string;
+  refund_policy: string;
+  stats: HeroStat[];
+  pain_points: PainPoint[];
+  transformations: Transformation[];
+  inclusions: Inclusion[];
+  curriculum_modules: CurriculumModule[];
+  faqs: FAQ[];
+  instructor: Instructor | null;
+}
+
 export interface Cohort {
   id: string;
   name: string;
@@ -65,6 +137,7 @@ export interface Cohort {
   is_active: boolean;
   is_featured: boolean;
   pricing_tiers?: PricingTier[];
+  landing_content?: LandingPageContent;
 }
 
 export interface Application {
