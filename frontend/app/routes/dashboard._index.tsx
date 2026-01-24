@@ -2,43 +2,51 @@
  * Dashboard Home Page
  *
  * Shows an overview of user's courses, recent activity, and quick actions.
- * This is a placeholder that will be expanded with actual course data.
  */
 
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
 import { json } from "@remix-run/node";
 import { Link, useLoaderData } from "@remix-run/react";
-import { BookOpen, Clock, Trophy, ArrowRight } from "lucide-react";
-import { requireUser } from "~/lib/auth.server";
+import { BookOpen, Clock, Trophy, ArrowRight, Calendar, Play } from "lucide-react";
+import { requireAuth } from "~/lib/auth.server";
+import { getEnrollments, getOrders } from "~/lib/api.server";
 
 export const meta: MetaFunction = () => {
   return [{ title: "Dashboard - AlgoQuest" }];
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireUser(request);
+  const { user, accessToken } = await requireAuth(request);
 
-  // TODO: Fetch user's enrolled courses and progress
-  // For now, return placeholder data
+  // Fetch enrollments and orders in parallel
+  const [enrollmentsResponse, ordersResponse] = await Promise.all([
+    getEnrollments(accessToken),
+    getOrders(accessToken),
+  ]);
+
+  const enrollments = enrollmentsResponse.results;
+  const orders = ordersResponse.results;
+
+  // Calculate stats
+  const stats = {
+    enrolledCourses: enrollments.length,
+    completedLessons: 0, // TODO: Track lesson progress
+    hoursLearned: 0, // TODO: Track time spent
+    totalPaid: orders
+      .filter((o) => o.status === "paid")
+      .reduce((sum, o) => sum + o.amount, 0),
+  };
 
   return json({
     user,
-    stats: {
-      enrolledCourses: 0,
-      completedLessons: 0,
-      hoursLearned: 0,
-    },
-    recentCourses: [] as Array<{
-      id: string;
-      title: string;
-      progress: number;
-      lastAccessed: string;
-    }>,
+    stats,
+    enrollments,
+    recentOrders: orders.slice(0, 3),
   });
 }
 
 export default function DashboardIndex() {
-  const { user, stats, recentCourses } = useLoaderData<typeof loader>();
+  const { user, stats, enrollments, recentOrders } = useLoaderData<typeof loader>();
 
   const firstName = user.full_name.split(" ")[0];
 
@@ -99,28 +107,64 @@ export default function DashboardIndex() {
         </div>
       </div>
 
-      {/* Recent Courses / Empty State */}
+      {/* Enrolled Courses */}
       <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
-        <div className="px-6 py-4 border-b border-gray-200">
+        <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
           <h2 className="text-lg font-semibold text-gray-900">My Courses</h2>
+          {enrollments.length > 0 && (
+            <Link
+              to="/dashboard/courses"
+              className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+            >
+              View all
+            </Link>
+          )}
         </div>
 
-        {recentCourses.length > 0 ? (
+        {enrollments.length > 0 ? (
           <div className="divide-y divide-gray-100">
-            {recentCourses.map((course) => (
-              <Link
-                key={course.id}
-                to={`/dashboard/courses/${course.id}`}
+            {enrollments.slice(0, 3).map((enrollment) => (
+              <div
+                key={enrollment.id}
                 className="flex items-center gap-4 p-6 hover:bg-gray-50 transition-colors"
               >
-                <div className="flex-1">
-                  <h3 className="font-medium text-gray-900">{course.title}</h3>
-                  <p className="text-sm text-gray-500">
-                    {course.progress}% complete
-                  </p>
+                <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center">
+                  <BookOpen className="text-primary-600" size={20} />
                 </div>
-                <ArrowRight size={18} className="text-gray-400" />
-              </Link>
+                <div className="flex-1 min-w-0">
+                  <h3 className="font-medium text-gray-900 truncate">
+                    {enrollment.cohort.name}
+                  </h3>
+                  <div className="flex items-center gap-3 mt-1 text-sm text-gray-500">
+                    <span className="flex items-center gap-1">
+                      <Calendar size={14} />
+                      Starts{" "}
+                      {new Date(enrollment.cohort.start_date).toLocaleDateString(
+                        "en-IN",
+                        { day: "numeric", month: "short" }
+                      )}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-xs font-medium ${
+                        enrollment.status === "active"
+                          ? "bg-success-100 text-success-700"
+                          : enrollment.status === "completed"
+                          ? "bg-primary-100 text-primary-700"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {enrollment.status_display}
+                    </span>
+                  </div>
+                </div>
+                <Link
+                  to={`/dashboard/courses/${enrollment.id}`}
+                  className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white text-sm font-medium rounded-lg hover:bg-primary-700 transition-colors"
+                >
+                  <Play size={14} />
+                  Continue
+                </Link>
+              </div>
             ))}
           </div>
         ) : (
@@ -145,6 +189,51 @@ export default function DashboardIndex() {
           </div>
         )}
       </div>
+
+      {/* Recent Orders */}
+      {recentOrders.length > 0 && (
+        <div className="bg-white rounded-xl border border-gray-200 overflow-hidden">
+          <div className="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 className="text-lg font-semibold text-gray-900">Recent Orders</h2>
+            <Link
+              to="/dashboard/orders"
+              className="text-sm text-primary-600 hover:text-primary-700 font-medium"
+            >
+              View all
+            </Link>
+          </div>
+          <div className="divide-y divide-gray-100">
+            {recentOrders.map((order) => (
+              <div key={order.id} className="flex items-center justify-between p-4">
+                <div>
+                  <p className="font-medium text-gray-900">{order.cohort_name}</p>
+                  <p className="text-sm text-gray-500">{order.pricing_tier_name}</p>
+                </div>
+                <div className="text-right">
+                  <p className="font-medium text-gray-900">
+                    {new Intl.NumberFormat("en-IN", {
+                      style: "currency",
+                      currency: "INR",
+                      maximumFractionDigits: 0,
+                    }).format(order.amount / 100)}
+                  </p>
+                  <span
+                    className={`text-xs font-medium ${
+                      order.status === "paid"
+                        ? "text-success-600"
+                        : order.status === "pending" || order.status === "created"
+                        ? "text-warning-600"
+                        : "text-gray-500"
+                    }`}
+                  >
+                    {order.status_display}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       {/* Quick Actions */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

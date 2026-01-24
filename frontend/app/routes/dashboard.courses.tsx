@@ -2,41 +2,32 @@
  * Dashboard Courses Page
  *
  * Shows user's enrolled courses and their progress.
- * This is a placeholder that will be connected to the cohorts/enrollments API.
  */
 
 import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
 import { json } from "@remix-run/node";
 import { Link, useLoaderData } from "@remix-run/react";
-import { BookOpen, Play, Clock, Trophy, ArrowRight } from "lucide-react";
-import { requireUser } from "~/lib/auth.server";
+import { BookOpen, Play, Calendar, Users, ArrowRight, Clock } from "lucide-react";
+import { requireAuth } from "~/lib/auth.server";
+import { getEnrollments } from "~/lib/api.server";
 
 export const meta: MetaFunction = () => {
   return [{ title: "My Courses - AlgoQuest" }];
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireUser(request);
+  const { user, accessToken } = await requireAuth(request);
 
-  // TODO: Fetch user's enrolled courses from API
-  // For now, return empty array
+  const enrollmentsResponse = await getEnrollments(accessToken);
 
   return json({
     user,
-    courses: [] as Array<{
-      id: string;
-      cohort_name: string;
-      tier_name: string;
-      progress: number;
-      total_lessons: number;
-      completed_lessons: number;
-      last_accessed: string | null;
-    }>,
+    enrollments: enrollmentsResponse.results,
   });
 }
 
 export default function DashboardCourses() {
-  const { courses } = useLoaderData<typeof loader>();
+  const { enrollments } = useLoaderData<typeof loader>();
 
   return (
     <div className="space-y-6">
@@ -47,75 +38,134 @@ export default function DashboardCourses() {
         </p>
       </div>
 
-      {courses.length > 0 ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {courses.map((course) => (
-            <div
-              key={course.id}
-              className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
-            >
-              {/* Course Header */}
-              <div className="p-6">
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <h3 className="font-semibold text-gray-900">
-                      {course.cohort_name}
-                    </h3>
-                    <p className="text-sm text-gray-500">{course.tier_name}</p>
-                  </div>
-                  <span className="px-2 py-1 text-xs font-medium bg-primary-100 text-primary-700 rounded-full">
-                    Active
-                  </span>
-                </div>
+      {enrollments.length > 0 ? (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {enrollments.map((enrollment) => {
+            const cohort = enrollment.cohort;
+            const startDate = new Date(cohort.start_date);
+            const isStarted = startDate <= new Date();
+            const daysUntilStart = Math.ceil(
+              (startDate.getTime() - Date.now()) / (1000 * 60 * 60 * 24)
+            );
 
-                {/* Progress Bar */}
-                <div className="mb-4">
-                  <div className="flex items-center justify-between text-sm mb-1">
-                    <span className="text-gray-600">Progress</span>
-                    <span className="font-medium text-gray-900">
-                      {course.progress}%
-                    </span>
+            return (
+              <div
+                key={enrollment.id}
+                className="bg-white rounded-xl border border-gray-200 overflow-hidden hover:shadow-md transition-shadow"
+              >
+                {/* Course Header */}
+                <div className="p-6">
+                  <div className="flex items-start justify-between mb-4">
+                    <div className="flex items-start gap-4">
+                      <div className="w-12 h-12 bg-primary-100 rounded-lg flex items-center justify-center shrink-0">
+                        <BookOpen className="text-primary-600" size={24} />
+                      </div>
+                      <div>
+                        <h3 className="font-semibold text-gray-900">
+                          {cohort.name}
+                        </h3>
+                        <p className="text-sm text-gray-500 mt-1 line-clamp-2">
+                          {cohort.description}
+                        </p>
+                      </div>
+                    </div>
                   </div>
-                  <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
-                    <div
-                      className="h-full bg-primary-600 rounded-full transition-all"
-                      style={{ width: `${course.progress}%` }}
-                    />
-                  </div>
-                </div>
 
-                {/* Stats */}
-                <div className="flex items-center gap-4 text-sm text-gray-500">
-                  <div className="flex items-center gap-1">
-                    <BookOpen size={14} />
-                    <span>
-                      {course.completed_lessons}/{course.total_lessons} lessons
+                  {/* Status Badge */}
+                  <div className="flex items-center gap-3 mb-4">
+                    <span
+                      className={`px-3 py-1 text-xs font-medium rounded-full ${
+                        enrollment.status === "active"
+                          ? "bg-success-100 text-success-700"
+                          : enrollment.status === "completed"
+                          ? "bg-primary-100 text-primary-700"
+                          : "bg-gray-100 text-gray-700"
+                      }`}
+                    >
+                      {enrollment.status_display}
                     </span>
-                  </div>
-                  {course.last_accessed && (
-                    <div className="flex items-center gap-1">
-                      <Clock size={14} />
-                      <span>
-                        Last accessed{" "}
-                        {new Date(course.last_accessed).toLocaleDateString()}
+                    {!isStarted && daysUntilStart > 0 && (
+                      <span className="text-sm text-warning-600 flex items-center gap-1">
+                        <Clock size={14} />
+                        Starts in {daysUntilStart} day{daysUntilStart !== 1 ? "s" : ""}
                       </span>
+                    )}
+                  </div>
+
+                  {/* Course Info */}
+                  <div className="flex items-center gap-4 text-sm text-gray-500">
+                    <div className="flex items-center gap-1">
+                      <Calendar size={14} />
+                      <span>
+                        {startDate.toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    </div>
+                    {cohort.end_date && (
+                      <div className="flex items-center gap-1">
+                        <span>to</span>
+                        <span>
+                          {new Date(cohort.end_date).toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "short",
+                          })}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-center gap-1">
+                      <Users size={14} />
+                      <span>{cohort.current_enrollments} enrolled</span>
+                    </div>
+                  </div>
+
+                  {/* Progress Bar (placeholder) */}
+                  <div className="mt-4">
+                    <div className="flex items-center justify-between text-sm mb-1">
+                      <span className="text-gray-600">Progress</span>
+                      <span className="font-medium text-gray-900">0%</span>
+                    </div>
+                    <div className="h-2 bg-gray-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full bg-primary-600 rounded-full transition-all"
+                        style={{ width: "0%" }}
+                      />
+                    </div>
+                    <p className="text-xs text-gray-500 mt-1">
+                      Course content will be available when the cohort starts
+                    </p>
+                  </div>
+                </div>
+
+                {/* Action */}
+                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
+                  {isStarted ? (
+                    <Link
+                      to={`/dashboard/courses/${enrollment.id}`}
+                      className="flex items-center justify-center gap-2 w-full py-2.5 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors"
+                    >
+                      <Play size={16} />
+                      Continue Learning
+                    </Link>
+                  ) : (
+                    <div className="text-center">
+                      <p className="text-sm text-gray-600">
+                        Course content will be available on{" "}
+                        <span className="font-medium">
+                          {startDate.toLocaleDateString("en-IN", {
+                            day: "numeric",
+                            month: "long",
+                          })}
+                        </span>
+                      </p>
                     </div>
                   )}
                 </div>
               </div>
-
-              {/* Action */}
-              <div className="px-6 py-4 bg-gray-50 border-t border-gray-100">
-                <Link
-                  to={`/dashboard/courses/${course.id}`}
-                  className="flex items-center justify-center gap-2 w-full py-2 bg-primary-600 text-white font-medium rounded-lg hover:bg-primary-700 transition-colors"
-                >
-                  <Play size={16} />
-                  Continue Learning
-                </Link>
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       ) : (
         <div className="bg-white rounded-xl border border-gray-200 p-8 text-center">
@@ -139,17 +189,24 @@ export default function DashboardCourses() {
         </div>
       )}
 
-      {/* Achievements Section (placeholder) */}
-      <div className="bg-white rounded-xl border border-gray-200 p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <Trophy size={20} className="text-warning-500" />
-          <h2 className="text-lg font-semibold text-gray-900">Achievements</h2>
+      {/* Enrolled Info */}
+      {enrollments.length > 0 && (
+        <div className="bg-primary-50 rounded-xl p-6">
+          <h3 className="font-semibold text-gray-900 mb-2">
+            Need help getting started?
+          </h3>
+          <p className="text-sm text-gray-600 mb-4">
+            Check your email for onboarding instructions, or join our Discord
+            community to connect with mentors and fellow learners.
+          </p>
+          <a
+            href="mailto:support@algoquest.com"
+            className="text-sm text-primary-600 font-medium hover:underline"
+          >
+            Contact support
+          </a>
         </div>
-        <p className="text-gray-500 text-sm">
-          Complete courses and challenges to unlock achievements. Your progress
-          will be displayed here.
-        </p>
-      </div>
+      )}
     </div>
   );
 }

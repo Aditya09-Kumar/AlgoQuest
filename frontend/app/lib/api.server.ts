@@ -96,6 +96,17 @@ export interface Order {
   paid_at: string | null;
 }
 
+export interface Enrollment {
+  id: string;
+  user: User;
+  cohort: Cohort;
+  order?: Order;
+  status: string;
+  status_display: string;
+  enrolled_at: string;
+  completed_at: string | null;
+}
+
 export interface AuthTokens {
   access: string;
   refresh: string;
@@ -328,10 +339,20 @@ export async function createApplication(
 }
 
 /**
+ * Paginated response wrapper
+ */
+export interface PaginatedResponse<T> {
+  count: number;
+  next: string | null;
+  previous: string | null;
+  results: T[];
+}
+
+/**
  * Get user's enrollments
  */
-export async function getEnrollments(accessToken: string) {
-  return authFetch("/api/applications/enrollments/", accessToken);
+export async function getEnrollments(accessToken: string): Promise<PaginatedResponse<Enrollment>> {
+  return authFetch<PaginatedResponse<Enrollment>>("/api/applications/enrollments/", accessToken);
 }
 
 // ============================================
@@ -377,6 +398,6 @@ export async function verifyPayment(
 /**
  * Get user's orders
  */
-export async function getOrders(accessToken: string): Promise<Order[]> {
-  return authFetch<Order[]>("/api/payments/orders/", accessToken);
+export async function getOrders(accessToken: string): Promise<PaginatedResponse<Order>> {
+  return authFetch<PaginatedResponse<Order>>("/api/payments/orders/", accessToken);
 }

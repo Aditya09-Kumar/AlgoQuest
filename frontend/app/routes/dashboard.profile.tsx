@@ -2,38 +2,71 @@
  * Dashboard Profile Page
  *
  * Allows users to view and update their profile information.
- * This is a placeholder that will be connected to the users API.
  */
 
 import type { ActionFunctionArgs, LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
 import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
-import { Loader2, User, Mail, Phone, Calendar } from "lucide-react";
-import { requireUser } from "~/lib/auth.server";
+import { Loader2, User, Mail, Phone, Calendar, CheckCircle } from "lucide-react";
+import { requireAuth } from "~/lib/auth.server";
+import { updateProfile, ApiError } from "~/lib/api.server";
 
 export const meta: MetaFunction = () => {
   return [{ title: "Profile - AlgoQuest" }];
 };
 
 export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireUser(request);
+  const { user } = await requireAuth(request);
   return json({ user });
 }
 
 export async function action({ request }: ActionFunctionArgs) {
-  const user = await requireUser(request);
+  const { accessToken } = await requireAuth(request);
   const formData = await request.formData();
 
   const fullName = formData.get("fullName") as string;
   const phone = formData.get("phone") as string;
 
-  // TODO: Implement profile update API call
-  // For now, just return success message
+  // Validation
+  const errors: Record<string, string> = {};
 
-  return json({
-    success: true,
-    message: "Profile update functionality coming soon!",
-  });
+  if (!fullName || fullName.length < 2) {
+    errors.fullName = "Please enter your full name";
+  }
+
+  if (Object.keys(errors).length > 0) {
+    return json({ success: false, errors }, { status: 400 });
+  }
+
+  try {
+    const updatedUser = await updateProfile(accessToken, {
+      full_name: fullName,
+      phone: phone || undefined,
+    });
+
+    return json({
+      success: true,
+      message: "Profile updated successfully!",
+      user: updatedUser,
+    });
+  } catch (error) {
+    if (error instanceof ApiError) {
+      const data = error.data as Record<string, string | string[]> | undefined;
+      if (data) {
+        const apiErrors: Record<string, string> = {};
+        for (const [key, messages] of Object.entries(data)) {
+          const fieldKey = key === "full_name" ? "fullName" : key;
+          apiErrors[fieldKey] = Array.isArray(messages) ? messages[0] : messages;
+        }
+        return json({ success: false, errors: apiErrors }, { status: 400 });
+      }
+      return json(
+        { success: false, errors: { form: "Failed to update profile. Please try again." } },
+        { status: 400 }
+      );
+    }
+    throw error;
+  }
 }
 
 export default function DashboardProfile() {
@@ -42,6 +75,9 @@ export default function DashboardProfile() {
   const navigation = useNavigation();
 
   const isSubmitting = navigation.state === "submitting";
+
+  // Use updated user from action if available
+  const displayUser = actionData?.success && actionData?.user ? actionData.user : user;
 
   return (
     <div className="space-y-6">
@@ -60,15 +96,16 @@ export default function DashboardProfile() {
               Personal Information
             </h2>
 
-            {actionData?.message && (
-              <div
-                className={`mb-6 p-3 rounded-lg text-sm ${
-                  actionData.success
-                    ? "bg-success-50 text-success-700"
-                    : "bg-error-50 text-error-700"
-                }`}
-              >
-                {actionData.message}
+            {actionData?.success && actionData?.message && (
+              <div className="mb-6 p-4 bg-success-50 border border-success-200 rounded-lg flex items-center gap-3">
+                <CheckCircle className="text-success-500 shrink-0" size={20} />
+                <p className="text-success-700">{actionData.message}</p>
+              </div>
+            )}
+
+            {actionData?.errors?.form && (
+              <div className="mb-6 p-3 bg-error-50 text-error-700 text-sm rounded-lg">
+                {actionData.errors.form}
               </div>
             )}
 
@@ -89,11 +126,18 @@ export default function DashboardProfile() {
                     id="fullName"
                     name="fullName"
                     type="text"
-                    defaultValue={user.full_name}
-                    className="input pl-10"
+                    defaultValue={displayUser.full_name}
+                    className={`input pl-10 ${
+                      actionData?.errors?.fullName ? "input-error" : ""
+                    }`}
                     placeholder="Your full name"
                   />
                 </div>
+                {actionData?.errors?.fullName && (
+                  <p className="mt-1 text-sm text-error-500">
+                    {actionData.errors.fullName}
+                  </p>
+                )}
               </div>
 
               {/* Email (read-only) */}
@@ -111,7 +155,7 @@ export default function DashboardProfile() {
                   <input
                     id="email"
                     type="email"
-                    value={user.email}
+                    value={displayUser.email}
                     disabled
                     className="input pl-10 bg-gray-50 text-gray-500 cursor-not-allowed"
                   />
@@ -137,11 +181,18 @@ export default function DashboardProfile() {
                     id="phone"
                     name="phone"
                     type="tel"
-                    defaultValue={user.phone || ""}
-                    className="input pl-10"
+                    defaultValue={displayUser.phone || ""}
+                    className={`input pl-10 ${
+                      actionData?.errors?.phone ? "input-error" : ""
+                    }`}
                     placeholder="+91 98765 43210"
                   />
                 </div>
+                {actionData?.errors?.phone && (
+                  <p className="mt-1 text-sm text-error-500">
+                    {actionData.errors.phone}
+                  </p>
+                )}
               </div>
 
               <div className="pt-4">
@@ -178,9 +229,9 @@ export default function DashboardProfile() {
                 </div>
                 <div>
                   <p className="text-sm font-medium text-gray-900">
-                    {user.full_name}
+                    {displayUser.full_name}
                   </p>
-                  <p className="text-xs text-gray-500">{user.email}</p>
+                  <p className="text-xs text-gray-500">{displayUser.email}</p>
                 </div>
               </div>
 
@@ -190,7 +241,7 @@ export default function DashboardProfile() {
                 <Calendar size={16} className="text-gray-400" />
                 <span className="text-gray-600">
                   Member since{" "}
-                  {new Date(user.created_at).toLocaleDateString("en-IN", {
+                  {new Date(displayUser.created_at).toLocaleDateString("en-IN", {
                     month: "long",
                     year: "numeric",
                   })}
@@ -209,20 +260,37 @@ export default function DashboardProfile() {
                 <span className="text-sm text-gray-600">Email verified</span>
                 <span
                   className={`px-2 py-1 text-xs font-medium rounded-full ${
-                    user.is_active
+                    displayUser.email_verified
                       ? "bg-success-100 text-success-700"
                       : "bg-warning-100 text-warning-700"
                   }`}
                 >
-                  {user.is_active ? "Verified" : "Pending"}
+                  {displayUser.email_verified ? "Verified" : "Pending"}
                 </span>
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-sm text-gray-600">Account type</span>
-                <span className="text-sm text-gray-900">
-                  {user.is_staff ? "Staff" : "Student"}
-                </span>
+                <span className="text-sm text-gray-900">Student</span>
               </div>
+            </div>
+          </div>
+
+          {/* Danger Zone */}
+          <div className="bg-white rounded-xl border border-gray-200 p-6">
+            <h2 className="text-lg font-semibold text-gray-900 mb-4">
+              Account Security
+            </h2>
+            <div className="space-y-3">
+              <button
+                type="button"
+                className="w-full text-left px-4 py-3 border border-gray-200 rounded-lg text-sm hover:bg-gray-50 transition-colors"
+                onClick={() => alert("Password change feature coming soon!")}
+              >
+                <p className="font-medium text-gray-900">Change Password</p>
+                <p className="text-xs text-gray-500 mt-0.5">
+                  Update your password regularly for security
+                </p>
+              </button>
             </div>
           </div>
         </div>
