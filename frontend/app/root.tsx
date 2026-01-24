@@ -4,8 +4,12 @@ import {
   Outlet,
   Scripts,
   ScrollRestoration,
+  useLoaderData,
 } from "@remix-run/react";
-import type { LinksFunction, MetaFunction } from "@remix-run/node";
+import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
+import { json } from "@remix-run/node";
+import { getOptionalUser } from "~/lib/auth.server";
+import type { User } from "~/lib/api.server";
 
 import "./styles/tailwind.css";
 
@@ -35,6 +39,16 @@ export const meta: MetaFunction = () => {
   ];
 };
 
+export async function loader({ request }: LoaderFunctionArgs) {
+  const user = await getOptionalUser(request);
+  return json({ user });
+}
+
+// Export type for child routes to use
+export type RootLoaderData = {
+  user: User | null;
+};
+
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className="scroll-smooth">
@@ -54,7 +68,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  return <Outlet />;
+  const { user } = useLoaderData<typeof loader>();
+  return <Outlet context={{ user }} />;
+}
+
+// Hook for child routes to access user
+export function useOptionalUser(): User | null {
+  const data = useLoaderData<typeof loader>();
+  return data?.user ?? null;
 }
 
 export function ErrorBoundary() {
