@@ -9,7 +9,14 @@ import { json } from "@remix-run/node";
 import { Form, useActionData, useLoaderData, useNavigation } from "@remix-run/react";
 import { Loader2, User, Mail, Phone, Calendar, CheckCircle } from "lucide-react";
 import { requireAuth } from "~/lib/auth.server";
-import { updateProfile, ApiError } from "~/lib/api.server";
+import { updateProfile, ApiError, type User as ApiUser } from "~/lib/api.server";
+
+type ActionData = {
+  success: boolean;
+  message?: string;
+  user?: ApiUser;
+  errors?: Record<string, string>;
+};
 
 export const meta: MetaFunction = () => {
   return [{ title: "Profile - AlgoQuest" }];
@@ -35,7 +42,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   if (Object.keys(errors).length > 0) {
-    return json({ success: false, errors }, { status: 400 });
+    return json<ActionData>({ success: false, errors }, { status: 400 });
   }
 
   try {
@@ -44,7 +51,7 @@ export async function action({ request }: ActionFunctionArgs) {
       phone: phone || undefined,
     });
 
-    return json({
+    return json<ActionData>({
       success: true,
       message: "Profile updated successfully!",
       user: updatedUser,
@@ -58,9 +65,9 @@ export async function action({ request }: ActionFunctionArgs) {
           const fieldKey = key === "full_name" ? "fullName" : key;
           apiErrors[fieldKey] = Array.isArray(messages) ? messages[0] : messages;
         }
-        return json({ success: false, errors: apiErrors }, { status: 400 });
+        return json<ActionData>({ success: false, errors: apiErrors }, { status: 400 });
       }
-      return json(
+      return json<ActionData>(
         { success: false, errors: { form: "Failed to update profile. Please try again." } },
         { status: 400 }
       );

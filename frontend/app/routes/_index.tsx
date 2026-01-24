@@ -10,7 +10,7 @@ import { Pricing } from "~/components/landing/Pricing";
 import { FAQ } from "~/components/landing/FAQ";
 import { CTA } from "~/components/landing/CTA";
 import { Footer } from "~/components/landing/Footer";
-import { getFeaturedCohort, type Cohort } from "~/lib/api.server";
+import { getFeaturedCohorts, type Cohort } from "~/lib/api.server";
 
 export const meta: MetaFunction = () => {
   return [
@@ -35,28 +35,34 @@ export const meta: MetaFunction = () => {
 
 export async function loader({ request }: LoaderFunctionArgs) {
   try {
-    const cohort = await getFeaturedCohort();
-    return json({ cohort, error: null });
+    const cohorts = await getFeaturedCohorts();
+    return json({ cohorts, error: null });
   } catch (error) {
-    console.error("Failed to fetch featured cohort:", error);
-    return json({ cohort: null, error: "Failed to load cohort data" });
+    console.error("Failed to fetch featured cohorts:", error);
+    return json({ cohorts: [], error: "Failed to load cohort data" });
   }
 }
 
 export default function Index() {
-  const { cohort } = useLoaderData<typeof loader>();
+  const { cohorts } = useLoaderData<typeof loader>();
+
+  // Cast to Cohort[] for type safety (loader always returns Cohort[])
+  const typedCohorts = cohorts as Cohort[];
+
+  // Use the first cohort for hero/CTA (soonest starting)
+  const primaryCohort = typedCohorts.length > 0 ? typedCohorts[0] : null;
 
   return (
     <div className="min-h-screen">
       <Header />
       <main>
-        <Hero spotsRemaining={cohort?.spots_remaining} cohortName={cohort?.name} />
+        <Hero spotsRemaining={primaryCohort?.spots_remaining} cohortName={primaryCohort?.name} />
         <Stats />
         <Problem />
         <Curriculum />
-        <Pricing cohort={cohort} />
+        <Pricing cohorts={typedCohorts} />
         <FAQ />
-        <CTA spotsRemaining={cohort?.spots_remaining} cohortName={cohort?.name} />
+        <CTA spotsRemaining={primaryCohort?.spots_remaining} cohortName={primaryCohort?.name} />
       </main>
       <Footer />
     </div>

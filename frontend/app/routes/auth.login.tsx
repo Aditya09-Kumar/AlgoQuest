@@ -6,6 +6,11 @@ import { useState } from "react";
 import { login, getUser } from "~/lib/auth.server";
 import { ApiError } from "~/lib/api.server";
 
+type ActionData = {
+  errors: Record<string, string>;
+  values: { email: string };
+};
+
 export const meta: MetaFunction = () => {
   return [
     { title: "Login - AlgoQuest" },
@@ -24,9 +29,11 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
-  const email = formData.get("email") as string;
+  const email = (formData.get("email") as string) || "";
   const password = formData.get("password") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/dashboard";
+
+  const values = { email };
 
   // Basic validation
   const errors: Record<string, string> = {};
@@ -40,7 +47,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   if (Object.keys(errors).length > 0) {
-    return json({ errors, values: { email } }, { status: 400 });
+    return json<ActionData>({ errors, values }, { status: 400 });
   }
 
   try {
@@ -53,29 +60,20 @@ export async function action({ request }: ActionFunctionArgs) {
   } catch (error) {
     if (error instanceof ApiError) {
       if (error.status === 401) {
-        return json(
-          {
-            errors: { form: "Invalid email or password" },
-            values: { email },
-          },
+        return json<ActionData>(
+          { errors: { form: "Invalid email or password" }, values },
           { status: 400 }
         );
       }
       const data = error.data as Record<string, string[]> | undefined;
       if (data?.detail) {
-        return json(
-          {
-            errors: { form: Array.isArray(data.detail) ? data.detail[0] : data.detail },
-            values: { email },
-          },
+        return json<ActionData>(
+          { errors: { form: Array.isArray(data.detail) ? data.detail[0] : data.detail }, values },
           { status: 400 }
         );
       }
-      return json(
-        {
-          errors: { form: "Login failed. Please try again." },
-          values: { email },
-        },
+      return json<ActionData>(
+        { errors: { form: "Login failed. Please try again." }, values },
         { status: 400 }
       );
     }

@@ -16,9 +16,19 @@ import {
   Users,
   Calendar,
   AlertCircle,
+  CheckCircle,
+  ArrowRight,
+  CreditCard,
 } from "lucide-react";
 import { useState } from "react";
-import { getCohortBySlug, createApplication, ApiError, type PricingTier } from "~/lib/api.server";
+import {
+  getCohortBySlug,
+  createApplication,
+  getApplicationForCohort,
+  ApiError,
+  type PricingTier,
+  type Application,
+} from "~/lib/api.server";
 import { requireAuth } from "~/lib/auth.server";
 
 export const meta: MetaFunction<typeof loader> = ({ data }) => {
@@ -33,7 +43,7 @@ export const meta: MetaFunction<typeof loader> = ({ data }) => {
 
 export async function loader({ request, params }: LoaderFunctionArgs) {
   // Require authentication
-  const { user } = await requireAuth(request);
+  const { user, accessToken } = await requireAuth(request);
 
   const { slug } = params;
   if (!slug) {
@@ -45,26 +55,42 @@ export async function loader({ request, params }: LoaderFunctionArgs) {
     throw new Response("Cohort not found", { status: 404 });
   }
 
+  // Check if user already has an application for this cohort
+  const existingApplication = await getApplicationForCohort(accessToken, slug);
+
   // Get pre-selected tier from URL
   const url = new URL(request.url);
   const preselectedTier = url.searchParams.get("tier") || "";
 
-  return json({ cohort, user, preselectedTier });
+  return json({ cohort, user, preselectedTier, existingApplication });
 }
+
+type ActionData = {
+  errors: Record<string, string>;
+  values: {
+    pricingTierSlug: string;
+    experienceLevel: string;
+    currentOccupation: string;
+    motivation: string;
+  };
+};
 
 export async function action({ request, params }: ActionFunctionArgs) {
   const { accessToken } = await requireAuth(request);
 
   const { slug } = params;
-  if (!slug) {
-    return json({ errors: { form: "Invalid cohort" } }, { status: 400 });
-  }
 
   const formData = await request.formData();
-  const pricingTierSlug = formData.get("pricing_tier") as string;
-  const experienceLevel = formData.get("experience_level") as string;
-  const currentOccupation = formData.get("current_occupation") as string;
-  const motivation = formData.get("motivation") as string;
+  const pricingTierSlug = formData.get("pricing_tier") as string || "";
+  const experienceLevel = formData.get("experience_level") as string || "";
+  const currentOccupation = formData.get("current_occupation") as string || "";
+  const motivation = formData.get("motivation") as string || "";
+
+  const values = { pricingTierSlug, experienceLevel, currentOccupation, motivation };
+
+  if (!slug) {
+    return json<ActionData>({ errors: { form: "Invalid cohort" }, values }, { status: 400 });
+  }
 
   // Validation
   const errors: Record<string, string> = {};
@@ -86,10 +112,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
   }
 
   if (Object.keys(errors).length > 0) {
-    return json(
-      { errors, values: { pricingTierSlug, experienceLevel, currentOccupation, motivation } },
-      { status: 400 }
-    );
+    return json<ActionData>({ errors, values }, { status: 400 });
   }
 
   try {
@@ -110,10 +133,7 @@ export async function action({ request, params }: ActionFunctionArgs) {
       // Handle specific API errors
       if (data?.detail) {
         const detail = Array.isArray(data.detail) ? data.detail[0] : data.detail;
-        return json(
-          { errors: { form: detail }, values: { pricingTierSlug, experienceLevel, currentOccupation, motivation } },
-          { status: 400 }
-        );
+        return json<ActionData>({ errors: { form: detail }, values }, { status: 400 });
       }
 
       // Handle field-specific errors
@@ -122,14 +142,11 @@ export async function action({ request, params }: ActionFunctionArgs) {
         for (const [key, messages] of Object.entries(data)) {
           apiErrors[key] = Array.isArray(messages) ? messages[0] : messages;
         }
-        return json(
-          { errors: apiErrors, values: { pricingTierSlug, experienceLevel, currentOccupation, motivation } },
-          { status: 400 }
-        );
+        return json<ActionData>({ errors: apiErrors, values }, { status: 400 });
       }
 
-      return json(
-        { errors: { form: "Application submission failed. Please try again." }, values: { pricingTierSlug, experienceLevel, currentOccupation, motivation } },
+      return json<ActionData>(
+        { errors: { form: "Application submission failed. Please try again." }, values },
         { status: 400 }
       );
     }
@@ -150,6 +167,110 @@ function formatPrice(paise: number): string {
     currency: "INR",
     maximumFractionDigits: 0,
   }).format(paise / 100);
+}
+
+function ExistingApplicationBanner({
+  application,
+  cohortSlug,
+}: {
+  application: Application;
+  cohortSlug: string;
+}) {
+  const status = application.status;
+
+  // If pending payment, show continue to payment button
+  if (status === "pending") {
+    return (
+      <div className="bg-warning-50 border border-warning-200 rounded-xl p-6">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 bg-warning-100 rounded-full flex items-center justify-center shrink-0">
+            <CreditCard className="text-warning-600" size={24} />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              Complete Your Payment
+            </h2>
+            <p className="text-gray-600 mb-4">
+              You have an existing application for this cohort. Complete your payment to
+              secure your spot.
+            </p>
+            <div className="text-sm text-gray-500 mb-4">
+              <p>
+                <span className="font-medium">Plan:</span>{" "}
+                {application.pricing_tier.name}
+              </p>
+              <p>
+                <span className="font-medium">Amount:</span>{" "}
+                {formatPrice(application.pricing_tier.price)}
+              </p>
+            </div>
+            <Link
+              to={`/apply/${cohortSlug}/payment?application=${application.id}`}
+              className="btn-primary btn-md inline-flex items-center gap-2"
+            >
+              Continue to Payment
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If approved/enrolled, show success message
+  if (status === "approved") {
+    return (
+      <div className="bg-success-50 border border-success-200 rounded-xl p-6">
+        <div className="flex items-start gap-4">
+          <div className="w-12 h-12 bg-success-100 rounded-full flex items-center justify-center shrink-0">
+            <CheckCircle className="text-success-600" size={24} />
+          </div>
+          <div className="flex-1">
+            <h2 className="text-lg font-semibold text-gray-900 mb-1">
+              You&apos;re Already Enrolled!
+            </h2>
+            <p className="text-gray-600 mb-4">
+              Great news! You have already successfully enrolled in this cohort.
+              Access your course content from your dashboard.
+            </p>
+            <Link
+              to="/dashboard/courses"
+              className="btn-primary btn-md inline-flex items-center gap-2"
+            >
+              Go to My Courses
+              <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // For rejected or other statuses
+  return (
+    <div className="bg-gray-50 border border-gray-200 rounded-xl p-6">
+      <div className="flex items-start gap-4">
+        <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center shrink-0">
+          <AlertCircle className="text-gray-600" size={24} />
+        </div>
+        <div className="flex-1">
+          <h2 className="text-lg font-semibold text-gray-900 mb-1">
+            Application Status: {application.status_display}
+          </h2>
+          <p className="text-gray-600 mb-4">
+            Your application is currently being processed. Please contact support if
+            you have any questions.
+          </p>
+          <a
+            href="mailto:support@algoquest.com"
+            className="text-primary-600 font-medium hover:underline"
+          >
+            Contact Support
+          </a>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function PricingCard({
@@ -235,7 +356,7 @@ function PricingCard({
 }
 
 export default function ApplyToCohort() {
-  const { cohort, preselectedTier } = useLoaderData<typeof loader>();
+  const { cohort, preselectedTier, existingApplication } = useLoaderData<typeof loader>();
   const actionData = useActionData<typeof action>();
   const navigation = useNavigation();
   const [selectedTier, setSelectedTier] = useState<string>(
@@ -249,6 +370,9 @@ export default function ApplyToCohort() {
   const sortedTiers = [...pricingTiers].sort(
     (a, b) => a.display_order - b.display_order
   );
+
+  // Check if user has an existing application
+  const hasExistingApplication = existingApplication !== null;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -269,7 +393,7 @@ export default function ApplyToCohort() {
         {/* Cohort Info */}
         <div className="max-w-3xl mx-auto mb-8">
           <h1 className="text-2xl lg:text-3xl font-bold text-gray-900 mb-2">
-            Apply to {cohort.name}
+            {hasExistingApplication ? cohort.name : `Apply to ${cohort.name}`}
           </h1>
           <p className="text-gray-600 mb-4">{cohort.description}</p>
 
@@ -294,6 +418,15 @@ export default function ApplyToCohort() {
           </div>
         </div>
 
+        {/* Show existing application status or application form */}
+        {hasExistingApplication ? (
+          <div className="max-w-3xl mx-auto">
+            <ExistingApplicationBanner
+              application={existingApplication as Application}
+              cohortSlug={cohort.slug}
+            />
+          </div>
+        ) : (
         <Form method="post" className="max-w-3xl mx-auto">
           {/* Form Error */}
           {actionData?.errors?.form && (
@@ -448,6 +581,7 @@ export default function ApplyToCohort() {
             </button>
           </div>
         </Form>
+        )}
       </main>
     </div>
   );

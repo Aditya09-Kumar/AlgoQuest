@@ -6,6 +6,11 @@ import { useState } from "react";
 import { register, getUser } from "~/lib/auth.server";
 import { ApiError } from "~/lib/api.server";
 
+type ActionData = {
+  errors: Record<string, string>;
+  values: { email: string; fullName: string; phone: string };
+};
+
 export const meta: MetaFunction = () => {
   return [
     { title: "Register - AlgoQuest" },
@@ -24,12 +29,14 @@ export async function loader({ request }: LoaderFunctionArgs) {
 
 export async function action({ request }: ActionFunctionArgs) {
   const formData = await request.formData();
-  const email = formData.get("email") as string;
-  const fullName = formData.get("fullName") as string;
-  const phone = formData.get("phone") as string;
+  const email = (formData.get("email") as string) || "";
+  const fullName = (formData.get("fullName") as string) || "";
+  const phone = (formData.get("phone") as string) || "";
   const password = formData.get("password") as string;
   const passwordConfirm = formData.get("passwordConfirm") as string;
   const redirectTo = (formData.get("redirectTo") as string) || "/dashboard";
+
+  const values = { email, fullName, phone };
 
   // Basic validation
   const errors: Record<string, string> = {};
@@ -51,7 +58,7 @@ export async function action({ request }: ActionFunctionArgs) {
   }
 
   if (Object.keys(errors).length > 0) {
-    return json({ errors, values: { email, fullName, phone } }, { status: 400 });
+    return json<ActionData>({ errors, values }, { status: 400 });
   }
 
   try {
@@ -75,16 +82,10 @@ export async function action({ request }: ActionFunctionArgs) {
           const fieldKey = key === "full_name" ? "fullName" : key;
           apiErrors[fieldKey] = Array.isArray(messages) ? messages[0] : messages;
         }
-        return json(
-          { errors: apiErrors, values: { email, fullName, phone } },
-          { status: 400 }
-        );
+        return json<ActionData>({ errors: apiErrors, values }, { status: 400 });
       }
-      return json(
-        {
-          errors: { form: "Registration failed. Please try again." },
-          values: { email, fullName, phone },
-        },
+      return json<ActionData>(
+        { errors: { form: "Registration failed. Please try again." }, values },
         { status: 400 }
       );
     }

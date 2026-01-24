@@ -188,6 +188,14 @@ export async function getCohorts(): Promise<Cohort[]> {
 }
 
 /**
+ * Get all featured cohorts with pricing tiers
+ */
+export async function getFeaturedCohorts(): Promise<Cohort[]> {
+  const cohorts = await apiFetch<Cohort[]>("/api/cohorts/");
+  return cohorts.filter((c) => c.is_featured && c.is_active);
+}
+
+/**
  * Get featured cohort with pricing tiers
  */
 export async function getFeaturedCohort(): Promise<Cohort | null> {
@@ -300,6 +308,17 @@ export async function updateProfile(
  */
 export async function getApplications(accessToken: string): Promise<Application[]> {
   return authFetch<Application[]>("/api/applications/", accessToken);
+}
+
+/**
+ * Get user's application for a specific cohort
+ */
+export async function getApplicationForCohort(
+  accessToken: string,
+  cohortSlug: string
+): Promise<Application | null> {
+  const applications = await authFetch<Application[]>("/api/applications/", accessToken);
+  return applications.find((app) => app.cohort.slug === cohortSlug) || null;
 }
 
 /**
