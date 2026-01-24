@@ -1,6 +1,11 @@
 import { Play, ArrowRight } from "lucide-react";
 
-export function Hero() {
+interface HeroProps {
+  spotsRemaining?: number;
+  cohortName?: string;
+}
+
+export function Hero({ spotsRemaining, cohortName }: HeroProps) {
   return (
     <section className="relative pt-24 md:pt-32 pb-16 md:pb-24 overflow-hidden">
       {/* Background gradient */}
@@ -11,7 +16,10 @@ export function Hero() {
           {/* Badge */}
           <div className="inline-flex items-center px-4 py-2 bg-primary-50 rounded-full text-primary-700 text-sm font-medium mb-6 animate-fade-in">
             <span className="w-2 h-2 bg-primary-500 rounded-full mr-2 animate-pulse" />
-            Limited Spots Available for January 2026 Batch
+            {spotsRemaining !== undefined && spotsRemaining <= 20
+              ? `Only ${spotsRemaining} spots left!`
+              : "Limited Spots Available"}{" "}
+            {cohortName ? `for ${cohortName.split(" - ")[1] || cohortName}` : ""}
           </div>
 
           {/* Headline */}

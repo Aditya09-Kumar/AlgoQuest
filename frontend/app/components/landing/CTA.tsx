@@ -1,6 +1,11 @@
 import { ArrowRight, Clock } from "lucide-react";
 
-export function CTA() {
+interface CTAProps {
+  spotsRemaining?: number;
+  cohortName?: string;
+}
+
+export function CTA({ spotsRemaining, cohortName }: CTAProps) {
   return (
     <section className="section bg-white">
       <div className="container-custom">
@@ -15,12 +20,10 @@ export function CTA() {
             {/* Urgency badge */}
             <div className="inline-flex items-center px-4 py-2 bg-white/20 rounded-full text-white text-sm font-medium mb-6">
               <Clock size={16} className="mr-2" />
-              {/*
-                PLACEHOLDER: Dynamic urgency message
-                This should be calculated based on cohort start date and spots remaining.
-                Example: "Only 12 spots left for January batch"
-              */}
-              Limited Spots Available - January 2026 Batch
+              {spotsRemaining !== undefined && spotsRemaining <= 20
+                ? `Only ${spotsRemaining} spots left`
+                : "Limited Spots Available"}
+              {cohortName ? ` - ${cohortName.split(" - ")[1] || cohortName}` : ""}
             </div>
 
             <h2 className="text-3xl md:text-4xl font-bold mb-4">

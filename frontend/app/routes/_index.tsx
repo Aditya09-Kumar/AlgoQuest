@@ -1,4 +1,6 @@
-import type { MetaFunction } from "@remix-run/node";
+import type { MetaFunction, LoaderFunctionArgs } from "@remix-run/node";
+import { json } from "@remix-run/node";
+import { useLoaderData } from "@remix-run/react";
 import { Header } from "~/components/landing/Header";
 import { Hero } from "~/components/landing/Hero";
 import { Stats } from "~/components/landing/Stats";
@@ -8,6 +10,7 @@ import { Pricing } from "~/components/landing/Pricing";
 import { FAQ } from "~/components/landing/FAQ";
 import { CTA } from "~/components/landing/CTA";
 import { Footer } from "~/components/landing/Footer";
+import { getFeaturedCohort, type Cohort } from "~/lib/api.server";
 
 export const meta: MetaFunction = () => {
   return [
@@ -30,18 +33,30 @@ export const meta: MetaFunction = () => {
   ];
 };
 
+export async function loader({ request }: LoaderFunctionArgs) {
+  try {
+    const cohort = await getFeaturedCohort();
+    return json({ cohort, error: null });
+  } catch (error) {
+    console.error("Failed to fetch featured cohort:", error);
+    return json({ cohort: null, error: "Failed to load cohort data" });
+  }
+}
+
 export default function Index() {
+  const { cohort } = useLoaderData<typeof loader>();
+
   return (
     <div className="min-h-screen">
       <Header />
       <main>
-        <Hero />
+        <Hero spotsRemaining={cohort?.spots_remaining} cohortName={cohort?.name} />
         <Stats />
         <Problem />
         <Curriculum />
-        <Pricing />
+        <Pricing cohort={cohort} />
         <FAQ />
-        <CTA />
+        <CTA spotsRemaining={cohort?.spots_remaining} cohortName={cohort?.name} />
       </main>
       <Footer />
     </div>
