@@ -292,6 +292,23 @@ export async function getApplications(accessToken: string): Promise<Application[
 }
 
 /**
+ * Get a single application by ID
+ */
+export async function getApplication(
+  accessToken: string,
+  applicationId: string
+): Promise<Application | null> {
+  try {
+    return await authFetch<Application>(`/api/applications/${applicationId}/`, accessToken);
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 404) {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
  * Create a new application
  */
 export async function createApplication(

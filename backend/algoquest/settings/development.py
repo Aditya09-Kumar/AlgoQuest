@@ -62,3 +62,8 @@ LOGGING = {
         },
     },
 }
+
+# Razorpay demo mode - set to True to bypass actual payment processing
+# Useful for development without Razorpay test credentials
+from decouple import config
+RAZORPAY_DEMO_MODE = config("RAZORPAY_DEMO_MODE", default=True, cast=bool)

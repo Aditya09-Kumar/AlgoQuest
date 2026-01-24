@@ -19,7 +19,12 @@ class RazorpayService:
         self.key_id = settings.RAZORPAY_KEY_ID
         self.key_secret = settings.RAZORPAY_KEY_SECRET
         self._client = None
-        self._demo_mode = not self.key_id or self.key_id.startswith("rzp_demo")
+        # Demo mode if explicitly enabled, no key, or key starts with rzp_demo
+        self._demo_mode = (
+            getattr(settings, "RAZORPAY_DEMO_MODE", False)
+            or not self.key_id
+            or self.key_id.startswith("rzp_demo")
+        )
 
     @property
     def client(self):
