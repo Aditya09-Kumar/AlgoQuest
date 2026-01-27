@@ -16,7 +16,7 @@ import {
 
 export function meta() {
   return [
-    { title: "Dashboard - AlgoQuest" },
+    { title: "Dashboard - AlgoElevate" },
     { name: "description", content: "View your enrolled courses and track your progress." },
   ];
 }
@@ -86,8 +86,8 @@ export default function Dashboard() {
       <div className="bg-surface-1 border-b border-border">
         <Container>
           <div className="py-6">
-            <Link to="/" className="text-xl font-bold gradient-text">
-              AlgoQuest
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
             </Link>
           </div>
         </Container>

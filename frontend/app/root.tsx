@@ -34,7 +34,7 @@ export const links: Route.LinksFunction = () => [
 
 export const meta: Route.MetaFunction = () => [
   { name: "theme-color", content: "#ef4444" },
-  { property: "og:site_name", content: "AlgoQuest" },
+  { property: "og:site_name", content: "AlgoElevate" },
   { property: "og:type", content: "website" },
   { name: "twitter:card", content: "summary_large_image" },
 ];

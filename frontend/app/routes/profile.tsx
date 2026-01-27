@@ -8,7 +8,7 @@ import { User, Mail, Camera, Loader2, ArrowLeft, Check } from "lucide-react";
 
 export function meta() {
   return [
-    { title: "Profile - AlgoQuest" },
+    { title: "Profile - AlgoElevate" },
     { name: "description", content: "Manage your profile settings." },
   ];
 }
@@ -69,8 +69,8 @@ export default function Profile() {
       <div className="bg-surface-1 border-b border-border">
         <Container>
           <div className="py-6 flex items-center justify-between">
-            <Link to="/" className="text-xl font-bold gradient-text">
-              AlgoQuest
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
             </Link>
             <Link to="/dashboard">
               <Button variant="ghost" size="sm" className="gap-2">

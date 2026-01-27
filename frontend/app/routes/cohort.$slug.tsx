@@ -11,7 +11,7 @@ import { cn } from "~/lib/utils";
 export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   const cohort = data?.cohort;
   return [
-    { title: cohort ? `${cohort.name} - AlgoQuest` : "Cohort - AlgoQuest" },
+    { title: cohort ? `${cohort.name} - AlgoElevate` : "Cohort - AlgoElevate" },
     { name: "description", content: cohort?.description || "Join our cohort program" },
   ];
 }
@@ -120,8 +120,8 @@ export default function CohortPage() {
               <ArrowLeft className="w-5 h-5" />
               <span className="hidden sm:inline">Back to Cohorts</span>
             </Link>
-            <Link to="/" className="text-xl sm:text-2xl font-bold gradient-text">
-              AlgoQuest
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8 sm:h-10" />
             </Link>
             {/* Right side: Auth + CTA */}
             <div className="flex items-center gap-3">
@@ -513,7 +513,7 @@ export default function CohortPage() {
         <Container>
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <div className="flex items-center gap-6">
-              <span className="text-xl font-bold gradient-text">AlgoQuest</span>
+              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
               <div className="hidden sm:flex items-center gap-1 text-xs text-muted">
                 <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
@@ -529,7 +529,7 @@ export default function CohortPage() {
               <span className="text-border">•</span>
               <a href="#" className="hover:text-foreground transition">Contact</a>
             </div>
-            <p className="text-xs text-muted">© 2025 AlgoQuest. All rights reserved.</p>
+            <p className="text-xs text-muted">© 2025 AlgoElevate. All rights reserved.</p>
           </div>
         </Container>
       </footer>
@@ -706,7 +706,7 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: amount,
         currency: currency,
-        name: "AlgoQuest",
+        name: "AlgoElevate",
         description: `${cohort.name} - ${selectedPlan.name}`,
         order_id: orderId,
         handler: async (response: any) => {

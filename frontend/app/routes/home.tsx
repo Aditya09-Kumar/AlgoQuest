@@ -29,7 +29,7 @@ export async function loader() {
 }
 
 export function meta() {
-  const title = "AlgoQuest | Elevate";
+  const title = "AlgoElevate | Elevate";
   const description =
     "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
   const image = "/android-chrome-512x512.png";
@@ -382,8 +382,8 @@ export default function Home() {
       <footer className="bg-surface-1 border-t border-border py-12 pb-24 md:pb-12">
         <Container>
           <div className="flex flex-col md:flex-row justify-between items-center">
-            <div className="text-2xl font-bold gradient-text mb-4 md:mb-0">AlgoQuest</div>
-            <p className="text-sm text-muted">2025 AlgoQuest. All rights reserved.</p>
+            <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-10 md:h-12 mb-4 md:mb-0" />
+            <p className="text-sm text-muted">© 2025 AlgoElevate. All rights reserved.</p>
           </div>
         </Container>
       </footer>
