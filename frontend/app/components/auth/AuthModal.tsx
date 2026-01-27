@@ -1,0 +1,70 @@
+"use client";
+
+import { useState } from "react";
+import { Modal } from "~/components/ui";
+import { LoginForm } from "./LoginForm";
+import { SignupForm } from "./SignupForm";
+import { cn } from "~/lib/utils";
+
+type AuthMode = "login" | "signup";
+
+interface AuthModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  initialMode?: AuthMode;
+}
+
+export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalProps) {
+  const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  const handleSuccess = () => {
+    onClose();
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      size="sm"
+    >
+      {/* Tab Switcher */}
+      <div className="flex rounded-xl bg-surface-2 p-1 mb-6">
+        <button
+          onClick={() => setMode("login")}
+          className={cn(
+            "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all",
+            mode === "login"
+              ? "bg-surface-1 text-foreground shadow-sm"
+              : "text-muted hover:text-foreground"
+          )}
+        >
+          Sign In
+        </button>
+        <button
+          onClick={() => setMode("signup")}
+          className={cn(
+            "flex-1 py-2.5 px-4 rounded-lg text-sm font-medium transition-all",
+            mode === "signup"
+              ? "bg-surface-1 text-foreground shadow-sm"
+              : "text-muted hover:text-foreground"
+          )}
+        >
+          Sign Up
+        </button>
+      </div>
+
+      {/* Forms */}
+      {mode === "login" ? (
+        <LoginForm
+          onSuccess={handleSuccess}
+          onSwitchToSignup={() => setMode("signup")}
+        />
+      ) : (
+        <SignupForm
+          onSuccess={handleSuccess}
+          onSwitchToLogin={() => setMode("login")}
+        />
+      )}
+    </Modal>
+  );
+}

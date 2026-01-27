@@ -1,7 +1,0 @@
--r base.txt
-
-# Production server
-gunicorn>=22.0,<23.0
-
-# Sentry for error tracking
-sentry-sdk[django]>=2.0,<3.0

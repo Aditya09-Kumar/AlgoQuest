@@ -1,169 +1,265 @@
-/**
- * Dashboard Layout Route
- *
- * This is the parent layout for all dashboard pages.
- * It requires authentication and provides a common layout structure.
- */
+"use client";
 
-import type { LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
-import { json } from "@remix-run/node";
-import { Link, Outlet, useLoaderData, useLocation, Form } from "@remix-run/react";
+import { useEffect, useState } from "react";
+import { Link, useNavigate } from "react-router";
+import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
+import { useAuth } from "~/lib/auth";
+import { api, type Enrollment } from "~/lib/api";
+import { cohorts } from "~/data/cohorts";
 import {
-  LayoutDashboard,
   BookOpen,
-  ShoppingBag,
-  User,
-  LogOut,
-  Menu,
-  X,
-  ChevronRight,
+  Clock,
+  ArrowRight,
+  GraduationCap,
+  Loader2,
+  Search,
 } from "lucide-react";
-import { useState } from "react";
-import { requireUser } from "~/lib/auth.server";
 
-export const meta: MetaFunction = () => {
-  return [{ title: "Dashboard - AlgoQuest" }];
-};
-
-export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await requireUser(request);
-  return json({ user });
+export function meta() {
+  return [
+    { title: "Dashboard - AlgoQuest" },
+    { name: "description", content: "View your enrolled courses and track your progress." },
+  ];
 }
 
-const navItems = [
-  { href: "/dashboard", label: "Dashboard", icon: LayoutDashboard, exact: true },
-  { href: "/dashboard/courses", label: "My Courses", icon: BookOpen },
-  { href: "/dashboard/orders", label: "Orders", icon: ShoppingBag },
-  { href: "/dashboard/profile", label: "Profile", icon: User },
-];
+export default function Dashboard() {
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const navigate = useNavigate();
+  const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
 
-export default function DashboardLayout() {
-  const { user } = useLoaderData<typeof loader>();
-  const location = useLocation();
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-
-  const isActive = (href: string, exact = false) => {
-    if (exact) {
-      return location.pathname === href;
+  // Redirect to home if not authenticated
+  useEffect(() => {
+    if (!authLoading && !isAuthenticated) {
+      navigate("/");
     }
-    return location.pathname.startsWith(href);
-  };
+  }, [authLoading, isAuthenticated, navigate]);
+
+  // Fetch enrollments
+  useEffect(() => {
+    const fetchEnrollments = async () => {
+      if (!isAuthenticated) return;
+
+      try {
+        const response = await api.getEnrollments();
+        setEnrollments(response.enrollments);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : "Failed to load enrollments");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (isAuthenticated) {
+      fetchEnrollments();
+    }
+  }, [isAuthenticated]);
+
+  // Show loading while checking auth
+  if (authLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // Don't render if not authenticated (will redirect)
+  if (!isAuthenticated) {
+    return null;
+  }
+
+  // Get cohort details for enrolled courses
+  const enrolledCohorts = enrollments.map((enrollment) => {
+    const cohort = cohorts.find((c) => c.id === enrollment.cohortId);
+    return { enrollment, cohort };
+  });
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Mobile Header */}
-      <header className="lg:hidden sticky top-0 z-40 flex items-center justify-between h-16 px-4 bg-white border-b border-gray-200">
-        <Link to="/" className="text-xl font-bold text-primary-600">
-          AlgoQuest
-        </Link>
-        <button
-          type="button"
-          onClick={() => setIsSidebarOpen(!isSidebarOpen)}
-          className="p-2 text-gray-600 hover:text-gray-900"
-        >
-          {isSidebarOpen ? <X size={24} /> : <Menu size={24} />}
-        </button>
-      </header>
+    <div className="min-h-screen bg-background">
+      {/* Header */}
+      <div className="bg-surface-1 border-b border-border">
+        <Container>
+          <div className="py-6">
+            <Link to="/" className="text-xl font-bold gradient-text">
+              AlgoQuest
+            </Link>
+          </div>
+        </Container>
+      </div>
 
-      {/* Sidebar */}
-      <aside
-        className={`
-          fixed inset-y-0 left-0 z-50 w-64 bg-white border-r border-gray-200 transform transition-transform lg:translate-x-0
-          ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
-        `}
-      >
-        {/* Logo */}
-        <div className="flex items-center h-16 px-6 border-b border-gray-200">
-          <Link to="/" className="text-xl font-bold text-primary-600">
-            AlgoQuest
-          </Link>
-        </div>
+      {/* Dashboard Content */}
+      <Section padding="lg">
+        <Container>
+          {/* Welcome Section */}
+          <div className="mb-8">
+            <h1 className="text-3xl font-bold text-foreground mb-2">
+              Welcome back, {user?.name?.split(" ")[0]}!
+            </h1>
+            <p className="text-muted">
+              Track your progress and continue learning.
+            </p>
+          </div>
 
-        {/* Navigation */}
-        <nav className="flex flex-col p-4 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const active = isActive(item.href, item.exact);
-            return (
-              <Link
-                key={item.href}
-                to={item.href}
-                onClick={() => setIsSidebarOpen(false)}
-                className={`
-                  flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium transition-colors
-                  ${
-                    active
-                      ? "bg-primary-50 text-primary-600"
-                      : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
-                  }
-                `}
-              >
-                <Icon size={18} />
-                {item.label}
+          {/* Stats Cards */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-primary/10">
+                    <BookOpen className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">
+                      {enrollments.length}
+                    </p>
+                    <p className="text-sm text-muted">Enrolled Courses</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-green-500/10">
+                    <GraduationCap className="w-6 h-6 text-green-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">
+                      {enrollments.filter((e) => e.status === "completed").length}
+                    </p>
+                    <p className="text-sm text-muted">Completed</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardContent className="p-6">
+                <div className="flex items-center gap-4">
+                  <div className="p-3 rounded-xl bg-blue-500/10">
+                    <Clock className="w-6 h-6 text-blue-500" />
+                  </div>
+                  <div>
+                    <p className="text-2xl font-bold text-foreground">
+                      {enrollments.filter((e) => e.status === "active").length}
+                    </p>
+                    <p className="text-sm text-muted">In Progress</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* Enrolled Courses */}
+          <div>
+            <h2 className="text-xl font-semibold text-foreground mb-4">
+              Your Courses
+            </h2>
+
+            {isLoading ? (
+              <div className="flex items-center justify-center py-12">
+                <Loader2 className="w-6 h-6 animate-spin text-primary" />
+              </div>
+            ) : error ? (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <p className="text-red-500 mb-4">{error}</p>
+                  <Button onClick={() => window.location.reload()}>
+                    Try Again
+                  </Button>
+                </CardContent>
+              </Card>
+            ) : enrolledCohorts.length === 0 ? (
+              <Card>
+                <CardContent className="p-8 text-center">
+                  <div className="w-16 h-16 rounded-full bg-surface-2 flex items-center justify-center mx-auto mb-4">
+                    <Search className="w-8 h-8 text-muted" />
+                  </div>
+                  <h3 className="text-lg font-semibold text-foreground mb-2">
+                    No courses yet
+                  </h3>
+                  <p className="text-muted mb-6">
+                    You haven't enrolled in any courses yet. Explore our cohorts
+                    and start your learning journey!
+                  </p>
+                  <Link to="/#cohorts">
+                    <Button className="gap-2">
+                      Explore Courses
+                      <ArrowRight className="w-4 h-4" />
+                    </Button>
+                  </Link>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {enrolledCohorts.map(({ enrollment, cohort }) => (
+                  <Card key={enrollment.id} className="overflow-hidden">
+                    {/* Course Header with Icon */}
+                    <div className={`p-4 bg-gradient-to-r ${cohort?.color || "from-primary to-primary"}`}>
+                      <div className="flex items-center justify-between">
+                        <span className="text-3xl">{cohort?.icon || "📚"}</span>
+                        <Badge
+                          variant={
+                            enrollment.status === "active"
+                              ? "primary"
+                              : enrollment.status === "completed"
+                              ? "success"
+                              : "default"
+                          }
+                          className="bg-white/20 text-white border-0"
+                        >
+                          {enrollment.status === "active"
+                            ? "In Progress"
+                            : enrollment.status === "completed"
+                            ? "Completed"
+                            : enrollment.status}
+                        </Badge>
+                      </div>
+                    </div>
+
+                    <CardContent className="p-5">
+                      <h3 className="text-lg font-semibold text-foreground mb-2">
+                        {cohort?.name || "Course"}
+                      </h3>
+                      <p className="text-sm text-muted mb-4 line-clamp-2">
+                        {cohort?.description || "Course description"}
+                      </p>
+
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs text-muted">
+                          Enrolled{" "}
+                          {new Date(enrollment.enrolledAt).toLocaleDateString()}
+                        </span>
+                        <Link to={`/cohort/${enrollment.cohortSlug}`}>
+                          <Button size="sm" variant="outline" className="gap-1">
+                            Continue
+                            <ArrowRight className="w-3 h-3" />
+                          </Button>
+                        </Link>
+                      </div>
+                    </CardContent>
+                  </Card>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {/* Browse More Courses */}
+          {enrolledCohorts.length > 0 && (
+            <div className="mt-8 text-center">
+              <Link to="/#cohorts">
+                <Button variant="outline" className="gap-2">
+                  Browse More Courses
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
               </Link>
-            );
-          })}
-        </nav>
-
-        {/* User Info & Logout */}
-        <div className="absolute bottom-0 left-0 right-0 p-4 border-t border-gray-200">
-          <div className="flex items-center gap-3 mb-3">
-            <div className="w-10 h-10 bg-primary-100 rounded-full flex items-center justify-center">
-              <User size={18} className="text-primary-600" />
             </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-gray-900 truncate">
-                {user.full_name}
-              </p>
-              <p className="text-xs text-gray-500 truncate">{user.email}</p>
-            </div>
-          </div>
-          <Form method="post" action="/auth/logout">
-            <button
-              type="submit"
-              className="flex items-center gap-2 w-full px-3 py-2 text-sm text-gray-600 hover:text-gray-900 hover:bg-gray-50 rounded-lg transition-colors"
-            >
-              <LogOut size={18} />
-              Sign out
-            </button>
-          </Form>
-        </div>
-      </aside>
-
-      {/* Mobile Overlay */}
-      {isSidebarOpen && (
-        <div
-          className="fixed inset-0 z-40 bg-black/50 lg:hidden"
-          onClick={() => setIsSidebarOpen(false)}
-        />
-      )}
-
-      {/* Main Content */}
-      <main className="lg:pl-64">
-        <div className="min-h-screen">
-          {/* Breadcrumb */}
-          <div className="bg-white border-b border-gray-200 px-4 lg:px-8 py-4">
-            <nav className="flex items-center gap-2 text-sm text-gray-500">
-              <Link to="/dashboard" className="hover:text-gray-700">
-                Dashboard
-              </Link>
-              {location.pathname !== "/dashboard" && (
-                <>
-                  <ChevronRight size={14} />
-                  <span className="text-gray-900">
-                    {navItems.find((item) => isActive(item.href))?.label || "Page"}
-                  </span>
-                </>
-              )}
-            </nav>
-          </div>
-
-          {/* Page Content */}
-          <div className="p-4 lg:p-8">
-            <Outlet context={{ user }} />
-          </div>
-        </div>
-      </main>
+          )}
+        </Container>
+      </Section>
     </div>
   );
 }

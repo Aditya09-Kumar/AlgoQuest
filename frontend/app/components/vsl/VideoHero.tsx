@@ -1,0 +1,288 @@
+"use client";
+
+import { useState, useEffect } from "react";
+import { motion } from "motion/react";
+import { Play, Volume2, VolumeX } from "lucide-react";
+import { Button } from "~/components/ui";
+import { cn } from "~/lib/utils";
+
+// Deterministic pseudo-random based on seed for SSR compatibility
+function seededRandom(seed: number) {
+  const x = Math.sin(seed * 9999) * 10000;
+  return x - Math.floor(x);
+}
+
+interface VideoHeroProps {
+  videoUrl?: string;
+  posterUrl?: string;
+  headline: string;
+  subheadline: string;
+  ctaText: string;
+  ctaHref: string;
+  stats?: { value: string; label: string }[];
+  urgencyText?: string;
+}
+
+export function VideoHero({
+  videoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ",
+  posterUrl,
+  headline,
+  subheadline,
+  ctaText,
+  ctaHref,
+  stats,
+  urgencyText,
+}: VideoHeroProps) {
+  const [isMuted, setIsMuted] = useState(true);
+  const [showVideo, setShowVideo] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+
+  // Typewriter effect for headline - start with full text to avoid hydration mismatch
+  const [displayedText, setDisplayedText] = useState(headline);
+  const [showCursor, setShowCursor] = useState(false);
+
+  // Mark as mounted after hydration
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
+
+  // Typewriter effect - only runs after mount to avoid hydration issues
+  useEffect(() => {
+    if (!isMounted) return;
+
+    // Reset and start typewriter
+    setDisplayedText("");
+    setShowCursor(true);
+    let index = 0;
+
+    const timer = setInterval(() => {
+      if (index <= headline.length) {
+        setDisplayedText(headline.slice(0, index));
+        index++;
+      } else {
+        clearInterval(timer);
+        setTimeout(() => setShowCursor(false), 500);
+      }
+    }, 50);
+
+    return () => clearInterval(timer);
+  }, [headline, isMounted]);
+
+  // Cursor blink effect
+  useEffect(() => {
+    if (!isMounted || !showCursor) return;
+
+    const cursorTimer = setInterval(() => {
+      setShowCursor((prev) => !prev);
+    }, 530);
+    return () => clearInterval(cursorTimer);
+  }, [isMounted, showCursor]);
+
+  return (
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black">
+      {/* Dark gradient background with subtle depth */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black via-gray-950 to-black" />
+
+      {/* Subtle radial glow behind video area */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
+
+      {/* Noise overlay for premium feel */}
+      <div
+        className="absolute inset-0 opacity-[0.02] pointer-events-none"
+        style={{
+          backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E")`,
+        }}
+      />
+
+      {/* Floating particles - using seeded random for SSR compatibility */}
+      <div className="absolute inset-0 overflow-hidden pointer-events-none">
+        {[...Array(30)].map((_, i) => (
+          <motion.div
+            key={i}
+            className="absolute rounded-full"
+            style={{
+              left: `${seededRandom(i * 3) * 100}%`,
+              top: `${seededRandom(i * 3 + 1) * 100}%`,
+              width: `${seededRandom(i * 5) * 3 + 2}px`,
+              height: `${seededRandom(i * 5) * 3 + 2}px`,
+              backgroundColor: i % 3 === 0 ? 'rgba(239, 68, 68, 0.4)' : 'rgba(255, 255, 255, 0.3)',
+            }}
+            animate={{
+              y: [0, -150 - seededRandom(i * 4) * 100],
+              opacity: [0, 0.8, 0],
+              scale: [1, 1.2, 0.8],
+            }}
+            transition={{
+              duration: seededRandom(i * 3 + 2) * 10 + 10,
+              repeat: Infinity,
+              delay: seededRandom(i * 7) * 8,
+              ease: "easeInOut",
+            }}
+          />
+        ))}
+      </div>
+
+      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+        {/* Urgency badge */}
+        {urgencyText && (
+          <motion.div
+            initial={{ opacity: 0, y: -20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.2 }}
+            className="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 rounded-full px-4 py-2 mb-8"
+          >
+            <span className="relative flex h-2 w-2">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            </span>
+            <span className="text-sm font-medium text-primary">{urgencyText}</span>
+          </motion.div>
+        )}
+
+        {/* Main headline with typewriter effect */}
+        <motion.h1
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          className="text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6 leading-tight"
+        >
+          {displayedText}
+          <span className={cn(
+            "inline-block w-1 h-[1em] bg-primary ml-1 align-middle",
+            showCursor ? "opacity-100" : "opacity-0"
+          )} />
+        </motion.h1>
+
+        {/* Subheadline */}
+        <motion.p
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.5 }}
+          className="text-xl md:text-2xl text-white/70 max-w-3xl mx-auto mb-8"
+        >
+          {subheadline}
+        </motion.p>
+
+        {/* Video player */}
+        <motion.div
+          initial={{ opacity: 0, scale: 0.95 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 0.7 }}
+          className="relative max-w-4xl mx-auto mb-10"
+        >
+          {/* Glow effect behind video */}
+          <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 via-primary/10 to-primary/20 rounded-2xl blur-xl opacity-75" />
+          <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50">
+            {!showVideo ? (
+              // Video thumbnail/poster
+              <div
+                className="absolute inset-0 bg-surface-2 flex items-center justify-center cursor-pointer group"
+                onClick={() => setShowVideo(true)}
+              >
+                {posterUrl ? (
+                  <img src={posterUrl} alt="Video thumbnail" className="absolute inset-0 w-full h-full object-cover" />
+                ) : (
+                  <div className="absolute inset-0 bg-gradient-to-br from-surface-2 to-surface-3" />
+                )}
+
+                {/* Play button overlay */}
+                <motion.div
+                  whileHover={{ scale: 1.1 }}
+                  whileTap={{ scale: 0.95 }}
+                  className="relative z-10 w-20 h-20 md:w-24 md:h-24 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/50 group-hover:shadow-primary/70 transition-shadow"
+                >
+                  <Play className="w-8 h-8 md:w-10 md:h-10 text-white ml-1" fill="white" />
+                </motion.div>
+
+                {/* Pulse ring animation */}
+                <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+                  <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-primary/30 animate-ping" />
+                </div>
+              </div>
+            ) : (
+              // YouTube embed
+              <iframe
+                src={`${videoUrl}?autoplay=1&mute=${isMuted ? 1 : 0}&rel=0`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                allowFullScreen
+                className="absolute inset-0 w-full h-full"
+              />
+            )}
+          </div>
+
+          {/* Video controls overlay */}
+          {showVideo && (
+            <div className="absolute bottom-4 right-4 flex gap-2">
+              <button
+                onClick={() => setIsMuted(!isMuted)}
+                className="w-10 h-10 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center transition-colors"
+              >
+                {isMuted ? (
+                  <VolumeX className="w-5 h-5 text-white" />
+                ) : (
+                  <Volume2 className="w-5 h-5 text-white" />
+                )}
+              </button>
+            </div>
+          )}
+        </motion.div>
+
+        {/* CTA Button */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: 0.9 }}
+          className="mb-12"
+        >
+          <a href={ctaHref}>
+            <Button size="lg" glow className="text-lg px-10 py-6 relative overflow-hidden group">
+              <span className="relative z-10">{ctaText}</span>
+              {/* Shine effect */}
+              <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
+            </Button>
+          </a>
+        </motion.div>
+
+        {/* Stats row */}
+        {stats && stats.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 1.1 }}
+            className="flex flex-wrap justify-center gap-8 md:gap-16"
+          >
+            {stats.map((stat, index) => (
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ delay: 1.2 + index * 0.1 }}
+                className="text-center"
+              >
+                <div className="text-3xl md:text-4xl font-bold text-white mb-1">
+                  {stat.value}
+                </div>
+                <div className="text-sm text-white/60">{stat.label}</div>
+              </motion.div>
+            ))}
+          </motion.div>
+        )}
+      </div>
+
+      {/* Scroll indicator */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ delay: 1.5 }}
+        className="absolute bottom-8 left-1/2 -translate-x-1/2"
+      >
+        <motion.div
+          animate={{ y: [0, 8, 0] }}
+          transition={{ duration: 1.5, repeat: Infinity }}
+          className="w-6 h-10 border-2 border-white/30 rounded-full flex justify-center pt-2"
+        >
+          <div className="w-1.5 h-3 bg-white/50 rounded-full" />
+        </motion.div>
+      </motion.div>
+    </section>
+  );
+}

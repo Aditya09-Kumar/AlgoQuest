@@ -1,0 +1,52 @@
+from django.db import models
+
+
+class Cohort(models.Model):
+    """Cohort/Course model."""
+    name = models.CharField(max_length=255)
+    slug = models.SlugField(unique=True)
+    description = models.TextField()
+    long_description = models.TextField(blank=True)
+    icon = models.CharField(max_length=100, blank=True)
+    color = models.CharField(max_length=100)  # Tailwind gradient classes
+    image = models.URLField()
+    duration = models.CharField(max_length=50)
+    level = models.CharField(max_length=20)  # Beginner/Intermediate/Advanced
+    enrolled_count = models.PositiveIntegerField(default=0)
+    start_date = models.CharField(max_length=50)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    original_price = models.DecimalField(max_digits=10, decimal_places=2)
+    features = models.JSONField(default=list)
+    curriculum = models.JSONField(default=list)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'cohorts'
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+
+class PricingPlan(models.Model):
+    """Pricing plan model."""
+    plan_id = models.CharField(max_length=50, unique=True)  # upfront, monthly, trial
+    name = models.CharField(max_length=100)
+    badge = models.CharField(max_length=50, blank=True)
+    original_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    price_per_month = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    gst_rate = models.DecimalField(max_digits=4, decimal_places=2, default=0.18)
+    total = models.DecimalField(max_digits=10, decimal_places=2)
+    description = models.CharField(max_length=255)
+    highlight = models.BooleanField(default=False)
+    display_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        db_table = 'pricing_plans'
+        ordering = ['display_order']
+
+    def __str__(self):
+        return self.name

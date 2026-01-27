@@ -1,19 +1,20 @@
 import {
+  isRouteErrorResponse,
   Links,
   Meta,
   Outlet,
   Scripts,
   ScrollRestoration,
-  useLoaderData,
-} from "@remix-run/react";
-import type { LinksFunction, LoaderFunctionArgs, MetaFunction } from "@remix-run/node";
-import { json } from "@remix-run/node";
-import { getOptionalUser } from "~/lib/auth.server";
-import type { User } from "~/lib/api.server";
+} from "react-router";
 
-import "./styles/tailwind.css";
+import type { Route } from "./+types/root";
+import "./app.css";
+import { ThemeProvider } from "~/lib/theme";
+import { AuthProvider } from "~/lib/auth";
+import { MotionProvider } from "~/components/animations";
+import { DevToolbar } from "~/components/dev/DevToolbar";
 
-export const links: LinksFunction = () => [
+export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
   {
     rel: "preconnect",
@@ -22,44 +23,30 @@ export const links: LinksFunction = () => [
   },
   {
     rel: "stylesheet",
-    href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap",
+    href: "https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&display=swap",
   },
 ];
 
-export const meta: MetaFunction = () => {
-  return [
-    { title: "AlgoQuest - Master AI & Get Hired" },
-    {
-      name: "description",
-      content:
-        "Learn AI from FAANG mentors. Join our intensive program and land your dream job in AI/ML.",
-    },
-    { name: "viewport", content: "width=device-width, initial-scale=1" },
-    { charSet: "utf-8" },
-  ];
-};
-
-export async function loader({ request }: LoaderFunctionArgs) {
-  const user = await getOptionalUser(request);
-  return json({ user });
-}
-
-// Export type for child routes to use
-export type RootLoaderData = {
-  user: User | null;
-};
-
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className="scroll-smooth">
+    <html lang="en" data-theme="red-500">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        {/* Razorpay Checkout Script */}
+        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
       </head>
-      <body className="bg-white text-gray-900 antialiased">
-        {children}
+      <body>
+        <ThemeProvider>
+          <AuthProvider>
+            <MotionProvider>
+              {children}
+              <DevToolbar />
+            </MotionProvider>
+          </AuthProvider>
+        </ThemeProvider>
         <ScrollRestoration />
         <Scripts />
       </body>
@@ -68,43 +55,34 @@ export function Layout({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { user } = useLoaderData<typeof loader>();
-  return <Outlet context={{ user }} />;
+  return <Outlet />;
 }
 
-// Hook for child routes to access user
-export function useOptionalUser(): User | null {
-  const data = useLoaderData<typeof loader>();
-  return data?.user ?? null;
-}
+export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
+  let message = "Oops!";
+  let details = "An unexpected error occurred.";
+  let stack: string | undefined;
 
-export function ErrorBoundary() {
+  if (isRouteErrorResponse(error)) {
+    message = error.status === 404 ? "404" : "Error";
+    details =
+      error.status === 404
+        ? "The requested page could not be found."
+        : error.statusText || details;
+  } else if (import.meta.env.DEV && error && error instanceof Error) {
+    details = error.message;
+    stack = error.stack;
+  }
+
   return (
-    <html lang="en">
-      <head>
-        <title>Error - AlgoQuest</title>
-        <Meta />
-        <Links />
-      </head>
-      <body className="bg-white text-gray-900 antialiased">
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
-              Something went wrong
-            </h1>
-            <p className="text-gray-600 mb-8">
-              We apologize for the inconvenience. Please try again later.
-            </p>
-            <a
-              href="/"
-              className="inline-flex items-center justify-center px-6 py-3 bg-primary-600 text-white font-semibold rounded-lg hover:bg-primary-700 transition-colors"
-            >
-              Go Home
-            </a>
-          </div>
-        </div>
-        <Scripts />
-      </body>
-    </html>
+    <main className="pt-16 p-4 container mx-auto">
+      <h1 className="text-4xl font-bold text-primary">{message}</h1>
+      <p className="text-muted mt-4">{details}</p>
+      {stack && (
+        <pre className="w-full p-4 overflow-x-auto bg-surface-1 rounded-lg mt-4">
+          <code className="text-sm">{stack}</code>
+        </pre>
+      )}
+    </main>
   );
 }
