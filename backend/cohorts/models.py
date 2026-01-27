@@ -31,8 +31,13 @@ class Cohort(models.Model):
 
 
 class PricingPlan(models.Model):
-    """Pricing plan model."""
-    plan_id = models.CharField(max_length=50, unique=True)  # upfront, monthly, trial
+    """Pricing plan model - each cohort has its own set of pricing plans."""
+    cohort = models.ForeignKey(
+        'Cohort',
+        on_delete=models.CASCADE,
+        related_name='pricing_plans'
+    )
+    plan_id = models.CharField(max_length=50)  # upfront, monthly, trial (unique per cohort)
     name = models.CharField(max_length=100)
     badge = models.CharField(max_length=50, blank=True)
     original_price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
@@ -47,6 +52,7 @@ class PricingPlan(models.Model):
     class Meta:
         db_table = 'pricing_plans'
         ordering = ['display_order']
+        unique_together = ['cohort', 'plan_id']
 
     def __str__(self):
-        return self.name
+        return f"{self.cohort.name} - {self.name}"

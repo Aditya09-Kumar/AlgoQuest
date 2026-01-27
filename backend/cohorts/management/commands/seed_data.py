@@ -158,7 +158,8 @@ class Command(BaseCommand):
             self.stdout.write(f'  {status} cohort: {cohort.name}')
 
     def create_pricing_plans(self):
-        pricing_plans_data = [
+        # Default pricing plan template (same for all cohorts initially)
+        pricing_plans_template = [
             {
                 'plan_id': 'upfront',
                 'name': 'Pay Upfront',
@@ -200,13 +201,17 @@ class Command(BaseCommand):
             }
         ]
 
-        for plan_data in pricing_plans_data:
-            plan, created = PricingPlan.objects.update_or_create(
-                plan_id=plan_data['plan_id'],
-                defaults=plan_data
-            )
-            status = 'Created' if created else 'Updated'
-            self.stdout.write(f'  {status} pricing plan: {plan.name}')
+        # Create pricing plans for each active cohort
+        cohorts = Cohort.objects.filter(is_active=True)
+        for cohort in cohorts:
+            for plan_data in pricing_plans_template:
+                plan, created = PricingPlan.objects.update_or_create(
+                    cohort=cohort,
+                    plan_id=plan_data['plan_id'],
+                    defaults=plan_data
+                )
+                status = 'Created' if created else 'Updated'
+                self.stdout.write(f'  {status} pricing plan: {cohort.name} - {plan.name}')
 
     def create_demo_users(self):
         demo_users = [

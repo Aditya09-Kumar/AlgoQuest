@@ -1,15 +1,12 @@
 import { useState, useEffect } from "react";
 import { Link, useLoaderData } from "react-router";
-import { getCohortBySlug, pricingPlans, type Cohort } from "~/data/cohorts";
-import { api, type Enrollment } from "~/lib/api";
+import { api, type Cohort, type PricingPlan, type Enrollment } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import { AuthModal, UserMenu } from "~/components/auth";
 import { ArrowLeft, Check, X, Loader2, CheckCircle, XCircle, Clock, Users, Calendar, TrendingUp, Star, Play } from "lucide-react";
 import { Container, Section, Button, Badge } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
 import { cn } from "~/lib/utils";
-
-type PricingPlan = typeof pricingPlans[0];
 
 export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   const cohort = data?.cohort;
@@ -19,21 +16,14 @@ export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   ];
 }
 
-// Loader simulates API response structure for easy backend migration
-// When switching to real backend, replace with: api.getCohortBySlug(params.slug)
+// Fetch cohort details and cohort-specific pricing plans from API
 export async function loader({ params }: { params: { slug: string } }) {
-  // Simulate network delay (remove in production)
-  await new Promise(resolve => setTimeout(resolve, 50));
-
-  const cohort = getCohortBySlug(params.slug);
-  if (!cohort) {
+  try {
+    const { cohort, pricingPlans } = await api.getCohortBySlug(params.slug);
+    return { cohort, pricingPlans };
+  } catch (error) {
     throw new Response("Cohort not found", { status: 404 });
   }
-
-  return {
-    cohort,
-    pricingPlans,
-  };
 }
 
 export default function CohortPage() {

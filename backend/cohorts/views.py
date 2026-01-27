@@ -10,23 +10,21 @@ from .serializers import CohortSerializer, PricingPlanSerializer
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def cohorts_list(request):
-    """List all active cohorts with pricing plans."""
+    """List all active cohorts."""
     cohorts = Cohort.objects.filter(is_active=True)
-    pricing_plans = PricingPlan.objects.all()
 
     return Response({
         'cohorts': CohortSerializer(cohorts, many=True).data,
-        'pricingPlans': PricingPlanSerializer(pricing_plans, many=True).data,
     })
 
 
 @api_view(['GET'])
 @permission_classes([AllowAny])
 def cohort_detail(request, slug):
-    """Get cohort details by slug."""
+    """Get cohort details by slug with cohort-specific pricing plans."""
     try:
         cohort = Cohort.objects.get(slug=slug, is_active=True)
-        pricing_plans = PricingPlan.objects.all()
+        pricing_plans = cohort.pricing_plans.all()
 
         return Response({
             'cohort': CohortSerializer(cohort).data,
