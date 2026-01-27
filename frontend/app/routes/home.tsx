@@ -1,7 +1,7 @@
 import { Link, useLoaderData } from "react-router";
-import type { Cohort } from "~/data/cohorts";
 import {
   api,
+  type Cohort,
   type LandingPageContent,
 } from "~/lib/api";
 import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star } from "lucide-react";

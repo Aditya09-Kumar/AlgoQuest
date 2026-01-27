@@ -4,8 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
-import { api, type Enrollment } from "~/lib/api";
-import { cohorts } from "~/data/cohorts";
+import { api, type Enrollment, type Cohort } from "~/lib/api";
 import {
   BookOpen,
   Clock,
@@ -26,6 +25,7 @@ export default function Dashboard() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
+  const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -36,23 +36,27 @@ export default function Dashboard() {
     }
   }, [authLoading, isAuthenticated, navigate]);
 
-  // Fetch enrollments
+  // Fetch enrollments and cohorts
   useEffect(() => {
-    const fetchEnrollments = async () => {
+    const fetchData = async () => {
       if (!isAuthenticated) return;
 
       try {
-        const response = await api.getEnrollments();
-        setEnrollments(response.enrollments);
+        const [enrollmentsResponse, cohortsResponse] = await Promise.all([
+          api.getEnrollments(),
+          api.getCohorts(),
+        ]);
+        setEnrollments(enrollmentsResponse.enrollments);
+        setCohorts(cohortsResponse.cohorts);
       } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load enrollments");
+        setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
         setIsLoading(false);
       }
     };
 
     if (isAuthenticated) {
-      fetchEnrollments();
+      fetchData();
     }
   }, [isAuthenticated]);
 

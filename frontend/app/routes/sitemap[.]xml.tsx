@@ -1,8 +1,11 @@
-import { cohorts } from "~/data/cohorts";
+import { api } from "~/lib/api";
 
 const SITE_URL = import.meta.env.VITE_SITE_URL || "https://algoquest.ai";
 
 export async function loader() {
+  // Fetch cohorts from API
+  const { cohorts } = await api.getCohorts();
+
   const staticPages = [
     { url: "/", priority: "1.0", changefreq: "weekly" },
   ];

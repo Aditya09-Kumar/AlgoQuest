@@ -2,17 +2,34 @@
  * API Client for the Cohort App
  *
  * This module provides a centralized API client that abstracts all data fetching.
- * Currently uses mock API routes that return static data.
- *
- * To switch to a real backend:
- * 1. Update API_BASE_URL to point to your backend
- * 2. The response format should match the current mock API responses
+ * All data is fetched from the Django backend.
  */
-
-import type { Cohort } from "~/data/cohorts";
 
 // Configuration - Django backend URL
 const API_BASE_URL = "http://localhost:8000";
+
+// Cohort interface - matches backend Cohort model
+export interface Cohort {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  longDescription: string;
+  icon: string;
+  color: string;
+  image: string;
+  duration: string;
+  level: "Beginner" | "Intermediate" | "Advanced";
+  enrolledCount: number;
+  startDate: string;
+  price: number;
+  originalPrice: number;
+  features: string[];
+  curriculum: {
+    title: string;
+    topics: string[];
+  }[];
+}
 
 interface PricingPlan {
   id: string;
@@ -29,7 +46,6 @@ interface PricingPlan {
 
 interface CohortsResponse {
   cohorts: Cohort[];
-  pricingPlans: PricingPlan[];
 }
 
 interface CohortResponse {
