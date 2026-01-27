@@ -1,13 +1,9 @@
 import { Link, useLoaderData } from "react-router";
-import {
-  api,
-  type Cohort,
-  type LandingPageContent,
-} from "~/lib/api";
+import { api, type Cohort } from "~/lib/api";
 import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star } from "lucide-react";
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
-import { StatsSection, TestimonialsSection, FAQSection, CTASection } from "~/components/sections";
+import { StatsSection, FAQSection, CTASection } from "~/components/sections";
 import {
   VideoHero,
   CountdownTimer,
@@ -33,9 +29,9 @@ export async function loader() {
 }
 
 export function meta() {
-  const title = "AlgoQuest - From Zero to ₹50 LPA in 6 Months";
+  const title = "AlgoQuest | Elevate";
   const description =
-    "Join our cohort programs to master AI Engineering, System Design, and AI Development. 500+ placements at Google, Amazon, Microsoft.";
+    "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
   const image = "/android-chrome-512x512.png";
 
   return [
@@ -139,7 +135,7 @@ export default function Home() {
       </Section>
 
       {/* Stats Section */}
-      <StatsSection />
+      <StatsSection stats={stats ?? undefined} />
 
       {/* Problem/Agitation Section */}
       <Section variant="muted" padding="lg">
