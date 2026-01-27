@@ -229,11 +229,26 @@ export interface ContactConfig {
   footerTagline: string;
 }
 
+export interface WhyDifferentConfig {
+  videoUrl: string;
+  videoThumbnail?: string;
+  presenterName?: string;
+  presenterTitle?: string;
+}
+
+export interface WhyDifferentCard {
+  iconName: string;
+  title: string;
+  description: string;
+}
+
 export interface LandingPageContent {
   hero: HeroConfig | null;
   countdown: CountdownConfig | null;
   stats: SocialProofStats | null;
   contact: ContactConfig | null;
+  whyDifferent: WhyDifferentConfig | null;
+  whyDifferentCards: WhyDifferentCard[];
   companies: CompanyLogo[];
   instructors: Instructor[];
   testimonials: Testimonial[];

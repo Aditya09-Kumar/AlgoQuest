@@ -40,6 +40,26 @@ class LandingPageConfig(models.Model):
         help_text='Shown in footer bottom bar'
     )
 
+    # Why Different Section
+    why_different_video_url = models.URLField(
+        blank=True,
+        help_text='YouTube embed URL for the Why Different section'
+    )
+    why_different_video_thumbnail = models.URLField(
+        blank=True,
+        help_text='Video thumbnail image URL'
+    )
+    why_different_presenter_name = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text='Name of presenter shown below video'
+    )
+    why_different_presenter_title = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Title/credentials of presenter'
+    )
+
     # Meta
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -291,6 +311,37 @@ class Achievement(models.Model):
         ordering = ['display_order']
         verbose_name = 'Achievement'
         verbose_name_plural = 'Achievements'
+
+    def __str__(self):
+        return self.title
+
+
+class WhyDifferentCard(models.Model):
+    """Cards for the 'Why Elevate is Different' section."""
+    ICON_CHOICES = [
+        ('Rocket', 'Rocket'),
+        ('Zap', 'Zap'),
+        ('Package', 'Package'),
+        ('Briefcase', 'Briefcase'),
+        ('Users', 'Users'),
+        ('Target', 'Target'),
+        ('Award', 'Award'),
+        ('TrendingUp', 'TrendingUp'),
+        ('Code', 'Code'),
+        ('Brain', 'Brain'),
+    ]
+
+    icon_name = models.CharField(max_length=50, choices=ICON_CHOICES, default='Rocket')
+    title = models.CharField(max_length=100)
+    description = models.TextField()
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'why_different_cards'
+        ordering = ['display_order']
+        verbose_name = 'Why Different Card'
+        verbose_name_plural = 'Why Different Cards'
 
     def __str__(self):
         return self.title

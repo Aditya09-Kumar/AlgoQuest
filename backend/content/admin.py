@@ -10,6 +10,7 @@ from .models import (
     PainPoint,
     Transformation,
     Achievement,
+    WhyDifferentCard,
 )
 
 
@@ -44,6 +45,13 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
         }),
         ('Contact & Footer', {
             'fields': ('contact_email', 'contact_phone', 'footer_tagline')
+        }),
+        ('Why Different Section', {
+            'fields': (
+                'why_different_video_url', 'why_different_video_thumbnail',
+                'why_different_presenter_name', 'why_different_presenter_title'
+            ),
+            'description': 'Video and presenter info for the "Why Elevate is Different" section'
         }),
         ('Status', {
             'fields': ('is_active', 'created_at', 'updated_at')
@@ -150,3 +158,12 @@ class AchievementAdmin(admin.ModelAdmin):
             'fields': ('display_order', 'is_active')
         }),
     )
+
+
+@admin.register(WhyDifferentCard)
+class WhyDifferentCardAdmin(admin.ModelAdmin):
+    list_display = ['title', 'icon_name', 'display_order', 'is_active']
+    list_filter = ['is_active', 'icon_name']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['title', 'description']
+    ordering = ['display_order']

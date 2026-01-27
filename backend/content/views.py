@@ -10,6 +10,7 @@ from .models import (
     SalaryReveal,
     Bonus,
     FAQ,
+    WhyDifferentCard,
 )
 from .serializers import (
     CompanyLogoSerializer,
@@ -38,6 +39,7 @@ def landing_page_content(request):
     salary_reveals = SalaryReveal.objects.filter(is_active=True)
     bonuses = Bonus.objects.filter(is_active=True)
     faqs = FAQ.objects.filter(is_active=True)
+    why_different_cards = WhyDifferentCard.objects.filter(is_active=True)
 
     # Build response
     response_data = {
@@ -45,12 +47,21 @@ def landing_page_content(request):
         'countdown': None,
         'stats': None,
         'contact': None,
+        'whyDifferent': None,
         'companies': CompanyLogoSerializer(companies, many=True).data,
         'instructors': InstructorSerializer(instructors, many=True).data,
         'testimonials': TestimonialSerializer(testimonials, many=True).data,
         'salaryReveals': SalaryRevealSerializer(salary_reveals, many=True).data,
         'bonuses': BonusSerializer(bonuses, many=True).data,
         'faqs': FAQSerializer(faqs, many=True).data,
+        'whyDifferentCards': [
+            {
+                'iconName': card.icon_name,
+                'title': card.title,
+                'description': card.description,
+            }
+            for card in why_different_cards
+        ],
         'guarantee': None,
     }
 
@@ -90,5 +101,14 @@ def landing_page_content(request):
             'phone': config.contact_phone,
             'footerTagline': config.footer_tagline,
         }
+
+        # Why Different section config
+        if config.why_different_video_url:
+            response_data['whyDifferent'] = {
+                'videoUrl': config.why_different_video_url,
+                'videoThumbnail': config.why_different_video_thumbnail or None,
+                'presenterName': config.why_different_presenter_name or None,
+                'presenterTitle': config.why_different_presenter_title or None,
+            }
 
     return Response(response_data)

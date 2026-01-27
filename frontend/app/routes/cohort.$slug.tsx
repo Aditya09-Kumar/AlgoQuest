@@ -11,7 +11,7 @@ import { TestimonialWall } from "~/components/vsl/TestimonialWall";
 import { FloatingCTA, FloatingCTADesktop } from "~/components/vsl/FloatingCTA";
 import { LogoMarquee } from "~/components/vsl/LogoMarquee";
 import { SocialProofBar } from "~/components/vsl/SocialProofBar";
-import { FAQSection, StatsSection, AchievementSection } from "~/components/sections";
+import { FAQSection, StatsSection, AchievementSection, WhyDifferentSection } from "~/components/sections";
 import { ProblemSection } from "~/components/sections/ProblemSection";
 import { TransformationSection } from "~/components/sections/TransformationSection";
 import { Footer } from "~/components/layout";
@@ -433,6 +433,14 @@ export default function CohortPage() {
           transformations={transformations}
           title="The Transformation"
           duration={cohort.duration}
+        />
+      )}
+
+      {/* Why Different Section */}
+      {landingContent.whyDifferentCards.length > 0 && (
+        <WhyDifferentSection
+          config={landingContent.whyDifferent}
+          cards={landingContent.whyDifferentCards}
         />
       )}
 

@@ -16,6 +16,7 @@ from content.models import (
     PainPoint,
     Transformation,
     Achievement,
+    WhyDifferentCard,
 )
 
 
@@ -42,6 +43,7 @@ class Command(BaseCommand):
             PainPoint.objects.all().delete()
             Transformation.objects.all().delete()
             Achievement.objects.all().delete()
+            WhyDifferentCard.objects.all().delete()
             self.stdout.write(self.style.SUCCESS('Cleared all existing content.'))
 
         self.seed_landing_config()
@@ -54,6 +56,7 @@ class Command(BaseCommand):
         self.seed_pain_points()
         self.seed_transformations()
         self.seed_achievements()
+        self.seed_why_different_cards()
 
         self.stdout.write(self.style.SUCCESS('Successfully seeded all landing page content!'))
 
@@ -86,6 +89,11 @@ class Command(BaseCommand):
             companies_hiring=50,
             average_rating=4.9,
             guarantee_days=7,
+            # Why Different section
+            why_different_video_url="https://www.youtube.com/embed/mCGEOYzRalQ",
+            why_different_video_thumbnail="https://img.youtube.com/vi/mCGEOYzRalQ/maxresdefault.jpg",
+            why_different_presenter_name="Swapnil Daga",
+            why_different_presenter_title="Ex-Apple, Google London • IIIT Hyderabad Alumni",
             is_active=True,
         )
         self.stdout.write(f'Created landing page config: {config}')
@@ -734,3 +742,47 @@ class Command(BaseCommand):
                 is_active=True,
             )
         self.stdout.write(f'Created {len(achievements)} achievements')
+
+    def seed_why_different_cards(self):
+        """Seed Why Different cards."""
+        if WhyDifferentCard.objects.exists():
+            self.stdout.write('Why Different cards already exist, skipping...')
+            return
+
+        cards = [
+            {
+                "icon_name": "Rocket",
+                "title": "1. Learn AI from 2025, Not 2020",
+                "description": "No outdated pandas tutorials. Learn Transformers, RAG, LLM Agents, and Fine-tuning - the tech stack companies are hiring for right now.",
+            },
+            {
+                "icon_name": "Zap",
+                "title": "2. Fail Forward, Learn Faster",
+                "description": "Build broken systems, fix them, understand why. This is how senior engineers learned - through real experience, not perfect tutorials.",
+            },
+            {
+                "icon_name": "Package",
+                "title": "3. Ship, Don't Just Code",
+                "description": "Every project goes live. Learn Docker, FastAPI, AWS, and MLOps - the production skills that separate engineers from students.",
+            },
+            {
+                "icon_name": "Briefcase",
+                "title": "4. Portfolio That Gets Interviews",
+                "description": "Not another MNIST classifier. Build: RAG systems for real documents, Fine-tuned models for business use, Production APIs that scale.",
+            },
+            {
+                "icon_name": "Users",
+                "title": "5. Apprenticeship, Not Lectures",
+                "description": "Live mentorship from FAANG engineers who built production AI systems. Code reviews, architecture decisions, career guidance.",
+            },
+        ]
+
+        for i, card in enumerate(cards):
+            WhyDifferentCard.objects.create(
+                icon_name=card["icon_name"],
+                title=card["title"],
+                description=card["description"],
+                display_order=i,
+                is_active=True,
+            )
+        self.stdout.write(f'Created {len(cards)} Why Different cards')
