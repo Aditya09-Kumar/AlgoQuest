@@ -1,6 +1,6 @@
 # AlgoQuest LMS
 
-A cohort-based learning management system for AI/ML programs.
+A learning platform where users can browse cohorts, enroll via integrated payments, and track their progress through a personalized dashboard.
 
 ## Tech Stack
 
