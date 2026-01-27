@@ -83,6 +83,14 @@ class CohortSerializer(serializers.ModelSerializer):
             data['videoThumbnail'] = a.video_thumbnail
         return data
 
+    def _serialize_why_different_card(self, card):
+        """Serialize a WhyDifferentCard instance to frontend format."""
+        return {
+            'iconName': card.icon_name,
+            'title': card.title,
+            'description': card.description,
+        }
+
     def to_representation(self, instance):
         data = {
             'id': str(instance.id),
@@ -127,6 +135,10 @@ class CohortSerializer(serializers.ModelSerializer):
         achievements = instance.achievements.filter(is_active=True)
         if achievements.exists():
             data['achievements'] = [self._serialize_achievement(a) for a in achievements]
+
+        why_different_cards = instance.why_different_cards.filter(is_active=True)
+        if why_different_cards.exists():
+            data['whyDifferentCards'] = [self._serialize_why_different_card(c) for c in why_different_cards]
 
         return data
 

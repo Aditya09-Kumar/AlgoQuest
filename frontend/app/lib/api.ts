@@ -36,6 +36,7 @@ export interface Cohort {
   painPoints?: PainPoint[];
   transformations?: Transformation[];
   achievements?: Achievement[];
+  whyDifferentCards?: WhyDifferentCard[];
 }
 
 export interface PainPoint {
@@ -247,8 +248,8 @@ export interface LandingPageContent {
   countdown: CountdownConfig | null;
   stats: SocialProofStats | null;
   contact: ContactConfig | null;
-  whyDifferent: WhyDifferentConfig | null;
-  whyDifferentCards: WhyDifferentCard[];
+  whyDifferent?: WhyDifferentConfig | null;
+  whyDifferentCards?: WhyDifferentCard[];
   companies: CompanyLogo[];
   instructors: Instructor[];
   testimonials: Testimonial[];

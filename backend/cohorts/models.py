@@ -56,6 +56,12 @@ class Cohort(models.Model):
         related_name='cohorts',
         help_text='Select achievements/success stories to showcase'
     )
+    why_different_cards = models.ManyToManyField(
+        'content.WhyDifferentCard',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select "Why Different" cards for this cohort'
+    )
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

@@ -19,7 +19,7 @@ class CohortAdmin(admin.ModelAdmin):
     inlines = [PricingPlanInline]
 
     # Use filter_horizontal for nice multi-select UI
-    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations', 'achievements']
+    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations', 'achievements', 'why_different_cards']
 
     fieldsets = (
         ('Basic Info', {
@@ -42,6 +42,10 @@ class CohortAdmin(admin.ModelAdmin):
         ('Achievements / Success Stories', {
             'fields': ('achievements',),
             'description': 'Optional: Select achievements to showcase on this cohort page.'
+        }),
+        ('Why Elevate is Different', {
+            'fields': ('why_different_cards',),
+            'description': 'Optional: Select cards for the "Why Elevate is Different" section.'
         }),
     )
 

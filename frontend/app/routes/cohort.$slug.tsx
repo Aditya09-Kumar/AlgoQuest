@@ -436,11 +436,11 @@ export default function CohortPage() {
         />
       )}
 
-      {/* Why Different Section */}
-      {landingContent.whyDifferentCards.length > 0 && (
+      {/* Why Different Section (optional - per-cohort) */}
+      {cohort.whyDifferentCards && cohort.whyDifferentCards.length > 0 && (
         <WhyDifferentSection
           config={landingContent.whyDifferent}
-          cards={landingContent.whyDifferentCards}
+          cards={cohort.whyDifferentCards}
         />
       )}
 
