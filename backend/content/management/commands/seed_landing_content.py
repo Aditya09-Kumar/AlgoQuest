@@ -58,7 +58,7 @@ class Command(BaseCommand):
             hero_headline="From Zero to ₹50 LPA in 6 Months",
             hero_subheadline="Stop watching tutorials. Start building production systems. Join 5,000+ engineers who transformed their careers with our cohort programs.",
             hero_video_url="https://www.youtube.com/embed/dQw4w9WgXcQ",
-            hero_poster_url="",
+            hero_poster_url="https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
             hero_cta_text="Join Cohort 7 - Limited Seats",
             hero_cta_href="#pricing",
             hero_urgency_text="Cohort 7 starts February 1st",
