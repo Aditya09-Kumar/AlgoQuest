@@ -18,6 +18,39 @@ class Cohort(models.Model):
     original_price = models.DecimalField(max_digits=10, decimal_places=2)
     features = models.JSONField(default=list)
     curriculum = models.JSONField(default=list)
+
+    # Per-cohort content (ManyToMany - select from existing content)
+    mentors = models.ManyToManyField(
+        'content.Instructor',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select mentors/instructors for this cohort'
+    )
+    testimonials = models.ManyToManyField(
+        'content.Testimonial',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select testimonials to show on this cohort page'
+    )
+    faqs = models.ManyToManyField(
+        'content.FAQ',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select FAQs for this cohort'
+    )
+    pain_points = models.ManyToManyField(
+        'content.PainPoint',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select pain points for the problem section'
+    )
+    transformations = models.ManyToManyField(
+        'content.Transformation',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select transformations for the before/after section'
+    )
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

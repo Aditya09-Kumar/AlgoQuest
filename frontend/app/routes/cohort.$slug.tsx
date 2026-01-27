@@ -12,167 +12,12 @@ import { FloatingCTA, FloatingCTADesktop } from "~/components/vsl/FloatingCTA";
 import { FAQSection } from "~/components/sections/FAQSection";
 import { ProblemSection } from "~/components/sections/ProblemSection";
 import { TransformationSection } from "~/components/sections/TransformationSection";
+import { Footer } from "~/components/layout";
 import { cn } from "~/lib/utils";
 
-// Mock mentors data per cohort (will be moved to backend later)
-const MOCK_MENTORS: Record<string, Instructor[]> = {
-  "ai-engineering": [
-    {
-      name: "Nipun Mittal",
-      role: "Staff ML Engineer @ Google",
-      bio: "10+ years building ML systems at scale. Led teams at Google Brain working on LLMs and recommendation systems. Stanford CS PhD.",
-      image: "/mentors/nipun.png",
-      achievementBadges: [
-        { icon: "Trophy", text: "Google L7" },
-        { icon: "Star", text: "50+ Papers" },
-      ],
-      experienceLogos: [
-        { name: "Google", url: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png" },
-        { name: "Meta", url: "https://upload.wikimedia.org/wikipedia/commons/7/7b/Meta_Platforms_Inc._logo.svg" },
-      ],
-      linkedinUrl: "https://linkedin.com/in/nipunmittal",
-    },
-    {
-      name: "Swapnil Agarwal",
-      role: "Principal Engineer @ OpenAI",
-      bio: "Former Stripe & Uber. Expert in distributed systems and AI infrastructure. Built systems handling 1M+ requests/second.",
-      image: "/mentors/swapnil.png",
-      achievementBadges: [
-        { icon: "Code", text: "Systems Expert" },
-        { icon: "Briefcase", text: "3 Startups" },
-      ],
-      experienceLogos: [
-        { name: "OpenAI", url: "https://upload.wikimedia.org/wikipedia/commons/4/4d/OpenAI_Logo.svg" },
-        { name: "Stripe", url: "https://upload.wikimedia.org/wikipedia/commons/b/ba/Stripe_Logo%2C_revised_2016.svg" },
-      ],
-      linkedinUrl: "https://linkedin.com/in/swapnilagarwal",
-    },
-  ],
-  "system-design": [
-    {
-      name: "Manas Gupta",
-      role: "Principal Architect @ Amazon",
-      bio: "Designed AWS services used by millions. 15+ years experience in distributed systems. Author of 'Scalable Systems Design'.",
-      image: "/mentors/manas.png",
-      achievementBadges: [
-        { icon: "Trophy", text: "AWS Hero" },
-        { icon: "GraduationCap", text: "Author" },
-      ],
-      experienceLogos: [
-        { name: "Amazon", url: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg" },
-        { name: "Netflix", url: "https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg" },
-      ],
-      linkedinUrl: "https://linkedin.com/in/manasgupta",
-    },
-    {
-      name: "Kushagra Singh",
-      role: "Staff Engineer @ Netflix",
-      bio: "Led the video streaming infrastructure team. Expert in microservices, Kubernetes, and high-availability systems.",
-      image: "/mentors/kushagra.png",
-      achievementBadges: [
-        { icon: "Star", text: "Netflix Top 1%" },
-        { icon: "Code", text: "Open Source" },
-      ],
-      experienceLogos: [
-        { name: "Netflix", url: "https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg" },
-        { name: "Google", url: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png" },
-      ],
-      linkedinUrl: "https://linkedin.com/in/kushagras",
-    },
-  ],
-};
+// Default content for cohorts without backend data
+// These will be used as fallbacks when the API doesn't return cohort-specific content
 
-// Mock testimonials data per cohort
-const MOCK_TESTIMONIALS: Record<string, Testimonial[]> = {
-  "ai-engineering": [
-    {
-      id: 1,
-      name: "Rahul Sharma",
-      role: "ML Engineer",
-      company: "Google",
-      previousRole: "SDE at TCS",
-      image: "https://randomuser.me/api/portraits/men/32.jpg",
-      content: "This cohort completely transformed my career. I went from writing CRUD apps to building production ML systems. The mentorship from FAANG engineers was invaluable.",
-      rating: 5,
-      salaryBefore: "₹8 LPA",
-      salaryAfter: "₹42 LPA",
-      featured: true,
-      type: "salary",
-    },
-    {
-      id: 2,
-      name: "Priya Patel",
-      role: "AI Research Engineer",
-      company: "Microsoft",
-      previousRole: "Fresher",
-      image: "https://randomuser.me/api/portraits/women/44.jpg",
-      content: "As a fresher, I was struggling to break into AI. The structured curriculum and hands-on projects helped me land my dream job at Microsoft within 3 months of completing the cohort.",
-      rating: 5,
-      salaryBefore: "₹0",
-      salaryAfter: "₹28 LPA",
-      featured: true,
-      type: "text",
-    },
-    {
-      id: 3,
-      name: "Arjun Reddy",
-      role: "Senior ML Engineer",
-      company: "Amazon",
-      previousRole: "SDE 2 at Flipkart",
-      image: "https://randomuser.me/api/portraits/men/67.jpg",
-      content: "The deep dive into LLMs and transformers was exactly what I needed to level up. Now I'm leading the ML team at Amazon.",
-      rating: 5,
-      salaryBefore: "₹24 LPA",
-      salaryAfter: "₹58 LPA",
-      featured: true,
-      type: "salary",
-    },
-  ],
-  "system-design": [
-    {
-      id: 4,
-      name: "Vikram Singh",
-      role: "Principal Engineer",
-      company: "Uber",
-      previousRole: "SDE at Infosys",
-      image: "https://randomuser.me/api/portraits/men/52.jpg",
-      content: "The system design cohort taught me how to think at scale. I learned to design systems handling millions of users, which helped me crack Uber's principal engineer interview.",
-      rating: 5,
-      salaryBefore: "₹12 LPA",
-      salaryAfter: "₹72 LPA",
-      featured: true,
-      type: "salary",
-    },
-    {
-      id: 5,
-      name: "Ananya Krishnan",
-      role: "Staff Engineer",
-      company: "Stripe",
-      previousRole: "SDE 1 at Paytm",
-      image: "https://randomuser.me/api/portraits/women/65.jpg",
-      content: "Understanding distributed systems and database design at this depth changed everything. The real-world case studies from Netflix, Uber, and Google were eye-opening.",
-      rating: 5,
-      salaryBefore: "₹18 LPA",
-      salaryAfter: "₹65 LPA",
-      featured: true,
-      type: "salary",
-    },
-    {
-      id: 6,
-      name: "Karthik Menon",
-      role: "Engineering Manager",
-      company: "Meta",
-      previousRole: "Senior SDE at Walmart",
-      image: "https://randomuser.me/api/portraits/men/75.jpg",
-      content: "This cohort didn't just teach system design - it taught me how to communicate designs effectively in interviews. That's what got me to Meta.",
-      rating: 5,
-      featured: true,
-      type: "text",
-    },
-  ],
-};
-
-// Default mentors for cohorts without specific data
 const DEFAULT_MENTORS: Instructor[] = [
   {
     name: "Nipun Mittal",
@@ -204,62 +49,6 @@ const DEFAULT_TESTIMONIALS: Testimonial[] = [
   },
 ];
 
-// Mock FAQs per cohort
-const MOCK_FAQS: Record<string, FAQ[]> = {
-  "ai-engineering": [
-    {
-      question: "Do I need ML/AI experience to join this cohort?",
-      answer: "Basic programming knowledge in Python is required. You don't need prior ML experience - we start from fundamentals and progressively build up to advanced topics like LLMs and transformers.",
-    },
-    {
-      question: "What projects will I build during the cohort?",
-      answer: "You'll build 5+ production-ready projects including a RAG-based chatbot, a fine-tuned LLM, an ML pipeline with MLOps, a recommendation system, and a capstone project of your choice.",
-    },
-    {
-      question: "How much time do I need to commit weekly?",
-      answer: "Plan for 12-15 hours per week. This includes 4 hours of live sessions, 6-8 hours of self-study and coding, and 2-3 hours for assignments and projects.",
-    },
-    {
-      question: "Will I get help with job placements?",
-      answer: "Yes! We provide resume reviews, mock interviews with FAANG engineers, and direct referrals to our 50+ hiring partners. Our alumni have a 92% placement rate within 3 months.",
-    },
-    {
-      question: "What if I fall behind or miss a session?",
-      answer: "All sessions are recorded. You also get access to TAs for doubt resolution and can schedule 1-on-1 catchup sessions with mentors if needed.",
-    },
-    {
-      question: "Is there a refund policy?",
-      answer: "Yes, we offer a 7-day full refund guarantee. If you're not satisfied within the first week, you get 100% of your money back, no questions asked.",
-    },
-  ],
-  "system-design": [
-    {
-      question: "What experience level is this cohort designed for?",
-      answer: "This cohort is ideal for engineers with 2+ years of experience who want to level up their system design skills. You should be comfortable with at least one programming language and basic distributed systems concepts.",
-    },
-    {
-      question: "What systems will we design during the cohort?",
-      answer: "You'll design 10+ real-world systems including URL shortener, Twitter feed, Netflix streaming, Uber ride matching, distributed cache, and payment systems like Stripe.",
-    },
-    {
-      question: "How is this different from free YouTube content?",
-      answer: "Unlike passive video watching, you'll get hands-on design sessions with feedback from engineers who've built these systems at scale. You'll also practice with mock interviews and get detailed reviews.",
-    },
-    {
-      question: "Will this help me crack FAANG interviews?",
-      answer: "Absolutely. System design is 30-40% of senior engineer interviews. Our alumni have cracked system design rounds at Google, Meta, Amazon, and other top companies with an 85% success rate.",
-    },
-    {
-      question: "How much time commitment is required?",
-      answer: "Expect to invest 10-12 hours weekly - 3 hours of live sessions, 5-6 hours studying architectures, and 2-3 hours on design exercises and assignments.",
-    },
-    {
-      question: "Do I get lifetime access to the content?",
-      answer: "Yes, you get lifetime access to all recordings, design templates, architecture diagrams, and our system design handbook that gets updated regularly.",
-    },
-  ],
-};
-
 const DEFAULT_FAQS: FAQ[] = [
   {
     question: "What is the time commitment required?",
@@ -278,54 +67,6 @@ const DEFAULT_FAQS: FAQ[] = [
     answer: "Yes, you'll receive a verified certificate upon successful completion of the cohort that you can share on LinkedIn and with employers.",
   },
 ];
-
-// Mock pain points per cohort
-const MOCK_PAIN_POINTS: Record<string, PainPoint[]> = {
-  "ai-engineering": [
-    {
-      iconName: "Frown",
-      title: "Drowning in ML theory",
-      description: "Reading papers and watching lectures but can't build real AI systems",
-    },
-    {
-      iconName: "XCircle",
-      title: "LLM knowledge gap",
-      description: "ChatGPT changed everything but you're still learning outdated ML",
-    },
-    {
-      iconName: "RefreshCw",
-      title: "Toy projects only",
-      description: "Your portfolio has MNIST and Titanic, not production ML systems",
-    },
-    {
-      iconName: "Compass",
-      title: "No clear AI career path",
-      description: "ML Engineer? AI Engineer? Data Scientist? Confused about direction",
-    },
-  ],
-  "system-design": [
-    {
-      iconName: "Frown",
-      title: "Failing system design rounds",
-      description: "Technical skills are strong but can't design scalable systems",
-    },
-    {
-      iconName: "XCircle",
-      title: "No large-scale experience",
-      description: "Your apps handle 100 users, interviewers ask about 100 million",
-    },
-    {
-      iconName: "RefreshCw",
-      title: "Memorizing not understanding",
-      description: "You've read the blog posts but can't adapt designs on the fly",
-    },
-    {
-      iconName: "Compass",
-      title: "Stuck at mid-level",
-      description: "System design is the barrier between SDE2 and senior/staff roles",
-    },
-  ],
-};
 
 const DEFAULT_PAIN_POINTS: PainPoint[] = [
   {
@@ -349,24 +90,6 @@ const DEFAULT_PAIN_POINTS: PainPoint[] = [
     description: "Learning alone without feedback or direction",
   },
 ];
-
-// Mock transformations per cohort
-const MOCK_TRANSFORMATIONS: Record<string, Transformation[]> = {
-  "ai-engineering": [
-    { before: "Reading ML papers confused", after: "Building production AI systems" },
-    { before: "Using ChatGPT as a user", after: "Fine-tuning and deploying LLMs" },
-    { before: "MNIST and toy datasets", after: "ML pipelines handling real data" },
-    { before: "₹8-15 LPA salary", after: "₹30-50+ LPA at top companies" },
-    { before: "Imposter syndrome in AI", after: "Confident AI Engineer" },
-  ],
-  "system-design": [
-    { before: "Failing design interviews", after: "Cracking FAANG system design rounds" },
-    { before: "Apps for 100 users", after: "Designing for 100M+ users" },
-    { before: "Monolithic thinking", after: "Distributed systems expert" },
-    { before: "Stuck at SDE2 level", after: "Senior/Staff engineer roles" },
-    { before: "₹15-25 LPA ceiling", after: "₹50-80+ LPA offers" },
-  ],
-};
 
 const DEFAULT_TRANSFORMATIONS: Transformation[] = [
   { before: "Watching tutorials", after: "Building production systems" },
@@ -407,12 +130,12 @@ export default function CohortPage() {
   const selectedPlanData = pricingPlans.find(p => p.id === selectedPlan)!;
   const isEnrolled = !!enrollment;
 
-  // Get cohort-specific content (from API or mock data)
-  const mentors = cohort?.mentors || MOCK_MENTORS[cohort?.slug] || DEFAULT_MENTORS;
-  const testimonials = cohort?.testimonials || MOCK_TESTIMONIALS[cohort?.slug] || DEFAULT_TESTIMONIALS;
-  const faqs = cohort?.faqs || MOCK_FAQS[cohort?.slug] || DEFAULT_FAQS;
-  const painPoints = cohort?.painPoints || MOCK_PAIN_POINTS[cohort?.slug] || DEFAULT_PAIN_POINTS;
-  const transformations = cohort?.transformations || MOCK_TRANSFORMATIONS[cohort?.slug] || DEFAULT_TRANSFORMATIONS;
+  // Get cohort-specific content from API, falling back to defaults
+  const mentors = cohort?.mentors ?? DEFAULT_MENTORS;
+  const testimonials = cohort?.testimonials ?? DEFAULT_TESTIMONIALS;
+  const faqs = cohort?.faqs ?? DEFAULT_FAQS;
+  const painPoints = cohort?.painPoints ?? DEFAULT_PAIN_POINTS;
+  const transformations = cohort?.transformations ?? DEFAULT_TRANSFORMATIONS;
 
   // Check enrollment status when authenticated
   useEffect(() => {
@@ -841,20 +564,14 @@ export default function CohortPage() {
                       plan={plan}
                       isSelected={selectedPlan === plan.id}
                       onSelect={() => setSelectedPlan(plan.id)}
+                      onEnroll={() => {
+                        setSelectedPlan(plan.id);
+                        setShowPaymentModal(true);
+                      }}
                     />
                   </StaggerItem>
                 ))}
               </StaggerContainer>
-
-              {/* Enroll CTA */}
-              <div className="text-center mt-10">
-                <Button onClick={handleEnrollClick} size="lg" glow className="px-12">
-                  Enroll Now - ₹{selectedPlanData.total.toLocaleString()}
-                </Button>
-                <p className="text-muted text-sm mt-3">
-                  {selectedPlanData.name} • {selectedPlanData.description}
-                </p>
-              </div>
 
               {/* Trust badges */}
               <div className="flex flex-wrap justify-center gap-8 mt-12 pt-12 border-t border-border">
@@ -882,51 +599,42 @@ export default function CohortPage() {
       )}
 
       {/* CTA Section */}
-      <section className="relative py-20 overflow-hidden">
-        {/* Background */}
-        <div className="absolute inset-0">
-          <div className={`absolute inset-0 bg-gradient-to-br ${cohort.color}`} />
-          <div className="absolute inset-0 bg-[url('data:image/svg+xml,%3Csvg%20width%3D%2260%22%20height%3D%2260%22%20viewBox%3D%220%200%2060%2060%22%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%3E%3Cg%20fill%3D%22none%22%20fill-rule%3D%22evenodd%22%3E%3Cg%20fill%3D%22%23ffffff%22%20fill-opacity%3D%220.05%22%3E%3Cpath%20d%3D%22M36%2034v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6%2034v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6%204V0H4v4H0v2h4v4h2V6h4V4H6z%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E')] opacity-30" />
-        </div>
-
-        <Container size="md" className="relative z-10">
+      <section className="py-20 lg:py-28 bg-[#020617]">
+        <Container size="md">
           <ScrollReveal>
             <div className="text-center text-white">
               {isEnrolled ? (
                 <>
-                  <h2 className="text-3xl md:text-4xl font-bold mb-4">Continue Your Learning Journey</h2>
-                  <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto">
+                  <h2 className="text-3xl md:text-5xl font-bold mb-4">Continue Your Learning Journey</h2>
+                  <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
                     You're part of the {cohort.name}. Access your course materials and start building.
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
-                    <Link to="/dashboard">
-                      <Button
-                        size="lg"
-                        className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20"
-                      >
-                        Access Your Course
-                      </Button>
-                    </Link>
-                  </div>
+                  <Link to="/dashboard">
+                    <Button
+                      size="lg"
+                      className="bg-primary hover:bg-primary/90 text-white shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:shadow-[0_0_40px_rgba(168,85,247,0.7)]"
+                    >
+                      Access Your Course
+                    </Button>
+                  </Link>
                 </>
               ) : (
                 <>
-                  <h2 className="text-3xl md:text-4xl font-bold mb-4">Ready to Transform Your Career?</h2>
-                  <p className="text-xl text-white/90 mb-8 max-w-2xl mx-auto">
+                  <h2 className="text-3xl md:text-5xl font-bold mb-4">Ready to Transform Your Career?</h2>
+                  <p className="text-xl text-gray-300 mb-8 max-w-2xl mx-auto">
                     Join {cohort.enrolledCount.toLocaleString()}+ engineers who have already enrolled in the {cohort.name}.
                   </p>
-                  <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+                  <a href="#pricing">
                     <Button
-                      onClick={handleEnrollClick}
                       size="lg"
-                      className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20"
+                      className="bg-primary hover:bg-primary/90 text-white shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:shadow-[0_0_40px_rgba(168,85,247,0.7)]"
                     >
-                      Enroll Now - ₹{cohort.price.toLocaleString()}
+                      View Pricing
                     </Button>
-                    <p className="text-white/70 text-sm">
-                      Starts {cohort.startDate} • Limited seats
-                    </p>
-                  </div>
+                  </a>
+                  <p className="text-gray-500 text-sm mt-4">
+                    Starts {cohort.startDate} • Limited seats
+                  </p>
                 </>
               )}
             </div>
@@ -935,30 +643,7 @@ export default function CohortPage() {
       </section>
 
       {/* Footer */}
-      <footer className="bg-surface-1 border-t border-border py-8">
-        <Container>
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <div className="flex items-center gap-6">
-              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
-              <div className="hidden sm:flex items-center gap-1 text-xs text-muted">
-                <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-                Secure payments
-              </div>
-            </div>
-            <div className="flex items-center gap-4 text-sm text-muted">
-              <a href="#" className="hover:text-foreground transition">Terms</a>
-              <span className="text-border">•</span>
-              <a href="#" className="hover:text-foreground transition">Privacy</a>
-              <span className="text-border">•</span>
-              <a href="#" className="hover:text-foreground transition">Contact</a>
-            </div>
-            <p className="text-xs text-muted">© 2025 AlgoElevate. All rights reserved.</p>
-          </div>
-        </Container>
-      </footer>
+      <Footer variant="minimal" />
 
       {/* Auth Modal */}
       <AuthModal
@@ -984,7 +669,7 @@ export default function CohortPage() {
   );
 }
 
-function PricingCard({ plan, isSelected, onSelect }: { plan: PricingPlan; isSelected: boolean; onSelect: () => void }) {
+function PricingCard({ plan, isSelected, onSelect, onEnroll }: { plan: PricingPlan; isSelected: boolean; onSelect: () => void; onEnroll: () => void }) {
   const isUpfront = plan.id === "upfront";
   const isMonthly = plan.id === "monthly";
   const isTrial = plan.id === "trial";
@@ -1005,15 +690,6 @@ function PricingCard({ plan, isSelected, onSelect }: { plan: PricingPlan; isSele
           <div className="flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-semibold shadow-lg">
             <Star className="w-3.5 h-3.5 fill-current" />
             Best Value
-          </div>
-        </div>
-      )}
-
-      {/* Selected indicator */}
-      {isSelected && (
-        <div className="absolute top-4 right-4">
-          <div className="w-6 h-6 bg-primary rounded-full flex items-center justify-center">
-            <Check className="w-4 h-4 text-white" />
           </div>
         </div>
       )}
@@ -1046,7 +722,7 @@ function PricingCard({ plan, isSelected, onSelect }: { plan: PricingPlan; isSele
 
         {/* Total */}
         <div className={cn(
-          "rounded-xl p-4",
+          "rounded-xl p-4 mb-4",
           isSelected ? "bg-primary/10" : "bg-surface-1"
         )}>
           <div className="flex justify-between items-center gap-2">
@@ -1054,6 +730,18 @@ function PricingCard({ plan, isSelected, onSelect }: { plan: PricingPlan; isSele
             <span className="text-xl font-bold text-foreground whitespace-nowrap">₹{plan.total.toLocaleString()}</span>
           </div>
         </div>
+
+        {/* Enroll Button */}
+        <Button
+          onClick={(e) => {
+            e.stopPropagation();
+            onEnroll();
+          }}
+          className="w-full"
+          variant={isSelected ? "primary" : "outline"}
+        >
+          {isTrial ? "Start Trial" : "Enroll Now"}
+        </Button>
 
         {/* Guarantee/Refund info */}
         <div className="mt-4 pt-4 border-t border-border">

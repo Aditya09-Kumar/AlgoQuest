@@ -18,19 +18,18 @@ export function CTASection({
   href = "#cohorts",
 }: CTASectionProps) {
   return (
-    <Section variant="gradient" padding="lg">
+    <Section variant="dark" padding="lg">
       <Container size="md">
         <ScrollReveal>
           <div className="text-center">
-            <h2 className="text-3xl md:text-4xl font-bold mb-6">{title}</h2>
-            <p className="text-xl text-white/80 mb-10 max-w-2xl mx-auto">
+            <h2 className="text-3xl md:text-5xl font-bold mb-6">{title}</h2>
+            <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
               {description}
             </p>
             <a href={href}>
               <Button
                 size="lg"
-                className="bg-white text-background hover:bg-white/90"
-                glow
+                className="bg-primary hover:bg-primary/90 text-white shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:shadow-[0_0_40px_rgba(168,85,247,0.7)]"
               >
                 {buttonText}
                 <ArrowRight className="w-5 h-5" />

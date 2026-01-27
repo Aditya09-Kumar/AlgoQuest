@@ -6,4 +6,6 @@ export default [
   // User pages
   route("dashboard", "routes/dashboard.tsx"),
   route("profile", "routes/profile.tsx"),
+  // Legal pages
+  route("privacy", "routes/privacy.tsx"),
 ] satisfies RouteConfig;

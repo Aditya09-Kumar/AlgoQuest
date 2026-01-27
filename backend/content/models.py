@@ -197,3 +197,48 @@ class FAQ(models.Model):
 
     def __str__(self):
         return self.question[:50] + '...' if len(self.question) > 50 else self.question
+
+
+class PainPoint(models.Model):
+    """Pain points for problem/agitation sections."""
+    ICON_CHOICES = [
+        ('Frown', 'Frown'),
+        ('XCircle', 'X Circle'),
+        ('RefreshCw', 'Refresh'),
+        ('Compass', 'Compass'),
+        ('AlertCircle', 'Alert Circle'),
+        ('Clock', 'Clock'),
+        ('TrendingDown', 'Trending Down'),
+    ]
+
+    icon_name = models.CharField(max_length=50, choices=ICON_CHOICES, default='Frown')
+    title = models.CharField(max_length=100)
+    description = models.TextField()
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'pain_points'
+        ordering = ['display_order']
+        verbose_name = 'Pain Point'
+        verbose_name_plural = 'Pain Points'
+
+    def __str__(self):
+        return self.title
+
+
+class Transformation(models.Model):
+    """Before/after transformation items."""
+    before = models.CharField(max_length=200)
+    after = models.CharField(max_length=200)
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'transformations'
+        ordering = ['display_order']
+        verbose_name = 'Transformation'
+        verbose_name_plural = 'Transformations'
+
+    def __str__(self):
+        return f"{self.before} → {self.after}"

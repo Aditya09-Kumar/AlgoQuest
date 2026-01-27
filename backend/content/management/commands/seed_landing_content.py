@@ -13,6 +13,8 @@ from content.models import (
     SalaryReveal,
     Bonus,
     FAQ,
+    PainPoint,
+    Transformation,
 )
 
 
@@ -36,6 +38,8 @@ class Command(BaseCommand):
             SalaryReveal.objects.all().delete()
             Bonus.objects.all().delete()
             FAQ.objects.all().delete()
+            PainPoint.objects.all().delete()
+            Transformation.objects.all().delete()
             self.stdout.write(self.style.SUCCESS('Cleared all existing content.'))
 
         self.seed_landing_config()
@@ -45,6 +49,8 @@ class Command(BaseCommand):
         self.seed_salary_reveals()
         self.seed_bonuses()
         self.seed_faqs()
+        self.seed_pain_points()
+        self.seed_transformations()
 
         self.stdout.write(self.style.SUCCESS('Successfully seeded all landing page content!'))
 
@@ -545,3 +551,121 @@ class Command(BaseCommand):
                 is_active=True,
             )
         self.stdout.write(f'Created {len(faqs)} FAQs')
+
+    def seed_pain_points(self):
+        """Seed pain points for problem/agitation sections."""
+        if PainPoint.objects.exists():
+            self.stdout.write('Pain points already exist, skipping...')
+            return
+
+        pain_points = [
+            # General pain points (for landing page / default)
+            {
+                "icon_name": "Frown",
+                "title": "Stuck in tutorial hell",
+                "description": "Watching 100+ hours of tutorials but can't build anything real on your own",
+            },
+            {
+                "icon_name": "XCircle",
+                "title": "Rejected in interviews",
+                "description": "Applied to 50+ companies, rejected from all. No idea what went wrong",
+            },
+            {
+                "icon_name": "RefreshCw",
+                "title": "Building CRUD apps forever",
+                "description": "While others are building systems that serve millions of users",
+            },
+            {
+                "icon_name": "Compass",
+                "title": "No mentor or guidance",
+                "description": "Learning alone without feedback, code reviews, or clear direction",
+            },
+            # AI/ML specific pain points
+            {
+                "icon_name": "Frown",
+                "title": "Drowning in ML theory",
+                "description": "Reading papers and watching lectures but can't build real AI systems",
+            },
+            {
+                "icon_name": "XCircle",
+                "title": "LLM knowledge gap",
+                "description": "ChatGPT changed everything but you're still learning outdated ML techniques",
+            },
+            {
+                "icon_name": "RefreshCw",
+                "title": "Toy projects only",
+                "description": "Your portfolio has MNIST and Titanic, not production ML systems",
+            },
+            {
+                "icon_name": "Compass",
+                "title": "No clear AI career path",
+                "description": "ML Engineer? AI Engineer? Data Scientist? Confused about direction",
+            },
+            # System Design specific pain points
+            {
+                "icon_name": "Frown",
+                "title": "Failing system design rounds",
+                "description": "Technical skills are strong but can't design scalable systems in interviews",
+            },
+            {
+                "icon_name": "XCircle",
+                "title": "No large-scale experience",
+                "description": "Your apps handle 100 users, interviewers ask about 100 million",
+            },
+            {
+                "icon_name": "RefreshCw",
+                "title": "Memorizing not understanding",
+                "description": "You've read the blog posts but can't adapt designs on the fly",
+            },
+            {
+                "icon_name": "Compass",
+                "title": "Stuck at mid-level",
+                "description": "System design is the barrier between SDE2 and senior/staff roles",
+            },
+        ]
+
+        for i, pp in enumerate(pain_points):
+            PainPoint.objects.create(
+                icon_name=pp["icon_name"],
+                title=pp["title"],
+                description=pp["description"],
+                display_order=i,
+                is_active=True,
+            )
+        self.stdout.write(f'Created {len(pain_points)} pain points')
+
+    def seed_transformations(self):
+        """Seed before/after transformations."""
+        if Transformation.objects.exists():
+            self.stdout.write('Transformations already exist, skipping...')
+            return
+
+        transformations = [
+            # General transformations (for landing page / default)
+            {"before": "Watching tutorials endlessly", "after": "Building production systems"},
+            {"before": "Applying to 100 jobs blindly", "after": "Getting referrals from alumni network"},
+            {"before": "₹6-12 LPA salary ceiling", "after": "₹25-50+ LPA at top companies"},
+            {"before": "Imposter syndrome daily", "after": "Confident senior engineer"},
+            {"before": "Rejected in interviews", "after": "Multiple competing offers"},
+            # AI/ML specific transformations
+            {"before": "Reading ML papers confused", "after": "Building production AI systems"},
+            {"before": "Using ChatGPT as a user", "after": "Fine-tuning and deploying LLMs"},
+            {"before": "MNIST and toy datasets", "after": "ML pipelines handling real data at scale"},
+            {"before": "₹8-15 LPA salary", "after": "₹30-50+ LPA at AI companies"},
+            {"before": "Imposter syndrome in AI", "after": "Confident AI/ML Engineer"},
+            # System Design specific transformations
+            {"before": "Failing design interviews", "after": "Cracking FAANG system design rounds"},
+            {"before": "Apps for 100 users", "after": "Designing systems for 100M+ users"},
+            {"before": "Monolithic thinking only", "after": "Distributed systems expert"},
+            {"before": "Stuck at SDE2 level", "after": "Senior/Staff engineer roles"},
+            {"before": "₹15-25 LPA ceiling", "after": "₹50-80+ LPA offers"},
+        ]
+
+        for i, t in enumerate(transformations):
+            Transformation.objects.create(
+                before=t["before"],
+                after=t["after"],
+                display_order=i,
+                is_active=True,
+            )
+        self.stdout.write(f'Created {len(transformations)} transformations')

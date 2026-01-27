@@ -7,6 +7,8 @@ from .models import (
     SalaryReveal,
     Bonus,
     FAQ,
+    PainPoint,
+    Transformation,
 )
 
 
@@ -101,3 +103,21 @@ class FAQAdmin(admin.ModelAdmin):
     def question_preview(self, obj):
         return obj.question[:60] + '...' if len(obj.question) > 60 else obj.question
     question_preview.short_description = 'Question'
+
+
+@admin.register(PainPoint)
+class PainPointAdmin(admin.ModelAdmin):
+    list_display = ['title', 'icon_name', 'display_order', 'is_active']
+    list_filter = ['is_active', 'icon_name']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['title', 'description']
+    ordering = ['display_order']
+
+
+@admin.register(Transformation)
+class TransformationAdmin(admin.ModelAdmin):
+    list_display = ['before', 'after', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['before', 'after']
+    ordering = ['display_order']

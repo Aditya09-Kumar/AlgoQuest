@@ -2,7 +2,7 @@ import { forwardRef, type HTMLAttributes } from "react";
 import { cn } from "~/lib/utils";
 
 export interface SectionProps extends HTMLAttributes<HTMLElement> {
-  variant?: "default" | "muted" | "gradient";
+  variant?: "default" | "muted" | "gradient" | "dark";
   padding?: "sm" | "md" | "lg";
 }
 
@@ -12,6 +12,7 @@ const Section = forwardRef<HTMLElement, SectionProps>(
       default: "bg-background",
       muted: "bg-surface-1",
       gradient: "gradient-bg text-white",
+      dark: "bg-[#020617] text-white",
     };
 
     const paddings = {

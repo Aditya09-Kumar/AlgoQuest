@@ -9,8 +9,67 @@ class CohortSerializer(serializers.ModelSerializer):
         model = Cohort
         fields = '__all__'
 
-    def to_representation(self, instance):
+    def _serialize_mentor(self, mentor):
+        """Serialize an Instructor instance to frontend format."""
         return {
+            'name': mentor.name,
+            'role': mentor.role,
+            'bio': mentor.bio,
+            'image': mentor.image_url,
+            'achievementBadges': mentor.achievement_badges,
+            'experienceLogos': mentor.experience_logos,
+            'linkedinUrl': mentor.linkedin_url or None,
+        }
+
+    def _serialize_testimonial(self, t):
+        """Serialize a Testimonial instance to frontend format."""
+        data = {
+            'id': t.id,
+            'name': t.name,
+            'role': t.role,
+            'company': t.company,
+            'image': t.image_url,
+            'content': t.content,
+            'rating': t.rating,
+            'featured': t.is_featured,
+            'type': t.testimonial_type,
+        }
+        if t.previous_role:
+            data['previousRole'] = t.previous_role
+        if t.salary_before:
+            data['salaryBefore'] = t.salary_before
+        if t.salary_after:
+            data['salaryAfter'] = t.salary_after
+        if t.video_url:
+            data['videoUrl'] = t.video_url
+        if t.linkedin_url:
+            data['linkedinUrl'] = t.linkedin_url
+        return data
+
+    def _serialize_faq(self, faq):
+        """Serialize a FAQ instance to frontend format."""
+        return {
+            'question': faq.question,
+            'answer': faq.answer,
+        }
+
+    def _serialize_pain_point(self, pp):
+        """Serialize a PainPoint instance to frontend format."""
+        return {
+            'iconName': pp.icon_name,
+            'title': pp.title,
+            'description': pp.description,
+        }
+
+    def _serialize_transformation(self, t):
+        """Serialize a Transformation instance to frontend format."""
+        return {
+            'before': t.before,
+            'after': t.after,
+        }
+
+    def to_representation(self, instance):
+        data = {
             'id': str(instance.id),
             'name': instance.name,
             'slug': instance.slug,
@@ -28,6 +87,29 @@ class CohortSerializer(serializers.ModelSerializer):
             'features': instance.features,
             'curriculum': instance.curriculum,
         }
+
+        # Include optional per-cohort content only if they have data
+        mentors = instance.mentors.filter(is_active=True)
+        if mentors.exists():
+            data['mentors'] = [self._serialize_mentor(m) for m in mentors]
+
+        testimonials = instance.testimonials.filter(is_active=True)
+        if testimonials.exists():
+            data['testimonials'] = [self._serialize_testimonial(t) for t in testimonials]
+
+        faqs = instance.faqs.filter(is_active=True)
+        if faqs.exists():
+            data['faqs'] = [self._serialize_faq(f) for f in faqs]
+
+        pain_points = instance.pain_points.filter(is_active=True)
+        if pain_points.exists():
+            data['painPoints'] = [self._serialize_pain_point(pp) for pp in pain_points]
+
+        transformations = instance.transformations.filter(is_active=True)
+        if transformations.exists():
+            data['transformations'] = [self._serialize_transformation(t) for t in transformations]
+
+        return data
 
 
 class PricingPlanSerializer(serializers.ModelSerializer):

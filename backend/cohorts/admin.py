@@ -18,6 +18,29 @@ class CohortAdmin(admin.ModelAdmin):
     ordering = ['-created_at']
     inlines = [PricingPlanInline]
 
+    # Use filter_horizontal for nice multi-select UI
+    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations']
+
+    fieldsets = (
+        ('Basic Info', {
+            'fields': ('name', 'slug', 'description', 'long_description')
+        }),
+        ('Display', {
+            'fields': ('icon', 'color', 'image', 'level', 'duration', 'start_date')
+        }),
+        ('Pricing & Stats', {
+            'fields': ('price', 'original_price', 'enrolled_count', 'is_active')
+        }),
+        ('Curriculum', {
+            'fields': ('features', 'curriculum'),
+            'classes': ('collapse',),
+        }),
+        ('Per-Cohort Content', {
+            'fields': ('mentors', 'testimonials', 'faqs', 'pain_points', 'transformations'),
+            'description': 'Select content for this cohort. Leave empty to use defaults on frontend.'
+        }),
+    )
+
 
 @admin.register(PricingPlan)
 class PricingPlanAdmin(admin.ModelAdmin):
