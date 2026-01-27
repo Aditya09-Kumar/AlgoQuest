@@ -38,6 +38,7 @@ INSTALLED_APPS = [
     'cohorts',
     'enrollments',
     'payments',
+    'content',
 ]
 
 MIDDLEWARE = [

@@ -93,6 +93,108 @@ export interface EnrollmentCheckResponse {
   enrollment?: Enrollment;
 }
 
+// Landing Page Content Types
+export interface HeroConfig {
+  headline: string;
+  subheadline: string;
+  videoUrl: string;
+  posterUrl?: string;
+  ctaText: string;
+  ctaHref: string;
+  urgencyText: string;
+  stats: Array<{ value: string; label: string }>;
+}
+
+export interface CountdownConfig {
+  enrollmentDeadline: string;
+  seatsLeft: number;
+  cohortNumber: number;
+  cohortStartDate: string;
+}
+
+export interface SocialProofStats {
+  totalEnrolled: number;
+  completionRate: number;
+  companiesHiring: number;
+  averageRating: number;
+}
+
+export interface CompanyLogo {
+  name: string;
+  logo: string;
+}
+
+export interface Instructor {
+  name: string;
+  role: string;
+  bio: string;
+  image: string;
+  credentials: string[];
+  social: {
+    twitter?: string;
+    linkedin?: string;
+    youtube?: string;
+  };
+}
+
+export interface Testimonial {
+  id: number;
+  name: string;
+  role: string;
+  company: string;
+  previousRole: string;
+  image: string;
+  content: string;
+  rating: number;
+  salaryBefore: string;
+  salaryAfter: string;
+  videoUrl?: string;
+  linkedinUrl?: string;
+  featured: boolean;
+  type: "text" | "salary" | "video";
+}
+
+export interface SalaryReveal {
+  name: string;
+  image: string;
+  previousCompany: string;
+  currentCompany: string;
+  salaryBefore: string;
+  salaryAfter: string;
+  percentIncrease: number;
+  timeline: string;
+}
+
+export interface Bonus {
+  title: string;
+  description: string;
+  value: string;
+  features: string[];
+  iconName: string;
+}
+
+export interface FAQ {
+  question: string;
+  answer: string;
+}
+
+export interface GuaranteeConfig {
+  days: number;
+}
+
+export interface LandingPageContent {
+  hero: HeroConfig | null;
+  countdown: CountdownConfig | null;
+  stats: SocialProofStats | null;
+  companies: CompanyLogo[];
+  instructors: Instructor[];
+  testimonials: Testimonial[];
+  salaryReveals: SalaryReveal[];
+  bonuses: Bonus[];
+  faqs: FAQ[];
+  guarantee: GuaranteeConfig | null;
+}
+
 /**
  * Fetch wrapper with error handling
  */
@@ -123,6 +225,13 @@ export const api = {
    */
   async getCohorts(): Promise<CohortsResponse> {
     return apiFetch<CohortsResponse>("/api/cohorts");
+  },
+
+  /**
+   * Fetch landing page content (hero, testimonials, FAQs, etc.)
+   */
+  async getLandingPageContent(): Promise<LandingPageContent> {
+    return apiFetch<LandingPageContent>("/api/content/landing");
   },
 
   /**
@@ -262,4 +371,11 @@ export const api = {
   },
 };
 
-export type { Cohort, PricingPlan, CohortsResponse, CohortResponse, OrderResponse, PaymentVerifyResponse };
+export type {
+  Cohort,
+  PricingPlan,
+  CohortsResponse,
+  CohortResponse,
+  OrderResponse,
+  PaymentVerifyResponse,
+};

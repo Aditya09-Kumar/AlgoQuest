@@ -5,18 +5,23 @@ import { motion, AnimatePresence } from "motion/react";
 import { Users, TrendingUp, Award, Briefcase } from "lucide-react";
 import { cn } from "~/lib/utils";
 
-interface Stat {
-  icon: React.ReactNode;
-  value: number;
-  suffix?: string;
-  label: string;
+interface SocialProofStats {
+  totalEnrolled: number;
+  completionRate: number;
+  companiesHiring: number;
+  averageRating: number;
 }
 
 interface SocialProofBarProps {
   className?: string;
+  stats?: SocialProofStats | null;
 }
 
-export function SocialProofBar({ className }: SocialProofBarProps) {
+export function SocialProofBar({ className, stats }: SocialProofBarProps) {
+  // Use provided stats or defaults
+  const totalEnrolled = stats?.totalEnrolled ?? 5247;
+  const completionRate = stats?.completionRate ?? 94;
+  const averageRating = stats?.averageRating ?? 4.9;
   const [currentlyViewing, setCurrentlyViewing] = useState(127);
   const [recentEnrollment, setRecentEnrollment] = useState<{
     name: string;
@@ -102,21 +107,21 @@ export function SocialProofBar({ className }: SocialProofBarProps) {
           {/* Stats */}
           <div className="flex items-center gap-2 text-sm text-muted">
             <Users className="w-4 h-4 text-primary" />
-            <span><span className="font-bold text-foreground">5,247</span> enrolled</span>
+            <span><span className="font-bold text-foreground">{totalEnrolled.toLocaleString()}</span> enrolled</span>
           </div>
 
           <div className="hidden md:block w-px h-4 bg-border" />
 
           <div className="flex items-center gap-2 text-sm text-muted">
             <TrendingUp className="w-4 h-4 text-success" />
-            <span><span className="font-bold text-foreground">94%</span> completion rate</span>
+            <span><span className="font-bold text-foreground">{completionRate}%</span> completion rate</span>
           </div>
 
           <div className="hidden md:block w-px h-4 bg-border" />
 
           <div className="flex items-center gap-2 text-sm text-muted">
             <Award className="w-4 h-4 text-yellow-500" />
-            <span><span className="font-bold text-foreground">4.9/5</span> rating</span>
+            <span><span className="font-bold text-foreground">{averageRating}/5</span> rating</span>
           </div>
         </div>
       </div>

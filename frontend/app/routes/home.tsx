@@ -1,15 +1,9 @@
 import { Link, useLoaderData } from "react-router";
-import { cohorts, type Cohort } from "~/data/cohorts";
+import type { Cohort } from "~/data/cohorts";
 import {
-  heroConfig,
-  countdownConfig,
-  companies,
-  testimonials as vslTestimonials,
-  salaryReveals,
-  bonuses,
-  instructors,
-  faqs as vslFaqs,
-} from "~/data/vsl";
+  api,
+  type LandingPageContent,
+} from "~/lib/api";
 import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star } from "lucide-react";
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
@@ -29,10 +23,13 @@ import {
   GuaranteeSection,
 } from "~/components/vsl";
 
-// Loader simulates API response structure for easy backend migration
+// Loader fetches cohorts and landing page content from the API
 export async function loader() {
-  await new Promise((resolve) => setTimeout(resolve, 50));
-  return { cohorts };
+  const [cohortsResponse, content] = await Promise.all([
+    api.getCohorts(),
+    api.getLandingPageContent(),
+  ]);
+  return { cohorts: cohortsResponse.cohorts, content };
 }
 
 export function meta() {
@@ -56,13 +53,30 @@ export function meta() {
 }
 
 export default function Home() {
-  const { cohorts } = useLoaderData<typeof loader>();
+  const { cohorts, content } = useLoaderData<typeof loader>();
+
+  // Extract content with fallbacks
+  const hero = content.hero;
+  const countdown = content.countdown;
+  const companies = content.companies;
+  const instructors = content.instructors;
+  const testimonials = content.testimonials;
+  const salaryReveals = content.salaryReveals;
+  const bonuses = content.bonuses;
+  const faqs = content.faqs;
+  const guarantee = content.guarantee;
+  const stats = content.stats;
+
+  // Parse enrollment deadline from ISO string
+  const enrollmentDeadline = countdown?.enrollmentDeadline
+    ? new Date(countdown.enrollmentDeadline)
+    : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
   return (
     <div className="min-h-screen bg-background">
       {/* Sticky Header - appears after scrolling */}
       <StickyHeader
-        countdownDate={countdownConfig.enrollmentDeadline}
+        countdownDate={enrollmentDeadline}
         urgencyText="Limited Seats"
       />
 
@@ -81,21 +95,23 @@ export default function Home() {
       />
 
       {/* VSL Hero Section */}
-      <VideoHero
-        headline={heroConfig.headline}
-        subheadline={heroConfig.subheadline}
-        ctaText={heroConfig.ctaText}
-        ctaHref={heroConfig.ctaHref}
-        videoUrl={heroConfig.videoUrl}
-        urgencyText={heroConfig.urgencyText}
-        stats={heroConfig.stats}
-      />
+      {hero && (
+        <VideoHero
+          headline={hero.headline}
+          subheadline={hero.subheadline}
+          ctaText={hero.ctaText}
+          ctaHref={hero.ctaHref}
+          videoUrl={hero.videoUrl}
+          urgencyText={hero.urgencyText}
+          stats={hero.stats}
+        />
+      )}
 
       {/* Logo Marquee - Credibility Bar */}
       <LogoMarquee logos={companies} title="Our alumni work at top companies" />
 
       {/* Social Proof Bar - Live Stats */}
-      <SocialProofBar />
+      <SocialProofBar stats={stats} />
 
       {/* Countdown Timer Section */}
       <Section variant="default" padding="md">
@@ -106,16 +122,16 @@ export default function Home() {
                 Limited Time Offer
               </Badge>
               <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-                Cohort {countdownConfig.cohortNumber} Enrollment Closes In
+                Cohort {countdown?.cohortNumber ?? 7} Enrollment Closes In
               </h2>
               <p className="text-muted">
-                Starts {countdownConfig.cohortStartDate} •{" "}
+                Starts {countdown?.cohortStartDate ?? "February 1st, 2026"} •{" "}
                 <span className="text-primary font-bold">Limited Seats</span>{" "}
                 Available
               </p>
             </div>
             <CountdownTimer
-              targetDate={countdownConfig.enrollmentDeadline}
+              targetDate={enrollmentDeadline}
               variant="default"
             />
           </ScrollReveal>
@@ -270,11 +286,13 @@ export default function Home() {
       </Section>
 
       {/* Mentors Section - All Platform Mentors */}
-      <InstructorSection
-        instructors={instructors}
-        title="Meet Our Mentors"
-        subtitle="Learn from industry veterans who have built systems at the world's top companies"
-      />
+      {instructors.length > 0 && (
+        <InstructorSection
+          instructors={instructors}
+          title="Meet Our Mentors"
+          subtitle="Learn from industry veterans who have built systems at the world's top companies"
+        />
+      )}
 
       {/* Cohorts Section */}
       <Section id="cohorts" variant="default" padding="lg">
@@ -304,38 +322,48 @@ export default function Home() {
       </Section>
 
       {/* Salary Transformations - Interactive Reveal */}
-      <SalaryRevealGrid
-        reveals={salaryReveals}
-        title="Real Salary Transformations"
-      />
+      {salaryReveals.length > 0 && (
+        <SalaryRevealGrid
+          reveals={salaryReveals}
+          title="Real Salary Transformations"
+        />
+      )}
 
       {/* Testimonials Wall */}
-      <TestimonialWall
-        testimonials={vslTestimonials}
-        title="Success Stories From Our Alumni"
-        subtitle="Join thousands who transformed their careers with our cohort programs"
-        showFilters={true}
-      />
+      {testimonials.length > 0 && (
+        <TestimonialWall
+          testimonials={testimonials}
+          title="Success Stories From Our Alumni"
+          subtitle="Join thousands who transformed their careers with our cohort programs"
+          showFilters={true}
+        />
+      )}
 
       {/* Bonus Stack */}
-      <BonusStack
-        bonuses={bonuses.map((b, i) => ({
-          ...b,
-          icon: [
-            <FileText key={0} className="w-6 h-6" />,
-            <Video key={1} className="w-6 h-6" />,
-            <Users key={2} className="w-6 h-6" />,
-            <MessageCircle key={3} className="w-6 h-6" />,
-            <Gift key={4} className="w-6 h-6" />,
-          ][i],
-        }))}
-        title="Exclusive Bonuses"
-        subtitle="Get instant access to these bonuses when you enroll today"
-      />
+      {bonuses.length > 0 && (
+        <BonusStack
+          bonuses={bonuses.map((b, i) => {
+            // Map icon names to actual components
+            const iconMap: { [key: string]: React.ReactNode } = {
+              FileText: <FileText key={i} className="w-6 h-6" />,
+              Video: <Video key={i} className="w-6 h-6" />,
+              Users: <Users key={i} className="w-6 h-6" />,
+              MessageCircle: <MessageCircle key={i} className="w-6 h-6" />,
+              Gift: <Gift key={i} className="w-6 h-6" />,
+            };
+            return {
+              ...b,
+              icon: iconMap[b.iconName] || <Gift key={i} className="w-6 h-6" />,
+            };
+          })}
+          title="Exclusive Bonuses"
+          subtitle="Get instant access to these bonuses when you enroll today"
+        />
+      )}
 
       {/* Guarantee Section */}
       <GuaranteeSection
-        guaranteeDays={7}
+        guaranteeDays={guarantee?.days ?? 7}
         title="100% Risk-Free Guarantee"
         ctaText="Explore Cohorts"
         ctaHref="#cohorts"
@@ -343,13 +371,13 @@ export default function Home() {
 
       {/* FAQ Section */}
       <div id="faq">
-        <FAQSection />
+        <FAQSection faqs={faqs} />
       </div>
 
       {/* Final CTA Section */}
       <CTASection
         title="Your Future Self Will Thank You"
-        description="Join 5,000+ engineers who transformed their careers. Cohort 7 starts February 1st."
+        description={`Join ${stats?.totalEnrolled?.toLocaleString() ?? "5,000"}+ engineers who transformed their careers. Cohort ${countdown?.cohortNumber ?? 7} starts ${countdown?.cohortStartDate ?? "February 1st"}.`}
         buttonText="Explore Cohorts"
         href="#cohorts"
       />

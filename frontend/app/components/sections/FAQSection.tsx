@@ -12,7 +12,11 @@ interface FAQ {
   answer: string;
 }
 
-const faqs: FAQ[] = [
+interface FAQSectionProps {
+  faqs?: FAQ[];
+}
+
+const defaultFaqs: FAQ[] = [
   {
     question: "What is the time commitment required?",
     answer: "Our cohort programs require approximately 10-15 hours per week. This includes live sessions, self-paced learning, and project work. The program is designed to be completed alongside a full-time job.",
@@ -72,8 +76,11 @@ function FAQItem({ faq, isOpen, onToggle }: { faq: FAQ; isOpen: boolean; onToggl
   );
 }
 
-export function FAQSection() {
+export function FAQSection({ faqs }: FAQSectionProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+
+  // Use provided faqs or fall back to defaults
+  const faqList = faqs && faqs.length > 0 ? faqs : defaultFaqs;
 
   return (
     <Section variant="muted" padding="lg">
@@ -91,7 +98,7 @@ export function FAQSection() {
 
         <ScrollReveal delay={0.2}>
           <div className="bg-card rounded-2xl p-6 md:p-8 border border-border">
-            {faqs.map((faq, index) => (
+            {faqList.map((faq, index) => (
               <FAQItem
                 key={index}
                 faq={faq}

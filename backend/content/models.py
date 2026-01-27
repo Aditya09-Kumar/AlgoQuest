@@ -1,0 +1,198 @@
+from django.db import models
+
+
+class LandingPageConfig(models.Model):
+    """Singleton config for landing page - stores hero, countdown, stats, and guarantee settings."""
+
+    # Hero Section
+    hero_headline = models.TextField()
+    hero_subheadline = models.TextField()
+    hero_video_url = models.URLField(blank=True)
+    hero_poster_url = models.URLField(blank=True)
+    hero_cta_text = models.CharField(max_length=100)
+    hero_cta_href = models.CharField(max_length=100)
+    hero_urgency_text = models.CharField(max_length=200)
+
+    # Hero Stats (stored as JSON array)
+    hero_stats = models.JSONField(default=list)  # [{"value": "27+", "label": "GSoC Selections"}, ...]
+
+    # Countdown/Cohort Info
+    enrollment_deadline = models.DateTimeField()
+    seats_left = models.PositiveIntegerField(default=50)
+    cohort_number = models.PositiveIntegerField()
+    cohort_start_date = models.CharField(max_length=100)
+
+    # Social Proof Stats
+    total_enrolled = models.PositiveIntegerField(default=5000)
+    completion_rate = models.PositiveIntegerField(default=94)  # percentage
+    companies_hiring = models.PositiveIntegerField(default=50)
+    average_rating = models.DecimalField(max_digits=2, decimal_places=1, default=4.9)
+
+    # Guarantee
+    guarantee_days = models.PositiveIntegerField(default=7)
+
+    # Meta
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'landing_page_config'
+        verbose_name = 'Landing Page Configuration'
+        verbose_name_plural = 'Landing Page Configurations'
+
+    def __str__(self):
+        return f"Landing Page Config (Cohort {self.cohort_number})"
+
+    @classmethod
+    def get_active(cls):
+        """Get the active landing page configuration."""
+        return cls.objects.filter(is_active=True).first()
+
+
+class CompanyLogo(models.Model):
+    """Company logos for the logo marquee section."""
+    name = models.CharField(max_length=100)
+    logo_url = models.URLField()
+    website_url = models.URLField(blank=True)
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'company_logos'
+        ordering = ['display_order', 'name']
+        verbose_name = 'Company Logo'
+        verbose_name_plural = 'Company Logos'
+
+    def __str__(self):
+        return self.name
+
+
+class Instructor(models.Model):
+    """Instructor/Mentor profiles."""
+    name = models.CharField(max_length=100)
+    role = models.CharField(max_length=100)
+    bio = models.TextField()
+    image_url = models.URLField()
+    credentials = models.JSONField(default=list)  # ["Ex-Google", "100M+ users served", ...]
+    twitter_url = models.URLField(blank=True)
+    linkedin_url = models.URLField(blank=True)
+    youtube_url = models.URLField(blank=True)
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'instructors'
+        ordering = ['display_order', 'name']
+        verbose_name = 'Instructor'
+        verbose_name_plural = 'Instructors'
+
+    def __str__(self):
+        return f"{self.name} - {self.role}"
+
+
+class Testimonial(models.Model):
+    """Student testimonials with optional salary transformation data."""
+
+    CATEGORY_CHOICES = [
+        ('fresher', 'Fresher'),
+        ('experienced', 'Experienced'),
+        ('career-switch', 'Career Switch'),
+    ]
+
+    TYPE_CHOICES = [
+        ('text', 'Text'),
+        ('salary', 'Salary Transformation'),
+        ('video', 'Video'),
+    ]
+
+    name = models.CharField(max_length=100)
+    role = models.CharField(max_length=100)
+    company = models.CharField(max_length=100)
+    previous_role = models.CharField(max_length=100, blank=True)
+    image_url = models.URLField(blank=True)
+    content = models.TextField()
+    rating = models.PositiveIntegerField(default=5)
+
+    # Salary transformation fields
+    salary_before = models.CharField(max_length=50, blank=True)  # "0" or "4 LPA"
+    salary_after = models.CharField(max_length=50, blank=True)   # "45 LPA"
+
+    # Categorization
+    category = models.CharField(max_length=20, choices=CATEGORY_CHOICES, default='experienced')
+    testimonial_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='text')
+    is_featured = models.BooleanField(default=False)
+    video_url = models.URLField(blank=True)
+    linkedin_url = models.URLField(blank=True)
+
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'testimonials'
+        ordering = ['display_order', '-is_featured']
+        verbose_name = 'Testimonial'
+        verbose_name_plural = 'Testimonials'
+
+    def __str__(self):
+        return f"{self.name} - {self.company}"
+
+
+class SalaryReveal(models.Model):
+    """Salary transformation showcase cards."""
+    name = models.CharField(max_length=100)
+    image_url = models.URLField()
+    previous_company = models.CharField(max_length=100)
+    current_company = models.CharField(max_length=100)
+    salary_before = models.CharField(max_length=50)  # "0" or "4 LPA"
+    salary_after = models.CharField(max_length=50)   # "45 LPA"
+    percent_increase = models.PositiveIntegerField(default=0)
+    timeline = models.CharField(max_length=100)  # "6 months"
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'salary_reveals'
+        ordering = ['display_order']
+        verbose_name = 'Salary Reveal'
+        verbose_name_plural = 'Salary Reveals'
+
+    def __str__(self):
+        return f"{self.name}: {self.salary_before} -> {self.salary_after}"
+
+
+class Bonus(models.Model):
+    """Bonus items included with enrollment."""
+    title = models.CharField(max_length=100)
+    description = models.TextField()
+    value = models.CharField(max_length=50)  # "15,000" (formatted value)
+    features = models.JSONField(default=list)  # ["200+ problems", "Video solutions", ...]
+    icon_name = models.CharField(max_length=50, default='Gift')  # Lucide icon name
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'bonuses'
+        ordering = ['display_order']
+        verbose_name = 'Bonus'
+        verbose_name_plural = 'Bonuses'
+
+    def __str__(self):
+        return self.title
+
+
+class FAQ(models.Model):
+    """Frequently asked questions."""
+    question = models.TextField()
+    answer = models.TextField()
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'faqs'
+        ordering = ['display_order']
+        verbose_name = 'FAQ'
+        verbose_name_plural = 'FAQs'
+
+    def __str__(self):
+        return self.question[:50] + '...' if len(self.question) > 50 else self.question

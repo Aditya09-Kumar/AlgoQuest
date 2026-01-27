@@ -1,0 +1,103 @@
+from django.contrib import admin
+from .models import (
+    LandingPageConfig,
+    CompanyLogo,
+    Instructor,
+    Testimonial,
+    SalaryReveal,
+    Bonus,
+    FAQ,
+)
+
+
+@admin.register(LandingPageConfig)
+class LandingPageConfigAdmin(admin.ModelAdmin):
+    list_display = ['cohort_number', 'cohort_start_date', 'is_active', 'updated_at']
+    list_filter = ['is_active']
+    readonly_fields = ['created_at', 'updated_at']
+
+    fieldsets = (
+        ('Hero Section', {
+            'fields': (
+                'hero_headline', 'hero_subheadline', 'hero_video_url',
+                'hero_poster_url', 'hero_cta_text', 'hero_cta_href',
+                'hero_urgency_text', 'hero_stats'
+            )
+        }),
+        ('Countdown/Cohort Info', {
+            'fields': (
+                'enrollment_deadline', 'seats_left',
+                'cohort_number', 'cohort_start_date'
+            )
+        }),
+        ('Social Proof Stats', {
+            'fields': (
+                'total_enrolled', 'completion_rate',
+                'companies_hiring', 'average_rating'
+            )
+        }),
+        ('Guarantee', {
+            'fields': ('guarantee_days',)
+        }),
+        ('Status', {
+            'fields': ('is_active', 'created_at', 'updated_at')
+        }),
+    )
+
+
+@admin.register(CompanyLogo)
+class CompanyLogoAdmin(admin.ModelAdmin):
+    list_display = ['name', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['name']
+    ordering = ['display_order', 'name']
+
+
+@admin.register(Instructor)
+class InstructorAdmin(admin.ModelAdmin):
+    list_display = ['name', 'role', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['name', 'role', 'bio']
+    ordering = ['display_order', 'name']
+
+
+@admin.register(Testimonial)
+class TestimonialAdmin(admin.ModelAdmin):
+    list_display = ['name', 'company', 'category', 'testimonial_type', 'is_featured', 'display_order', 'is_active']
+    list_filter = ['is_active', 'is_featured', 'category', 'testimonial_type']
+    list_editable = ['display_order', 'is_featured', 'is_active']
+    search_fields = ['name', 'company', 'content']
+    ordering = ['display_order', '-is_featured']
+
+
+@admin.register(SalaryReveal)
+class SalaryRevealAdmin(admin.ModelAdmin):
+    list_display = ['name', 'previous_company', 'current_company', 'salary_before', 'salary_after', 'display_order', 'is_active']
+    list_filter = ['is_active', 'current_company']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['name', 'previous_company', 'current_company']
+    ordering = ['display_order']
+
+
+@admin.register(Bonus)
+class BonusAdmin(admin.ModelAdmin):
+    list_display = ['title', 'value', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['title', 'description']
+    ordering = ['display_order']
+
+
+@admin.register(FAQ)
+class FAQAdmin(admin.ModelAdmin):
+    list_display = ['question_preview', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['question', 'answer']
+    ordering = ['display_order']
+
+    def question_preview(self, obj):
+        return obj.question[:60] + '...' if len(obj.question) > 60 else obj.question
+    question_preview.short_description = 'Question'
