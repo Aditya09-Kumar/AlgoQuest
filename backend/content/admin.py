@@ -12,7 +12,7 @@ from .models import (
 
 @admin.register(LandingPageConfig)
 class LandingPageConfigAdmin(admin.ModelAdmin):
-    list_display = ['cohort_number', 'cohort_start_date', 'is_active', 'updated_at']
+    list_display = ['cohort_name', 'cohort_start_date', 'is_active', 'updated_at']
     list_filter = ['is_active']
     readonly_fields = ['created_at', 'updated_at']
 
@@ -27,7 +27,7 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
         ('Countdown/Cohort Info', {
             'fields': (
                 'enrollment_deadline', 'seats_left',
-                'cohort_number', 'cohort_start_date'
+                'cohort_name', 'cohort_start_date'
             )
         }),
         ('Social Proof Stats', {

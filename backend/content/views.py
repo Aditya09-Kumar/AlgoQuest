@@ -62,14 +62,14 @@ def landing_page_content(request):
             'posterUrl': config.hero_poster_url or None,
             'ctaText': config.hero_cta_text,
             'ctaHref': config.hero_cta_href,
-            'urgencyText': config.hero_urgency_text,
+            'urgencyText': config.hero_urgency_text or None,
             'stats': config.hero_stats,
         }
 
         response_data['countdown'] = {
             'enrollmentDeadline': config.enrollment_deadline.isoformat(),
             'seatsLeft': config.seats_left,
-            'cohortNumber': config.cohort_number,
+            'cohortName': config.cohort_name,
             'cohortStartDate': config.cohort_start_date,
         }
 

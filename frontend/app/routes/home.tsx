@@ -20,7 +20,7 @@ import {
   SocialProofBar,
   InstructorSection,
   BonusStack,
-  GuaranteeSection,
+  // GuaranteeSection, // temporarily disabled
 } from "~/components/vsl";
 
 // Loader fetches cohorts and landing page content from the API
@@ -64,7 +64,7 @@ export default function Home() {
   const salaryReveals = content.salaryReveals;
   const bonuses = content.bonuses;
   const faqs = content.faqs;
-  const guarantee = content.guarantee;
+  // const guarantee = content.guarantee; // temporarily disabled
   const stats = content.stats;
 
   // Parse enrollment deadline from ISO string
@@ -122,7 +122,7 @@ export default function Home() {
                 Limited Time Offer
               </Badge>
               <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-2">
-                Cohort {countdown?.cohortNumber ?? 7} Enrollment Closes In
+                {countdown?.cohortName ?? "Cohort"} Enrollment Closes In
               </h2>
               <p className="text-muted">
                 Starts {countdown?.cohortStartDate ?? "February 1st, 2026"} •{" "}
@@ -361,13 +361,13 @@ export default function Home() {
         />
       )}
 
-      {/* Guarantee Section */}
-      <GuaranteeSection
+      {/* Guarantee Section - temporarily disabled */}
+      {/* <GuaranteeSection
         guaranteeDays={guarantee?.days ?? 7}
         title="100% Risk-Free Guarantee"
         ctaText="Explore Cohorts"
         ctaHref="#cohorts"
-      />
+      /> */}
 
       {/* FAQ Section */}
       <div id="faq">
@@ -377,7 +377,7 @@ export default function Home() {
       {/* Final CTA Section */}
       <CTASection
         title="Your Future Self Will Thank You"
-        description={`Join ${stats?.totalEnrolled?.toLocaleString() ?? "5,000"}+ engineers who transformed their careers. Cohort ${countdown?.cohortNumber ?? 7} starts ${countdown?.cohortStartDate ?? "February 1st"}.`}
+        description={`Join ${stats?.totalEnrolled?.toLocaleString() ?? "5,000"}+ engineers who transformed their careers. ${countdown?.cohortName ?? "Next cohort"} starts ${countdown?.cohortStartDate ?? "February 1st"}.`}
         buttonText="Explore Cohorts"
         href="#cohorts"
       />

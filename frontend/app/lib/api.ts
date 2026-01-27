@@ -108,7 +108,7 @@ export interface HeroConfig {
 export interface CountdownConfig {
   enrollmentDeadline: string;
   seatsLeft: number;
-  cohortNumber: number;
+  cohortName: string;
   cohortStartDate: string;
 }
 

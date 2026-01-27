@@ -11,7 +11,7 @@ class LandingPageConfig(models.Model):
     hero_poster_url = models.URLField(blank=True)
     hero_cta_text = models.CharField(max_length=100)
     hero_cta_href = models.CharField(max_length=100)
-    hero_urgency_text = models.CharField(max_length=200)
+    hero_urgency_text = models.CharField(max_length=200, blank=True)
 
     # Hero Stats (stored as JSON array)
     hero_stats = models.JSONField(default=list)  # [{"value": "27+", "label": "GSoC Selections"}, ...]
@@ -19,7 +19,7 @@ class LandingPageConfig(models.Model):
     # Countdown/Cohort Info
     enrollment_deadline = models.DateTimeField()
     seats_left = models.PositiveIntegerField(default=50)
-    cohort_number = models.PositiveIntegerField()
+    cohort_name = models.CharField(max_length=200, default="")  # e.g., "System Design Engineer Cohort"
     cohort_start_date = models.CharField(max_length=100)
 
     # Social Proof Stats
@@ -42,7 +42,7 @@ class LandingPageConfig(models.Model):
         verbose_name_plural = 'Landing Page Configurations'
 
     def __str__(self):
-        return f"Landing Page Config (Cohort {self.cohort_number})"
+        return f"Landing Page Config ({self.cohort_name})"
 
     @classmethod
     def get_active(cls):

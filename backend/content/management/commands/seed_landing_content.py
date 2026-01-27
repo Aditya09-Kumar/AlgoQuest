@@ -70,7 +70,7 @@ class Command(BaseCommand):
             ],
             enrollment_deadline=timezone.now() + timedelta(days=7),
             seats_left=23,
-            cohort_number=7,
+            cohort_name="System Design Engineer Cohort",
             cohort_start_date="February 1st, 2026",
             total_enrolled=5000,
             completion_rate=94,
