@@ -285,7 +285,7 @@ export default function Home() {
         </Container>
       </Section>
 
-      {/* Mentors Section - All Platform Mentors */}
+      {/* Mentors Section */}
       {instructors.length > 0 && (
         <InstructorSection
           instructors={instructors}

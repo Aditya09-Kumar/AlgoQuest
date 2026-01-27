@@ -129,12 +129,9 @@ export interface Instructor {
   role: string;
   bio: string;
   image: string;
-  credentials: string[];
-  social: {
-    twitter?: string;
-    linkedin?: string;
-    youtube?: string;
-  };
+  achievementBadges: { icon: string; text: string }[];
+  experienceLogos: { name: string; url: string }[];
+  linkedinUrl?: string;
 }
 
 export interface Testimonial {

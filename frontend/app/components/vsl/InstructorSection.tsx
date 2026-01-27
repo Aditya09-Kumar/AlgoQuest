@@ -2,22 +2,19 @@
 
 import { useRef } from "react";
 import { motion, useInView } from "motion/react";
-import { Twitter, Linkedin, Youtube, Award, Users, Building2 } from "lucide-react";
-import { cn } from "~/lib/utils";
-import { Badge } from "~/components/ui";
+import { Linkedin, BarChart, Star, GraduationCap, Sparkles, Trophy, Code, Briefcase } from "lucide-react";
+import type { Instructor } from "~/lib/api";
 
-interface Instructor {
-  name: string;
-  role: string;
-  bio: string;
-  image: string;
-  credentials: string[];
-  social?: {
-    twitter?: string;
-    linkedin?: string;
-    youtube?: string;
-  };
-}
+// Icon mapping for dynamic badge icons
+const iconMap: Record<string, React.ReactNode> = {
+  BarChart: <BarChart className="w-3 h-3" />,
+  Star: <Star className="w-3 h-3" />,
+  GraduationCap: <GraduationCap className="w-3 h-3" />,
+  Sparkles: <Sparkles className="w-3 h-3" />,
+  Trophy: <Trophy className="w-3 h-3" />,
+  Code: <Code className="w-3 h-3" />,
+  Briefcase: <Briefcase className="w-3 h-3" />,
+};
 
 interface InstructorSectionProps {
   instructors: Instructor[];
@@ -27,15 +24,17 @@ interface InstructorSectionProps {
 
 export function InstructorSection({
   instructors,
-  title = "Learn From The Best",
-  subtitle = "Our instructors are industry veterans with decades of combined experience",
+  title = "Meet your Mentors",
+  subtitle = "Learn from industry veterans who have built systems at the world's top companies",
 }: InstructorSectionProps) {
   const ref = useRef<HTMLDivElement>(null);
   const isInView = useInView(ref, { once: true, margin: "-100px" });
 
+  const mentors = instructors;
+
   return (
-    <section ref={ref} className="py-20 bg-surface-1">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+    <section ref={ref} className="py-20 bg-[#020617]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -43,136 +42,116 @@ export function InstructorSection({
           transition={{ duration: 0.5 }}
           className="text-center mb-16"
         >
-          <Badge variant="primary" size="md" className="mb-4">
-            Your Mentors
-          </Badge>
-          <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
-            {title}
+          <h2 className="text-4xl md:text-5xl font-bold text-white">
+            Meet your{" "}
+            <span className="bg-gradient-to-r from-pink-500 via-purple-500 to-blue-500 bg-clip-text text-transparent">
+              Mentors
+            </span>
           </h2>
-          <p className="text-muted max-w-2xl mx-auto">{subtitle}</p>
+          {subtitle && (
+            <p className="text-slate-400 max-w-2xl mx-auto mt-4">{subtitle}</p>
+          )}
         </motion.div>
 
-        {/* Instructors Grid */}
-        <div className={cn(
-          "grid gap-8",
-          instructors.length === 1 ? "max-w-2xl mx-auto" : "md:grid-cols-2 lg:grid-cols-3"
-        )}>
-          {instructors.map((instructor, index) => (
+        {/* Mentors Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {mentors.map((mentor, index) => (
             <motion.div
               key={index}
               initial={{ opacity: 0, y: 30 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.5, delay: index * 0.1 }}
             >
-              <InstructorCard instructor={instructor} featured={instructors.length === 1} />
+              <MentorCard mentor={mentor} />
             </motion.div>
           ))}
         </div>
-
-        {/* Trust badges */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={isInView ? { opacity: 1, y: 0 } : {}}
-          transition={{ duration: 0.5, delay: 0.4 }}
-          className="mt-16 flex flex-wrap justify-center gap-6 md:gap-12"
-        >
-          {[
-            { icon: <Award className="w-5 h-5" />, text: "Industry Expert" },
-            { icon: <Users className="w-5 h-5" />, text: "5000+ Students Trained" },
-            { icon: <Building2 className="w-5 h-5" />, text: "Ex-FAANG" },
-          ].map((badge, index) => (
-            <div
-              key={index}
-              className="flex items-center gap-2 text-muted"
-            >
-              <div className="text-primary">{badge.icon}</div>
-              <span>{badge.text}</span>
-            </div>
-          ))}
-        </motion.div>
       </div>
     </section>
   );
 }
 
-function InstructorCard({
-  instructor,
-  featured = false,
-}: {
-  instructor: Instructor;
-  featured?: boolean;
-}) {
+function MentorCard({ mentor }: { mentor: Instructor }) {
   return (
-    <div
-      className={cn(
-        "bg-card border border-border rounded-2xl overflow-hidden group hover:border-primary/50 transition-colors",
-        featured && "md:flex items-start"
-      )}
-    >
-      {/* Image */}
-      <div className={cn(
-        "relative overflow-hidden",
-        featured ? "md:w-1/3 md:min-h-full" : "h-64"
-      )}>
-        <img
-          src={instructor.image}
-          alt={instructor.name}
-          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-        />
-        <div className="absolute inset-0 bg-gradient-to-t from-card to-transparent" />
-      </div>
+    <div className="relative overflow-hidden p-6 flex flex-row items-start justify-between min-h-[280px] bg-[#0F172A] border border-white/10 rounded-2xl shadow-lg hover:border-primary/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(168,85,247,0.2)]">
+      {/* Content - Left Side */}
+      <div className="flex flex-col w-[65%] z-20 relative">
+        {/* Name with gradient */}
+        <h3 className="text-xl font-bold bg-gradient-to-r from-pink-500 to-purple-500 bg-clip-text text-transparent mb-1">
+          {mentor.name}
+        </h3>
 
-      {/* Content */}
-      <div className={cn("p-6", featured && "md:flex-1")}>
-        <h3 className="text-xl font-bold text-foreground mb-1">{instructor.name}</h3>
-        <p className="text-primary font-medium mb-4">{instructor.role}</p>
+        {/* Role */}
+        <p className="text-blue-400 font-semibold text-sm mb-3">{mentor.role}</p>
 
-        <p className="text-muted text-sm mb-4 leading-relaxed">{instructor.bio}</p>
-
-        {/* Credentials */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {instructor.credentials.map((credential, index) => (
-            <Badge key={index} variant="default" size="sm">
-              {credential}
-            </Badge>
+        {/* Achievement Badges */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          {mentor.achievementBadges.map((badge, badgeIndex) => (
+            <span
+              key={badgeIndex}
+              className="inline-flex items-center gap-1 bg-yellow-200 text-yellow-900 px-2 py-1 rounded text-xs font-bold"
+            >
+              {iconMap[badge.icon] || <Star className="w-3 h-3" />}
+              {badge.text}
+            </span>
           ))}
         </div>
 
-        {/* Social Links */}
-        {instructor.social && (
-          <div className="flex gap-3 pt-4 border-t border-border">
-            {instructor.social.twitter && (
-              <a
-                href={instructor.social.twitter}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 bg-surface-2 rounded-full flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-3 transition-colors"
-              >
-                <Twitter className="w-4 h-4" />
-              </a>
-            )}
-            {instructor.social.linkedin && (
-              <a
-                href={instructor.social.linkedin}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 bg-surface-2 rounded-full flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-3 transition-colors"
-              >
-                <Linkedin className="w-4 h-4" />
-              </a>
-            )}
-            {instructor.social.youtube && (
-              <a
-                href={instructor.social.youtube}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-9 h-9 bg-surface-2 rounded-full flex items-center justify-center text-muted hover:text-foreground hover:bg-surface-3 transition-colors"
-              >
-                <Youtube className="w-4 h-4" />
-              </a>
-            )}
-          </div>
+        {/* Experience Logos */}
+        <div className="flex flex-wrap gap-2 mb-3">
+          {mentor.experienceLogos.map((logo, logoIndex) => (
+            <div
+              key={logoIndex}
+              className="bg-white p-1.5 rounded h-8 flex items-center justify-center"
+            >
+              <img
+                src={logo.url}
+                alt={logo.name}
+                className="h-5 w-auto object-contain"
+                onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.style.display = 'none';
+                  const parent = target.parentElement;
+                  if (parent) {
+                    parent.innerHTML = `<span class="text-gray-800 text-xs font-bold px-2">${logo.name}</span>`;
+                  }
+                }}
+              />
+            </div>
+          ))}
+        </div>
+
+        {/* Bio */}
+        <p className="text-slate-400 text-sm mb-4 leading-relaxed">
+          {mentor.bio}
+        </p>
+
+        {/* LinkedIn Button */}
+        {mentor.linkedinUrl && (
+          <a
+            href={mentor.linkedinUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-lg transition-colors w-fit mt-auto"
+          >
+            <Linkedin className="w-4 h-4" />
+            LinkedIn
+          </a>
         )}
+      </div>
+
+      {/* Avatar - Right Side (Absolute positioned) */}
+      <div className="absolute bottom-0 right-0 h-[240px] w-auto z-10 pointer-events-none">
+        <img
+          src={mentor.image}
+          alt={mentor.name}
+          className="h-full w-auto object-contain"
+          onError={(e) => {
+            // Fallback to placeholder if image fails to load
+            const target = e.target as HTMLImageElement;
+            target.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(mentor.name)}&size=240&background=6366f1&color=fff&bold=true`;
+          }}
+        />
       </div>
     </div>
   );

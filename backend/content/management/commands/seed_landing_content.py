@@ -115,41 +115,70 @@ class Command(BaseCommand):
         self.stdout.write(f'Created {len(companies)} company logos')
 
     def seed_instructors(self):
-        """Seed instructors."""
+        """Seed instructors/mentors."""
         if Instructor.objects.exists():
             self.stdout.write('Instructors already exist, skipping...')
             return
 
         instructors = [
             {
-                "name": "Harkirat Singh",
-                "role": "Founder & Lead Instructor",
-                "bio": "Ex-Google, 10+ years in tech. Built systems serving 100M+ users. Passionate about democratizing tech education.",
-                "image_url": "https://api.dicebear.com/7.x/avataaars/svg?seed=harkirat",
-                "credentials": ["Ex-Google", "100M+ users served", "500+ engineers mentored"],
-                "twitter_url": "https://twitter.com",
-                "linkedin_url": "https://linkedin.com",
-                "youtube_url": "https://youtube.com",
+                "name": "Manas Kumar Verma",
+                "role": "Founder & CEO",
+                "bio": "Envisioned AlgoUniversity and brought some of the most talented folks under one roof.",
+                "image_url": "/mentors/manas.png",
+                "achievement_badges": [
+                    {"icon": "BarChart", "text": "Yellow @ Codeforces"},
+                    {"icon": "GraduationCap", "text": "IIIT Hyderabad"}
+                ],
+                "experience_logos": [
+                    {"name": "Directi", "url": "https://d1lrk9cp1c3gxw.cloudfront.net/static/leap/companies/directi.png"},
+                    {"name": "AlphaGrep", "url": "https://d1lrk9cp1c3gxw.cloudfront.net/static/leap/companies/alphagrep.png"}
+                ],
+                "linkedin_url": "https://www.linkedin.com/in/thenextmkv/",
             },
             {
-                "name": "Arpit Bhayani",
-                "role": "System Design Expert",
-                "bio": "Ex-Amazon, specializes in distributed systems and database internals. Created one of the most popular system design courses.",
-                "image_url": "https://api.dicebear.com/7.x/avataaars/svg?seed=arpit",
-                "credentials": ["Ex-Amazon", "System Design Expert", "200K+ YouTube subscribers"],
-                "twitter_url": "https://twitter.com",
-                "linkedin_url": "https://linkedin.com",
-                "youtube_url": "https://youtube.com",
+                "name": "Swapnil Daga",
+                "role": "Co-Founder & COO",
+                "bio": "3 years as Interview coach for Tech. The man behind Teaching Infrastructure.",
+                "image_url": "/mentors/swapnil.png",
+                "achievement_badges": [
+                    {"icon": "Star", "text": "6★ on CodeChef"},
+                    {"icon": "GraduationCap", "text": "IIIT Hyderabad"}
+                ],
+                "experience_logos": [
+                    {"name": "Google", "url": "https://d1lrk9cp1c3gxw.cloudfront.net/static/leap/companies/google.png"},
+                    {"name": "Apple", "url": "https://d1lrk9cp1c3gxw.cloudfront.net/static/leap/companies/apple.png"}
+                ],
+                "linkedin_url": "https://www.linkedin.com/in/swapnil-daga1/",
             },
             {
-                "name": "Hitesh Choudhary",
-                "role": "Full Stack & AI Instructor",
-                "bio": "Ex-CTO, 15+ years in tech. Built multiple successful products and taught programming to millions online.",
-                "image_url": "https://api.dicebear.com/7.x/avataaars/svg?seed=hitesh",
-                "credentials": ["Ex-CTO", "1M+ students", "Full Stack Expert"],
-                "twitter_url": "https://twitter.com",
-                "linkedin_url": "https://linkedin.com",
-                "youtube_url": "https://youtube.com",
+                "name": "Nipun Goyal",
+                "role": "AI Engineer at Microsoft R&D",
+                "bio": "Guided 1000+ students in Software & AI. Experienced AI Engineer at Microsoft R&D.",
+                "image_url": "/mentors/nipun.png",
+                "achievement_badges": [
+                    {"icon": "GraduationCap", "text": "IIITH Alumni"},
+                    {"icon": "Sparkles", "text": "AI/ML A* Publications"}
+                ],
+                "experience_logos": [
+                    {"name": "Microsoft", "url": "https://uhf.microsoft.com/images/microsoft/RE1Mu3b.png"}
+                ],
+                "linkedin_url": "https://www.linkedin.com/in/nipun-goyal-770117216/",
+            },
+            {
+                "name": "Nikita Agarwal",
+                "role": "Head of AI at AlgoUniversity",
+                "bio": "World #1 at Facebook AI HackerCup. Ex-Microsoft AI Researcher. Creator of breakthrough code-gen & reasoning AI.",
+                "image_url": "/mentors/nikita.png",
+                "achievement_badges": [
+                    {"icon": "Trophy", "text": "Meta HackerCup Winner"},
+                    {"icon": "GraduationCap", "text": "IIITH CS"}
+                ],
+                "experience_logos": [
+                    {"name": "Microsoft", "url": "https://uhf.microsoft.com/images/microsoft/RE1Mu3b.png"},
+                    {"name": "Indeed", "url": "https://upload.wikimedia.org/wikipedia/commons/f/fa/Indeed_logo.png"}
+                ],
+                "linkedin_url": "https://www.linkedin.com/in/nikita-agawal-iiith/",
             },
         ]
 
@@ -159,10 +188,9 @@ class Command(BaseCommand):
                 role=instructor["role"],
                 bio=instructor["bio"],
                 image_url=instructor["image_url"],
-                credentials=instructor["credentials"],
-                twitter_url=instructor["twitter_url"],
+                achievement_badges=instructor["achievement_badges"],
+                experience_logos=instructor["experience_logos"],
                 linkedin_url=instructor["linkedin_url"],
-                youtube_url=instructor["youtube_url"],
                 display_order=i,
                 is_active=True,
             )

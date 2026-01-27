@@ -74,10 +74,11 @@ class Instructor(models.Model):
     role = models.CharField(max_length=100)
     bio = models.TextField()
     image_url = models.URLField()
-    credentials = models.JSONField(default=list)  # ["Ex-Google", "100M+ users served", ...]
-    twitter_url = models.URLField(blank=True)
+    # Achievement badges: [{"icon": "Star", "text": "6★ on CodeChef"}, ...]
+    achievement_badges = models.JSONField(default=list)
+    # Experience logos: [{"name": "Google", "url": "https://..."}, ...]
+    experience_logos = models.JSONField(default=list)
     linkedin_url = models.URLField(blank=True)
-    youtube_url = models.URLField(blank=True)
     display_order = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
 

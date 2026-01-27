@@ -28,7 +28,7 @@ class InstructorSerializer(serializers.ModelSerializer):
         model = Instructor
         fields = [
             'id', 'name', 'role', 'bio', 'image_url',
-            'credentials', 'twitter_url', 'linkedin_url', 'youtube_url'
+            'achievement_badges', 'experience_logos', 'linkedin_url'
         ]
 
     def to_representation(self, instance):
@@ -38,12 +38,9 @@ class InstructorSerializer(serializers.ModelSerializer):
             'role': instance.role,
             'bio': instance.bio,
             'image': instance.image_url,
-            'credentials': instance.credentials,
-            'social': {
-                'twitter': instance.twitter_url or None,
-                'linkedin': instance.linkedin_url or None,
-                'youtube': instance.youtube_url or None,
-            },
+            'achievementBadges': instance.achievement_badges,
+            'experienceLogos': instance.experience_logos,
+            'linkedinUrl': instance.linkedin_url or None,
         }
 
 
