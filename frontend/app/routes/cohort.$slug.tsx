@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { Link, useLoaderData } from "react-router";
-import { api, type Cohort, type PricingPlan, type Enrollment, type Instructor, type Testimonial, type FAQ, type PainPoint, type Transformation } from "~/lib/api";
+import { api, type Cohort, type PricingPlan, type Enrollment, type Instructor, type Testimonial, type FAQ, type PainPoint, type Transformation, type Achievement, type LandingPageContent } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
 import { AuthModal, UserMenu } from "~/components/auth";
 import { ArrowLeft, Check, X, Loader2, CheckCircle, XCircle, Clock, Users, Calendar, TrendingUp, Star, Play } from "lucide-react";
@@ -9,7 +9,9 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animat
 import { InstructorSection } from "~/components/vsl/InstructorSection";
 import { TestimonialWall } from "~/components/vsl/TestimonialWall";
 import { FloatingCTA, FloatingCTADesktop } from "~/components/vsl/FloatingCTA";
-import { FAQSection } from "~/components/sections/FAQSection";
+import { LogoMarquee } from "~/components/vsl/LogoMarquee";
+import { SocialProofBar } from "~/components/vsl/SocialProofBar";
+import { FAQSection, StatsSection, AchievementSection } from "~/components/sections";
 import { ProblemSection } from "~/components/sections/ProblemSection";
 import { TransformationSection } from "~/components/sections/TransformationSection";
 import { Footer } from "~/components/layout";
@@ -106,18 +108,25 @@ export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   ];
 }
 
-// Fetch cohort details and cohort-specific pricing plans from API
+// Fetch cohort details, pricing plans, and landing page content from API
 export async function loader({ params }: { params: { slug: string } }) {
   try {
-    const { cohort, pricingPlans } = await api.getCohortBySlug(params.slug);
-    return { cohort, pricingPlans };
+    const [cohortResponse, landingContent] = await Promise.all([
+      api.getCohortBySlug(params.slug),
+      api.getLandingPageContent(),
+    ]);
+    return {
+      cohort: cohortResponse.cohort,
+      pricingPlans: cohortResponse.pricingPlans,
+      landingContent,
+    };
   } catch (error) {
     throw new Response("Cohort not found", { status: 404 });
   }
 }
 
 export default function CohortPage() {
-  const { cohort, pricingPlans } = useLoaderData<typeof loader>();
+  const { cohort, pricingPlans, landingContent } = useLoaderData<typeof loader>();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const [selectedPlan, setSelectedPlan] = useState(pricingPlans[0].id);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -136,6 +145,7 @@ export default function CohortPage() {
   const faqs = cohort?.faqs ?? DEFAULT_FAQS;
   const painPoints = cohort?.painPoints ?? DEFAULT_PAIN_POINTS;
   const transformations = cohort?.transformations ?? DEFAULT_TRANSFORMATIONS;
+  const achievements = cohort?.achievements ?? [];
 
   // Check enrollment status when authenticated
   useEffect(() => {
@@ -392,6 +402,22 @@ export default function CohortPage() {
         </div>
       </section>
 
+      {/* Social Proof Bar */}
+      {landingContent.stats && (
+        <SocialProofBar stats={landingContent.stats} />
+      )}
+
+      {/* Company Logo Marquee */}
+      {landingContent.companies.length > 0 && (
+        <LogoMarquee
+          logos={landingContent.companies.map(c => ({ name: c.name, logo: c.logo }))}
+          title="Our Alumni Work At"
+        />
+      )}
+
+      {/* Stats Section */}
+      <StatsSection stats={landingContent.stats ?? undefined} />
+
       {/* Problem/Pain Points Section */}
       {painPoints.length > 0 && (
         <ProblemSection
@@ -507,6 +533,11 @@ export default function CohortPage() {
           subtitle="See how our alumni transformed their careers after completing this cohort"
           showFilters={false}
         />
+      )}
+
+      {/* Achievement Section (optional - only shown if cohort has achievements) */}
+      {achievements.length > 0 && (
+        <AchievementSection achievements={achievements} />
       )}
 
       {/* Pricing Section */}
@@ -643,7 +674,7 @@ export default function CohortPage() {
       </section>
 
       {/* Footer */}
-      <Footer variant="minimal" />
+      <Footer contact={landingContent.contact} />
 
       {/* Auth Modal */}
       <AuthModal

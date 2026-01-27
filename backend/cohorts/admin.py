@@ -19,7 +19,7 @@ class CohortAdmin(admin.ModelAdmin):
     inlines = [PricingPlanInline]
 
     # Use filter_horizontal for nice multi-select UI
-    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations']
+    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations', 'achievements']
 
     fieldsets = (
         ('Basic Info', {
@@ -38,6 +38,10 @@ class CohortAdmin(admin.ModelAdmin):
         ('Per-Cohort Content', {
             'fields': ('mentors', 'testimonials', 'faqs', 'pain_points', 'transformations'),
             'description': 'Select content for this cohort. Leave empty to use defaults on frontend.'
+        }),
+        ('Achievements / Success Stories', {
+            'fields': ('achievements',),
+            'description': 'Optional: Select achievements to showcase on this cohort page.'
         }),
     )
 

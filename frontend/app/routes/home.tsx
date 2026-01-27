@@ -378,7 +378,7 @@ export default function Home() {
       />
 
       {/* Footer */}
-      <Footer />
+      <Footer contact={content.contact} />
     </div>
   );
 }

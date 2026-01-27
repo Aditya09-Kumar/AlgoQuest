@@ -35,6 +35,7 @@ export interface Cohort {
   faqs?: FAQ[];
   painPoints?: PainPoint[];
   transformations?: Transformation[];
+  achievements?: Achievement[];
 }
 
 export interface PainPoint {
@@ -46,6 +47,16 @@ export interface PainPoint {
 export interface Transformation {
   before: string;
   after: string;
+}
+
+export interface Achievement {
+  badgeText: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  highlights: { icon: string; text: string }[];
+  videoUrl?: string;
+  videoThumbnail?: string;
 }
 
 interface PricingPlan {
@@ -212,10 +223,17 @@ export interface GuaranteeConfig {
   days: number;
 }
 
+export interface ContactConfig {
+  email: string;
+  phone: string;
+  footerTagline: string;
+}
+
 export interface LandingPageContent {
   hero: HeroConfig | null;
   countdown: CountdownConfig | null;
   stats: SocialProofStats | null;
+  contact: ContactConfig | null;
   companies: CompanyLogo[];
   instructors: Instructor[];
   testimonials: Testimonial[];

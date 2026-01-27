@@ -15,6 +15,7 @@ from content.models import (
     FAQ,
     PainPoint,
     Transformation,
+    Achievement,
 )
 
 
@@ -40,6 +41,7 @@ class Command(BaseCommand):
             FAQ.objects.all().delete()
             PainPoint.objects.all().delete()
             Transformation.objects.all().delete()
+            Achievement.objects.all().delete()
             self.stdout.write(self.style.SUCCESS('Cleared all existing content.'))
 
         self.seed_landing_config()
@@ -51,6 +53,7 @@ class Command(BaseCommand):
         self.seed_faqs()
         self.seed_pain_points()
         self.seed_transformations()
+        self.seed_achievements()
 
         self.stdout.write(self.style.SUCCESS('Successfully seeded all landing page content!'))
 
@@ -669,3 +672,65 @@ class Command(BaseCommand):
                 is_active=True,
             )
         self.stdout.write(f'Created {len(transformations)} transformations')
+
+    def seed_achievements(self):
+        """Seed achievement/success story showcase items."""
+        if Achievement.objects.exists():
+            self.stdout.write('Achievements already exist, skipping...')
+            return
+
+        achievements = [
+            {
+                "badge_text": "GLOBAL RANK #1",
+                "title": "History Made at NeurIPS.",
+                "subtitle": "The first Indian team to win a gold medal at the NeurIPS 2024 LLM Efficiency Challenge",
+                "description": "Our AI cohort students achieved what no Indian team has done before - winning the prestigious NeurIPS LLM Efficiency Challenge. They built a highly optimized language model that outperformed teams from Google, Meta, and top universities worldwide.",
+                "highlights": [
+                    {"icon": "Trophy", "text": "1st Indian Team"},
+                    {"icon": "MapPin", "text": "NeurIPS 2024"},
+                    {"icon": "Crown", "text": "Global Rank #1"},
+                ],
+                "video_url": "https://www.youtube.com/embed/dQw4w9WgXcQ",
+                "video_thumbnail": "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
+            },
+            {
+                "badge_text": "OPEN SOURCE SUCCESS",
+                "title": "20+ GSoC Selections in 2024",
+                "subtitle": "More selections than any other program in India",
+                "description": "Our students secured 20+ Google Summer of Code selections in 2024, contributing to major open source projects like Kubernetes, TensorFlow, and React. Our structured open source contribution track prepares students for real-world collaboration.",
+                "highlights": [
+                    {"icon": "Star", "text": "20+ Selections"},
+                    {"icon": "Award", "text": "GSoC 2024"},
+                    {"icon": "Trophy", "text": "#1 in India"},
+                ],
+                "video_url": "",
+                "video_thumbnail": "",
+            },
+            {
+                "badge_text": "HACKATHON WINNERS",
+                "title": "Dominated 50+ Hackathons in 2024",
+                "subtitle": "Our students won prizes at ETHIndia, Smart India Hackathon, and more",
+                "description": "From blockchain to AI, our students consistently win top prizes at major hackathons. The hands-on project experience from our cohorts translates directly to hackathon success.",
+                "highlights": [
+                    {"icon": "Trophy", "text": "50+ Wins"},
+                    {"icon": "Star", "text": "ETHIndia Winner"},
+                    {"icon": "Award", "text": "SIH Finalist"},
+                ],
+                "video_url": "",
+                "video_thumbnail": "",
+            },
+        ]
+
+        for i, a in enumerate(achievements):
+            Achievement.objects.create(
+                badge_text=a["badge_text"],
+                title=a["title"],
+                subtitle=a["subtitle"],
+                description=a["description"],
+                highlights=a["highlights"],
+                video_url=a.get("video_url", ""),
+                video_thumbnail=a.get("video_thumbnail", ""),
+                display_order=i,
+                is_active=True,
+            )
+        self.stdout.write(f'Created {len(achievements)} achievements')

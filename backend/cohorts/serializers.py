@@ -68,6 +68,21 @@ class CohortSerializer(serializers.ModelSerializer):
             'after': t.after,
         }
 
+    def _serialize_achievement(self, a):
+        """Serialize an Achievement instance to frontend format."""
+        data = {
+            'badgeText': a.badge_text,
+            'title': a.title,
+            'subtitle': a.subtitle,
+            'description': a.description,
+            'highlights': a.highlights,
+        }
+        if a.video_url:
+            data['videoUrl'] = a.video_url
+        if a.video_thumbnail:
+            data['videoThumbnail'] = a.video_thumbnail
+        return data
+
     def to_representation(self, instance):
         data = {
             'id': str(instance.id),
@@ -108,6 +123,10 @@ class CohortSerializer(serializers.ModelSerializer):
         transformations = instance.transformations.filter(is_active=True)
         if transformations.exists():
             data['transformations'] = [self._serialize_transformation(t) for t in transformations]
+
+        achievements = instance.achievements.filter(is_active=True)
+        if achievements.exists():
+            data['achievements'] = [self._serialize_achievement(a) for a in achievements]
 
         return data
 

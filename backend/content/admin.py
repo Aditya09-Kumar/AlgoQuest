@@ -9,6 +9,7 @@ from .models import (
     FAQ,
     PainPoint,
     Transformation,
+    Achievement,
 )
 
 
@@ -40,6 +41,9 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
         }),
         ('Guarantee', {
             'fields': ('guarantee_days',)
+        }),
+        ('Contact & Footer', {
+            'fields': ('contact_email', 'contact_phone', 'footer_tagline')
         }),
         ('Status', {
             'fields': ('is_active', 'created_at', 'updated_at')
@@ -121,3 +125,28 @@ class TransformationAdmin(admin.ModelAdmin):
     list_editable = ['display_order', 'is_active']
     search_fields = ['before', 'after']
     ordering = ['display_order']
+
+
+@admin.register(Achievement)
+class AchievementAdmin(admin.ModelAdmin):
+    list_display = ['title', 'badge_text', 'display_order', 'is_active']
+    list_filter = ['is_active']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['title', 'subtitle', 'description']
+    ordering = ['display_order']
+    fieldsets = (
+        ('Content', {
+            'fields': ('badge_text', 'title', 'subtitle', 'description')
+        }),
+        ('Highlights', {
+            'fields': ('highlights',),
+            'description': 'JSON array: [{"icon": "Trophy", "text": "1st Indian Team"}, ...]'
+        }),
+        ('Video', {
+            'fields': ('video_url', 'video_thumbnail'),
+            'classes': ('collapse',),
+        }),
+        ('Status', {
+            'fields': ('display_order', 'is_active')
+        }),
+    )

@@ -31,6 +31,15 @@ class LandingPageConfig(models.Model):
     # Guarantee
     guarantee_days = models.PositiveIntegerField(default=7)
 
+    # Contact & Footer
+    contact_email = models.EmailField(default='contact@algoelevate.ai')
+    contact_phone = models.CharField(max_length=20, default='+91 8790191552')
+    footer_tagline = models.CharField(
+        max_length=200,
+        default='5,000+ engineers trained. 85%+ placement rate.',
+        help_text='Shown in footer bottom bar'
+    )
+
     # Meta
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
@@ -242,3 +251,46 @@ class Transformation(models.Model):
 
     def __str__(self):
         return f"{self.before} → {self.after}"
+
+
+class Achievement(models.Model):
+    """Success story / achievement showcase (e.g., NeurIPS win)."""
+    badge_text = models.CharField(
+        max_length=50,
+        help_text='Short badge text, e.g., "GLOBAL RANK #1"'
+    )
+    title = models.CharField(
+        max_length=200,
+        help_text='Main headline, e.g., "History Made at NeurIPS."'
+    )
+    subtitle = models.CharField(
+        max_length=300,
+        help_text='Secondary headline, e.g., "The first Indian team to win..."'
+    )
+    description = models.TextField(
+        help_text='Longer description text'
+    )
+    # Highlights: [{"icon": "Trophy", "text": "1st Indian Team"}, ...]
+    highlights = models.JSONField(
+        default=list,
+        help_text='Array of highlight items with icon and text'
+    )
+    video_url = models.URLField(
+        blank=True,
+        help_text='YouTube video URL (embed format)'
+    )
+    video_thumbnail = models.URLField(
+        blank=True,
+        help_text='Video thumbnail image URL'
+    )
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'achievements'
+        ordering = ['display_order']
+        verbose_name = 'Achievement'
+        verbose_name_plural = 'Achievements'
+
+    def __str__(self):
+        return self.title

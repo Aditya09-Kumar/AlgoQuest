@@ -50,6 +50,12 @@ class Cohort(models.Model):
         related_name='cohorts',
         help_text='Select transformations for the before/after section'
     )
+    achievements = models.ManyToManyField(
+        'content.Achievement',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select achievements/success stories to showcase'
+    )
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

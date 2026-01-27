@@ -44,6 +44,7 @@ def landing_page_content(request):
         'hero': None,
         'countdown': None,
         'stats': None,
+        'contact': None,
         'companies': CompanyLogoSerializer(companies, many=True).data,
         'instructors': InstructorSerializer(instructors, many=True).data,
         'testimonials': TestimonialSerializer(testimonials, many=True).data,
@@ -82,6 +83,12 @@ def landing_page_content(request):
 
         response_data['guarantee'] = {
             'days': config.guarantee_days,
+        }
+
+        response_data['contact'] = {
+            'email': config.contact_email,
+            'phone': config.contact_phone,
+            'footerTagline': config.footer_tagline,
         }
 
     return Response(response_data)
