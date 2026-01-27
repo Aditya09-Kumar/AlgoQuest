@@ -62,6 +62,25 @@ class Cohort(models.Model):
         related_name='cohorts',
         help_text='Select "Why Different" cards for this cohort'
     )
+    # Why Different video config (per-cohort)
+    why_different_video_url = models.URLField(
+        blank=True,
+        help_text='YouTube embed URL for the Why Different section video'
+    )
+    why_different_video_thumbnail = models.URLField(
+        blank=True,
+        help_text='Video thumbnail image URL'
+    )
+    why_different_presenter_name = models.CharField(
+        max_length=100,
+        blank=True,
+        help_text='Presenter name shown below video'
+    )
+    why_different_presenter_title = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Presenter title/credentials'
+    )
 
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

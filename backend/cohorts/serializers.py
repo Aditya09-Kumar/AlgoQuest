@@ -139,6 +139,14 @@ class CohortSerializer(serializers.ModelSerializer):
         why_different_cards = instance.why_different_cards.filter(is_active=True)
         if why_different_cards.exists():
             data['whyDifferentCards'] = [self._serialize_why_different_card(c) for c in why_different_cards]
+            # Include video config if cards exist and video URL is set
+            if instance.why_different_video_url:
+                data['whyDifferent'] = {
+                    'videoUrl': instance.why_different_video_url,
+                    'videoThumbnail': instance.why_different_video_thumbnail or None,
+                    'presenterName': instance.why_different_presenter_name or None,
+                    'presenterTitle': instance.why_different_presenter_title or None,
+                }
 
         return data
 

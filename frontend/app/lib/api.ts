@@ -37,6 +37,7 @@ export interface Cohort {
   transformations?: Transformation[];
   achievements?: Achievement[];
   whyDifferentCards?: WhyDifferentCard[];
+  whyDifferent?: WhyDifferentConfig;
 }
 
 export interface PainPoint {

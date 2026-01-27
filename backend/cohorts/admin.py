@@ -44,8 +44,12 @@ class CohortAdmin(admin.ModelAdmin):
             'description': 'Optional: Select achievements to showcase on this cohort page.'
         }),
         ('Why Elevate is Different', {
-            'fields': ('why_different_cards',),
-            'description': 'Optional: Select cards for the "Why Elevate is Different" section.'
+            'fields': (
+                'why_different_cards',
+                'why_different_video_url', 'why_different_video_thumbnail',
+                'why_different_presenter_name', 'why_different_presenter_title'
+            ),
+            'description': 'Optional: Configure the "Why Elevate is Different" section. Leave cards empty to hide the section.'
         }),
     )
 
