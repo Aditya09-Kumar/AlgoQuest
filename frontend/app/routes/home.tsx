@@ -36,13 +36,22 @@ export async function loader() {
 }
 
 export function meta() {
+  const title = "AlgoQuest - From Zero to ₹50 LPA in 6 Months";
+  const description =
+    "Join our cohort programs to master AI Engineering, System Design, and AI Development. 500+ placements at Google, Amazon, Microsoft.";
+  const image = "/android-chrome-512x512.png";
+
   return [
-    { title: "AlgoQuest - From Zero to ₹50 LPA in 6 Months" },
-    {
-      name: "description",
-      content:
-        "Join our cohort programs to master AI Engineering, System Design, and AI Development. 500+ placements at Google, Amazon, Microsoft.",
-    },
+    { title },
+    { name: "description", content: description },
+    // Open Graph
+    { property: "og:title", content: title },
+    { property: "og:description", content: description },
+    { property: "og:image", content: image },
+    // Twitter
+    { name: "twitter:title", content: title },
+    { name: "twitter:description", content: description },
+    { name: "twitter:image", content: image },
   ];
 }
 
