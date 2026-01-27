@@ -80,8 +80,6 @@ export default function Home() {
       <FloatingCTA
         ctaText="Explore Cohorts"
         ctaHref="#cohorts"
-        price="₹35,400"
-        originalPrice="₹60,000"
       />
 
       {/* Floating CTA for desktop */}

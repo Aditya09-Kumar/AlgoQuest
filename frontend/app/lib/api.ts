@@ -29,6 +29,23 @@ export interface Cohort {
     title: string;
     topics: string[];
   }[];
+  // Per-cohort content (optional - may come from API or use defaults)
+  mentors?: Instructor[];
+  testimonials?: Testimonial[];
+  faqs?: FAQ[];
+  painPoints?: PainPoint[];
+  transformations?: Transformation[];
+}
+
+export interface PainPoint {
+  iconName: string;
+  title: string;
+  description: string;
+}
+
+export interface Transformation {
+  before: string;
+  after: string;
 }
 
 interface PricingPlan {
@@ -155,16 +172,16 @@ export interface Testimonial {
   name: string;
   role: string;
   company: string;
-  previousRole: string;
+  previousRole?: string;
   image: string;
   content: string;
   rating: number;
-  salaryBefore: string;
-  salaryAfter: string;
+  salaryBefore?: string;
+  salaryAfter?: string;
   videoUrl?: string;
   linkedinUrl?: string;
-  featured: boolean;
-  type: "text" | "salary" | "video";
+  featured?: boolean;
+  type?: "text" | "salary" | "video";
 }
 
 export interface SalaryReveal {
@@ -385,7 +402,6 @@ export const api = {
 };
 
 export type {
-  Cohort,
   PricingPlan,
   CohortsResponse,
   CohortResponse,
