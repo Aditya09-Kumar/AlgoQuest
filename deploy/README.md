@@ -2,6 +2,9 @@
 
 Complete guide for deploying to Azure VM with Nginx, Gunicorn, and PM2.
 
+> **Domain Configuration**: This guide uses `dev.algoelevate.ai` as the default domain.
+> To switch to production (`algoelevate.ai`), see the [Domain Switching](#switching-domains) section.
+
 ## Architecture Overview
 
 ```
@@ -377,6 +380,41 @@ pg_dump $DATABASE_URL > backup_$(date +%Y%m%d).sql
 ### Restore
 ```bash
 psql $DATABASE_URL < backup_YYYYMMDD.sql
+```
+
+---
+
+## Switching Domains
+
+To switch from `dev.algoelevate.ai` to `algoelevate.ai` (or any other domain):
+
+### 1. Update SSL Certificates
+Upload new certificates for the target domain to `/var/www/algoelevate/certs/`.
+
+### 2. Update Nginx Config
+```bash
+# Replace domain in nginx config
+sudo sed -i 's/dev.algoelevate.ai/algoelevate.ai/g' /etc/nginx/sites-available/algoelevate
+
+# For production, you may want www redirect too:
+sudo nano /etc/nginx/sites-available/algoelevate
+# Add: server_name algoelevate.ai www.algoelevate.ai;
+
+# Test and reload
+sudo nginx -t && sudo systemctl reload nginx
+```
+
+### 3. Update Environment Files
+```bash
+cd /var/www/algoelevate
+
+# Backend
+sed -i 's/dev.algoelevate.ai/algoelevate.ai/g' .env.backend
+
+# Frontend (requires rebuild)
+sed -i 's/dev.algoelevate.ai/algoelevate.ai/g' .env.frontend
+cd frontend && npm run build
+pm2 restart algoelevate-frontend
 ```
 
 ---
