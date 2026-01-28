@@ -12,7 +12,6 @@ import "./app.css";
 import { ThemeProvider } from "~/lib/theme";
 import { AuthProvider } from "~/lib/auth";
 import { MotionProvider } from "~/components/animations";
-import { DevToolbar } from "~/components/dev/DevToolbar";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -55,7 +54,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
           <AuthProvider>
             <MotionProvider>
               {children}
-              <DevToolbar />
             </MotionProvider>
           </AuthProvider>
         </ThemeProvider>
