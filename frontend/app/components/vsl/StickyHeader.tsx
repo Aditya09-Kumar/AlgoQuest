@@ -62,7 +62,7 @@ export function StickyHeader({
               {/* Logo */}
               <div className="flex items-center gap-4">
                 {logo || (
-                  <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
+                  <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
                 )}
               </div>
 

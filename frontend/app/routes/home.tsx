@@ -30,7 +30,7 @@ export async function loader() {
 }
 
 export function meta() {
-  const title = "AlgoElevate | Elevate";
+  const title = "AlgoUniversity | Elevate";
   const description =
     "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
   const image = "/android-chrome-512x512.png";
@@ -97,6 +97,7 @@ export default function Home() {
           ctaText={hero.ctaText}
           ctaHref={hero.ctaHref}
           videoUrl={hero.videoUrl}
+          posterUrl={hero.posterUrl}
           urgencyText={hero.urgencyText}
           stats={hero.stats}
         />

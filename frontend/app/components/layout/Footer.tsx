@@ -33,7 +33,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
             </Link>
             <div className="flex items-center gap-6 text-sm">
               <Link to="/privacy" className="text-gray-400 hover:text-primary transition-colors">
@@ -44,7 +44,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
               </a>
             </div>
             <p className="text-gray-500 text-sm">
-              © 2025 AlgoElevate. All rights reserved.
+              © 2025 AlgoUniversity. All rights reserved.
             </p>
           </div>
         </div>
@@ -60,7 +60,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
           <div>
             <div className="mb-4">
               <Link to="/">
-                <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-12" />
+                <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
               </Link>
             </div>
             <p className="text-gray-400 text-sm">
@@ -145,7 +145,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
               {tagline}
             </p>
             <p className="text-gray-500 text-sm">
-              © 2025 AlgoElevate. All rights reserved.
+              © 2025 AlgoUniversity. All rights reserved.
             </p>
           </div>
         </div>

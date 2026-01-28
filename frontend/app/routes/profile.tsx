@@ -8,7 +8,7 @@ import { User, Mail, Camera, Loader2, ArrowLeft, Check } from "lucide-react";
 
 export function meta() {
   return [
-    { title: "Profile - AlgoElevate" },
+    { title: "Profile - AlgoUniversity" },
     { name: "description", content: "Manage your profile settings." },
   ];
 }
@@ -70,7 +70,7 @@ export default function Profile() {
         <Container>
           <div className="py-6 flex items-center justify-between">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
             </Link>
             <Link to="/dashboard">
               <Button variant="ghost" size="sm" className="gap-2">

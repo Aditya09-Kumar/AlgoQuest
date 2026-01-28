@@ -2,8 +2,8 @@ import { Link } from "react-router";
 
 export function meta() {
   return [
-    { title: "Privacy Policy - AlgoElevate" },
-    { name: "description", content: "AlgoElevate Privacy Policy" },
+    { title: "Privacy Policy - AlgoUniversity" },
+    { name: "description", content: "AlgoUniversity Privacy Policy" },
   ];
 }
 
@@ -14,7 +14,7 @@ export default function PrivacyPolicy() {
       <div className="bg-gradient-to-b from-black to-[#0a0a0a] border-b border-gray-800">
         <div className="max-w-4xl mx-auto px-6 py-8">
           <Link to="/" className="inline-block mb-8">
-            <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-10" />
+            <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-10" />
           </Link>
           <h1 className="text-4xl md:text-5xl font-bold text-white mb-4">Privacy Policy</h1>
           <p className="text-gray-400">Effective Date: January 1, 2025</p>
@@ -26,11 +26,11 @@ export default function PrivacyPolicy() {
         <div className="prose prose-invert max-w-none">
           <section className="mb-10">
             <p className="text-gray-300 leading-relaxed mb-6">
-              AlgoElevate ("us", "we", or "AlgoElevate") is the author and publisher of the website,
-              www.algoelevate.ai, mobile-optimized versions of the website, digital applications, and any other
-              media formats for the purposes of use and promotion of www.algoelevate.ai (collectively referred to
+              AlgoUniversity ("us", "we", or "AlgoUniversity") is the author and publisher of the website,
+              www.algouniversity.com, mobile-optimized versions of the website, digital applications, and any other
+              media formats for the purposes of use and promotion of www.algouniversity.com (collectively referred to
               as the "Platform" or "Website") and other products, software and services offered on the Website by
-              AlgoElevate. We value your privacy. In this Privacy Policy ("Policy"), we describe the information
+              AlgoUniversity. We value your privacy. In this Privacy Policy ("Policy"), we describe the information
               that we collect about you when you visit our Website and use the services available on the Website
               ("Services"), and how we use and disclose that information.
             </p>
@@ -45,7 +45,7 @@ export default function PrivacyPolicy() {
           <section className="mb-10">
             <h2 className="text-2xl font-bold text-white mb-4">DATA PROTECTION PRINCIPLES</h2>
             <p className="text-gray-300 leading-relaxed mb-6">
-              AlgoElevate has adopted the following principles to govern its collection, use, retention, transfer,
+              AlgoUniversity has adopted the following principles to govern its collection, use, retention, transfer,
               disclosure and destruction of personal data:
             </p>
 
@@ -54,7 +54,7 @@ export default function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-primary mb-2">Lawfulness, Fairness and Transparency</h3>
                 <p className="text-gray-300 leading-relaxed">
                   Personal data shall be processed lawfully, fairly and in a transparent manner in relation to the data
-                  subject. This means that AlgoElevate must tell the data subject what processing will occur
+                  subject. This means that AlgoUniversity must tell the data subject what processing will occur
                   (transparency), the processing must match the description given to the data subject (fairness), and
                   it must be for one of the purposes specified in the applicable data protection regulation (lawfulness).
                 </p>
@@ -64,7 +64,7 @@ export default function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-primary mb-2">Purpose Limitation</h3>
                 <p className="text-gray-300 leading-relaxed">
                   Personal data shall be collected for specified, explicit and legitimate purposes and not further
-                  processed in a manner that is incompatible with those purposes. This means AlgoElevate must
+                  processed in a manner that is incompatible with those purposes. This means AlgoUniversity must
                   specify exactly what the personal data collected will be used for and limit the processing of that
                   personal data to only what is necessary to meet the specified purpose.
                 </p>
@@ -74,7 +74,7 @@ export default function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-primary mb-2">Data Minimisation</h3>
                 <p className="text-gray-300 leading-relaxed">
                   Personal data shall be adequate, relevant and limited to what is necessary in relation to the
-                  purposes for which they are processed. This means AlgoElevate must not store any personal data
+                  purposes for which they are processed. This means AlgoUniversity must not store any personal data
                   beyond what is strictly required.
                 </p>
               </div>
@@ -82,7 +82,7 @@ export default function PrivacyPolicy() {
               <div>
                 <h3 className="text-xl font-semibold text-primary mb-2">Accuracy</h3>
                 <p className="text-gray-300 leading-relaxed">
-                  Personal data shall be accurate and kept up to date. This means AlgoElevate must have processes
+                  Personal data shall be accurate and kept up to date. This means AlgoUniversity must have processes
                   in place for identifying and addressing out-of-date, incorrect and redundant personal data.
                 </p>
               </div>
@@ -91,7 +91,7 @@ export default function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-primary mb-2">Storage Limitation</h3>
                 <p className="text-gray-300 leading-relaxed">
                   Personal data shall be kept in a form that permits identification of data subjects for no longer than
-                  is necessary for the purposes for which the personal data is processed. This means AlgoElevate
+                  is necessary for the purposes for which the personal data is processed. This means AlgoUniversity
                   must, wherever possible, store personal data in a way that limits or prevents identification of the
                   data subject.
                 </p>
@@ -102,7 +102,7 @@ export default function PrivacyPolicy() {
                 <p className="text-gray-300 leading-relaxed">
                   Personal data shall be processed in a manner that ensures appropriate security of the personal data,
                   including protection against unauthorized or unlawful processing, and against accidental loss,
-                  destruction or damage. AlgoElevate must use appropriate technical and organizational measures to
+                  destruction or damage. AlgoUniversity must use appropriate technical and organizational measures to
                   ensure the integrity and confidentiality of personal data is maintained at all times.
                 </p>
               </div>
@@ -111,7 +111,7 @@ export default function PrivacyPolicy() {
                 <h3 className="text-xl font-semibold text-primary mb-2">Accountability</h3>
                 <p className="text-gray-300 leading-relaxed">
                   The Data Controller shall be responsible for, and be able to demonstrate compliance. This means
-                  AlgoElevate must demonstrate that the six data protection principles (outlined above) are met for
+                  AlgoUniversity must demonstrate that the six data protection principles (outlined above) are met for
                   all personal data for which it is responsible.
                 </p>
               </div>
@@ -122,15 +122,15 @@ export default function PrivacyPolicy() {
             <h2 className="text-2xl font-bold text-white mb-4">COLLECTION OF YOUR PERSONAL INFORMATION</h2>
             <p className="text-gray-300 leading-relaxed mb-4">
               We collect personal information from individuals who want to register on our website. This information
-              is not accessible to visitors using AlgoElevate's website, either directly or by submitting a request.
+              is not accessible to visitors using AlgoUniversity's website, either directly or by submitting a request.
               Individuals are required to create an account to be able to access certain portions of our Website.
-              When they create and use an account with AlgoElevate, they will be required to disclose and provide
+              When they create and use an account with AlgoUniversity, they will be required to disclose and provide
               information including personal contact details like name and email address. In some cases, additional
               details like billing information including name, GST, address, PAN etc. may be required.
             </p>
             <p className="text-gray-300 leading-relaxed mb-4">
               We also automatically collect certain computer, device and browsing information when you access the
-              website or use AlgoElevate Services. This information may include:
+              website or use AlgoUniversity Services. This information may include:
             </p>
             <ul className="list-disc list-inside text-gray-300 space-y-2 mb-4">
               <li>Computer or mobile device information, including IP address, operating system, network system</li>
@@ -138,7 +138,7 @@ export default function PrivacyPolicy() {
               <li>Website usage information</li>
             </ul>
             <p className="text-gray-300 leading-relaxed">
-              The AlgoElevate website uses cookies. Cookies are small text files that are placed on your computer
+              The AlgoUniversity website uses cookies. Cookies are small text files that are placed on your computer
               by websites that you visit. They are widely used in order to make websites work, or work more
               efficiently, as well as to provide information to the owners of the site.
             </p>
@@ -164,7 +164,7 @@ export default function PrivacyPolicy() {
           <section className="mb-10">
             <h2 className="text-2xl font-bold text-white mb-4">DATA RETENTION</h2>
             <p className="text-gray-300 leading-relaxed mb-4">
-              Personal data will be retained by AlgoElevate until a customer has an active account on the website
+              Personal data will be retained by AlgoUniversity until a customer has an active account on the website
               and undertakes transactions therefrom.
             </p>
             <p className="text-gray-300 leading-relaxed">
@@ -178,7 +178,7 @@ export default function PrivacyPolicy() {
             <h2 className="text-2xl font-bold text-white mb-4">DATA PROTECTION</h2>
             <p className="text-gray-300 leading-relaxed">
               We employ procedural and technological security measures, which are reasonably designed to help protect
-              your personal information from unauthorized access or disclosure. AlgoElevate may use encryption,
+              your personal information from unauthorized access or disclosure. AlgoUniversity may use encryption,
               passwords, and physical security measures to help protect your personal information against unauthorized
               access and disclosure. No security measures, however, are 100% complete.
             </p>
@@ -200,8 +200,8 @@ export default function PrivacyPolicy() {
             </ul>
             <p className="text-gray-300 leading-relaxed">
               Requests shall be made in writing/email to:{' '}
-              <a href="mailto:contact@algoelevate.ai" className="text-primary hover:underline">
-                contact@algoelevate.ai
+              <a href="mailto:contact@algouniversity.com" className="text-primary hover:underline">
+                contact@algouniversity.com
               </a>
             </p>
           </section>
@@ -232,10 +232,10 @@ export default function PrivacyPolicy() {
           <section className="mb-10">
             <h2 className="text-2xl font-bold text-white mb-4">BREACH REPORTING</h2>
             <p className="text-gray-300 leading-relaxed">
-              Any individual who suspects that a personal data breach has occurred must immediately notify AlgoElevate
+              Any individual who suspects that a personal data breach has occurred must immediately notify AlgoUniversity
               at{' '}
-              <a href="mailto:contact@algoelevate.ai" className="text-primary hover:underline">
-                contact@algoelevate.ai
+              <a href="mailto:contact@algouniversity.com" className="text-primary hover:underline">
+                contact@algouniversity.com
               </a>{' '}
               by providing a description of what occurred.
             </p>
@@ -244,7 +244,7 @@ export default function PrivacyPolicy() {
           <section className="mb-10">
             <h2 className="text-2xl font-bold text-white mb-4">PRIVACY POLICY UPDATES</h2>
             <p className="text-gray-300 leading-relaxed">
-              This policy is current as of the effective date set forth above. AlgoElevate may, in its sole and
+              This policy is current as of the effective date set forth above. AlgoUniversity may, in its sole and
               absolute discretion, change this policy from time to time by updating this document. Your continued use
               of this website will be subject to the terms of the then-current policy.
             </p>
@@ -254,8 +254,8 @@ export default function PrivacyPolicy() {
             <h2 className="text-2xl font-bold text-white mb-4">GRIEVANCES</h2>
             <p className="text-gray-300 leading-relaxed">
               If you have any questions or comments about the Privacy Policy, please contact us at{' '}
-              <a href="mailto:contact@algoelevate.ai" className="text-primary hover:underline">
-                contact@algoelevate.ai
+              <a href="mailto:contact@algouniversity.com" className="text-primary hover:underline">
+                contact@algouniversity.com
               </a>
               . Your use of the Website and/or Services and any personal information you provide on the Website
               remains subject to the terms of this Policy.

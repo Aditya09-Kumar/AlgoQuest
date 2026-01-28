@@ -103,7 +103,7 @@ const DEFAULT_TRANSFORMATIONS: Transformation[] = [
 export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   const cohort = data?.cohort;
   return [
-    { title: cohort ? `${cohort.name} - AlgoElevate` : "Cohort - AlgoElevate" },
+    { title: cohort ? `${cohort.name} - AlgoUniversity` : "Cohort - AlgoUniversity" },
     { name: "description", content: cohort?.description || "Join our cohort program" },
   ];
 }
@@ -242,7 +242,7 @@ export default function CohortPage() {
               <span className="hidden sm:inline">Back to Cohorts</span>
             </Link>
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8 sm:h-10" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8 sm:h-10" />
             </Link>
             {/* Right side: Auth + CTA */}
             <div className="flex items-center gap-3">
@@ -859,7 +859,7 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
         key: import.meta.env.VITE_RAZORPAY_KEY_ID,
         amount: amount,
         currency: currency,
-        name: "AlgoElevate",
+        name: "AlgoUniversity",
         description: `${cohort.name} - ${selectedPlan.name}`,
         order_id: orderId,
         handler: async (response: any) => {

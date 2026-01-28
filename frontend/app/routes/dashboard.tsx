@@ -16,7 +16,7 @@ import {
 
 export function meta() {
   return [
-    { title: "Dashboard - AlgoElevate" },
+    { title: "Dashboard - AlgoUniversity" },
     { name: "description", content: "View your enrolled courses and track your progress." },
   ];
 }
@@ -87,7 +87,7 @@ export default function Dashboard() {
         <Container>
           <div className="py-6">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
             </Link>
           </div>
         </Container>
