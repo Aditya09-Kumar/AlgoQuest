@@ -1,0 +1,32 @@
+# AlgoUniversity Elevate - Gunicorn Systemd Service
+# Location: /etc/systemd/system/gunicorn.service
+#
+# Commands:
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable gunicorn
+#   sudo systemctl start gunicorn
+#   sudo systemctl status gunicorn
+#   sudo systemctl restart gunicorn
+#   sudo journalctl -u gunicorn -f
+
+[Unit]
+Description=AlgoUniversity Elevate Django Backend (Gunicorn)
+After=network.target
+
+[Service]
+User=azureuser
+Group=www-data
+WorkingDirectory=/var/www/algoelevate/backend
+Environment="PATH=/var/www/algoelevate/backend/venv/bin"
+EnvironmentFile=/var/www/algoelevate/.env.backend
+ExecStart=/var/www/algoelevate/backend/venv/bin/gunicorn \
+    --config /var/www/algoelevate/deploy/gunicorn.conf.py \
+    config.wsgi:application
+ExecReload=/bin/kill -s HUP $MAINPID
+Restart=always
+RestartSec=3
+StandardOutput=append:/var/www/algoelevate/logs/gunicorn-stdout.log
+StandardError=append:/var/www/algoelevate/logs/gunicorn-stderr.log
+
+[Install]
+WantedBy=multi-user.target

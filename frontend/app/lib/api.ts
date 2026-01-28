@@ -6,7 +6,8 @@
  */
 
 // Configuration - Django backend URL
-const API_BASE_URL = "http://localhost:8000";
+// In production, this should be empty string (same domain) or the full URL
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 // Cohort interface - matches backend Cohort model
 export interface Cohort {

@@ -100,6 +100,12 @@ Dockerfile
 secrets/
 credentials/
 
+# Production deployment
+certs/
+logs/
+.env.backend
+.env.frontend
+
 # Logs
 logs/
 *.log
