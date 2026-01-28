@@ -1,4 +1,6 @@
 from django.contrib import admin
+from import_export import resources
+from import_export.admin import ImportExportModelAdmin
 from .models import (
     LandingPageConfig,
     CompanyLogo,
@@ -15,6 +17,91 @@ from .models import (
 )
 
 
+# Resource classes for import/export
+class CompanyLogoResource(resources.ModelResource):
+    class Meta:
+        model = CompanyLogo
+        fields = ('id', 'name', 'logo_url', 'website_url', 'display_order', 'is_active')
+        export_order = fields
+
+
+class InstructorResource(resources.ModelResource):
+    class Meta:
+        model = Instructor
+        fields = ('id', 'name', 'role', 'bio', 'image_url', 'linkedin_url', 'display_order', 'is_active')
+        export_order = fields
+
+
+class TestimonialResource(resources.ModelResource):
+    class Meta:
+        model = Testimonial
+        fields = ('id', 'name', 'role', 'company', 'previous_role', 'image_url', 'content',
+                  'rating', 'salary_before', 'salary_after', 'category', 'testimonial_type',
+                  'is_featured', 'video_url', 'linkedin_url', 'display_order', 'is_active')
+        export_order = fields
+
+
+class SalaryRevealResource(resources.ModelResource):
+    class Meta:
+        model = SalaryReveal
+        fields = ('id', 'name', 'image_url', 'previous_company', 'current_company',
+                  'salary_before', 'salary_after', 'percent_increase', 'timeline',
+                  'display_order', 'is_active')
+        export_order = fields
+
+
+class BonusResource(resources.ModelResource):
+    class Meta:
+        model = Bonus
+        fields = ('id', 'title', 'description', 'value', 'icon_name', 'display_order', 'is_active')
+        export_order = fields
+
+
+class FAQResource(resources.ModelResource):
+    class Meta:
+        model = FAQ
+        fields = ('id', 'question', 'answer', 'display_order', 'is_active')
+        export_order = fields
+
+
+class PainPointResource(resources.ModelResource):
+    class Meta:
+        model = PainPoint
+        fields = ('id', 'icon_name', 'title', 'description', 'display_order', 'is_active')
+        export_order = fields
+
+
+class TransformationResource(resources.ModelResource):
+    class Meta:
+        model = Transformation
+        fields = ('id', 'before', 'after', 'display_order', 'is_active')
+        export_order = fields
+
+
+class AchievementResource(resources.ModelResource):
+    class Meta:
+        model = Achievement
+        fields = ('id', 'badge_text', 'title', 'subtitle', 'description',
+                  'video_url', 'video_thumbnail', 'display_order', 'is_active')
+        export_order = fields
+
+
+class WhyDifferentCardResource(resources.ModelResource):
+    class Meta:
+        model = WhyDifferentCard
+        fields = ('id', 'icon_name', 'title', 'description', 'display_order', 'is_active')
+        export_order = fields
+
+
+class MentorInsightResource(resources.ModelResource):
+    class Meta:
+        model = MentorInsight
+        fields = ('id', 'title', 'category', 'description', 'video_url', 'thumbnail_url',
+                  'display_order', 'is_active')
+        export_order = fields
+
+
+# Admin classes
 @admin.register(LandingPageConfig)
 class LandingPageConfigAdmin(admin.ModelAdmin):
     list_display = ['cohort_name', 'cohort_start_date', 'is_active', 'updated_at']
@@ -66,7 +153,8 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
 
 
 @admin.register(CompanyLogo)
-class CompanyLogoAdmin(admin.ModelAdmin):
+class CompanyLogoAdmin(ImportExportModelAdmin):
+    resource_class = CompanyLogoResource
     list_display = ['name', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -75,7 +163,8 @@ class CompanyLogoAdmin(admin.ModelAdmin):
 
 
 @admin.register(Instructor)
-class InstructorAdmin(admin.ModelAdmin):
+class InstructorAdmin(ImportExportModelAdmin):
+    resource_class = InstructorResource
     list_display = ['name', 'role', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -84,7 +173,8 @@ class InstructorAdmin(admin.ModelAdmin):
 
 
 @admin.register(Testimonial)
-class TestimonialAdmin(admin.ModelAdmin):
+class TestimonialAdmin(ImportExportModelAdmin):
+    resource_class = TestimonialResource
     list_display = ['name', 'company', 'category', 'testimonial_type', 'is_featured', 'display_order', 'is_active']
     list_filter = ['is_active', 'is_featured', 'category', 'testimonial_type']
     list_editable = ['display_order', 'is_featured', 'is_active']
@@ -93,7 +183,8 @@ class TestimonialAdmin(admin.ModelAdmin):
 
 
 @admin.register(SalaryReveal)
-class SalaryRevealAdmin(admin.ModelAdmin):
+class SalaryRevealAdmin(ImportExportModelAdmin):
+    resource_class = SalaryRevealResource
     list_display = ['name', 'previous_company', 'current_company', 'salary_before', 'salary_after', 'display_order', 'is_active']
     list_filter = ['is_active', 'current_company']
     list_editable = ['display_order', 'is_active']
@@ -102,7 +193,8 @@ class SalaryRevealAdmin(admin.ModelAdmin):
 
 
 @admin.register(Bonus)
-class BonusAdmin(admin.ModelAdmin):
+class BonusAdmin(ImportExportModelAdmin):
+    resource_class = BonusResource
     list_display = ['title', 'value', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -111,7 +203,8 @@ class BonusAdmin(admin.ModelAdmin):
 
 
 @admin.register(FAQ)
-class FAQAdmin(admin.ModelAdmin):
+class FAQAdmin(ImportExportModelAdmin):
+    resource_class = FAQResource
     list_display = ['question_preview', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -124,7 +217,8 @@ class FAQAdmin(admin.ModelAdmin):
 
 
 @admin.register(PainPoint)
-class PainPointAdmin(admin.ModelAdmin):
+class PainPointAdmin(ImportExportModelAdmin):
+    resource_class = PainPointResource
     list_display = ['title', 'icon_name', 'display_order', 'is_active']
     list_filter = ['is_active', 'icon_name']
     list_editable = ['display_order', 'is_active']
@@ -133,7 +227,8 @@ class PainPointAdmin(admin.ModelAdmin):
 
 
 @admin.register(Transformation)
-class TransformationAdmin(admin.ModelAdmin):
+class TransformationAdmin(ImportExportModelAdmin):
+    resource_class = TransformationResource
     list_display = ['before', 'after', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -142,7 +237,8 @@ class TransformationAdmin(admin.ModelAdmin):
 
 
 @admin.register(Achievement)
-class AchievementAdmin(admin.ModelAdmin):
+class AchievementAdmin(ImportExportModelAdmin):
+    resource_class = AchievementResource
     list_display = ['title', 'badge_text', 'display_order', 'is_active']
     list_filter = ['is_active']
     list_editable = ['display_order', 'is_active']
@@ -167,7 +263,8 @@ class AchievementAdmin(admin.ModelAdmin):
 
 
 @admin.register(WhyDifferentCard)
-class WhyDifferentCardAdmin(admin.ModelAdmin):
+class WhyDifferentCardAdmin(ImportExportModelAdmin):
+    resource_class = WhyDifferentCardResource
     list_display = ['title', 'icon_name', 'display_order', 'is_active']
     list_filter = ['is_active', 'icon_name']
     list_editable = ['display_order', 'is_active']
@@ -176,7 +273,8 @@ class WhyDifferentCardAdmin(admin.ModelAdmin):
 
 
 @admin.register(MentorInsight)
-class MentorInsightAdmin(admin.ModelAdmin):
+class MentorInsightAdmin(ImportExportModelAdmin):
+    resource_class = MentorInsightResource
     list_display = ['title', 'category', 'display_order', 'is_active']
     list_filter = ['is_active', 'category']
     list_editable = ['display_order', 'is_active']

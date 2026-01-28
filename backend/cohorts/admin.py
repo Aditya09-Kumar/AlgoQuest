@@ -1,5 +1,25 @@
 from django.contrib import admin
+from import_export import resources
+from import_export.admin import ImportExportModelAdmin
 from .models import Cohort, PricingPlan
+
+
+# Resource classes for import/export
+class CohortResource(resources.ModelResource):
+    class Meta:
+        model = Cohort
+        fields = ('id', 'name', 'slug', 'description', 'long_description', 'icon', 'color',
+                  'image', 'hero_video_url', 'duration', 'level', 'enrolled_count', 'start_date',
+                  'price', 'original_price', 'is_active', 'created_at', 'updated_at')
+        export_order = fields
+
+
+class PricingPlanResource(resources.ModelResource):
+    class Meta:
+        model = PricingPlan
+        fields = ('id', 'cohort', 'plan_id', 'name', 'badge', 'original_price', 'price',
+                  'price_per_month', 'gst_rate', 'total', 'description', 'highlight', 'display_order')
+        export_order = fields
 
 
 class PricingPlanInline(admin.TabularInline):
@@ -10,7 +30,8 @@ class PricingPlanInline(admin.TabularInline):
 
 
 @admin.register(Cohort)
-class CohortAdmin(admin.ModelAdmin):
+class CohortAdmin(ImportExportModelAdmin):
+    resource_class = CohortResource
     list_display = ['name', 'slug', 'level', 'duration', 'price', 'enrolled_count', 'is_active']
     list_filter = ['level', 'is_active']
     search_fields = ['name', 'slug', 'description']
@@ -26,7 +47,8 @@ class CohortAdmin(admin.ModelAdmin):
             'fields': ('name', 'slug', 'description', 'long_description')
         }),
         ('Display', {
-            'fields': ('icon', 'color', 'image', 'level', 'duration', 'start_date')
+            'fields': ('icon', 'color', 'image', 'hero_video_url', 'level', 'duration', 'start_date'),
+            'description': 'Hero background: if video URL is provided, it plays instead of the image.'
         }),
         ('Pricing & Stats', {
             'fields': ('price', 'original_price', 'enrolled_count', 'is_active')
@@ -71,7 +93,8 @@ class CohortAdmin(admin.ModelAdmin):
 
 
 @admin.register(PricingPlan)
-class PricingPlanAdmin(admin.ModelAdmin):
+class PricingPlanAdmin(ImportExportModelAdmin):
+    resource_class = PricingPlanResource
     list_display = ['cohort', 'name', 'plan_id', 'price', 'total', 'highlight', 'display_order']
     list_filter = ['cohort', 'highlight']
     search_fields = ['cohort__name', 'name', 'plan_id']

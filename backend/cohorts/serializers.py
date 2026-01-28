@@ -112,6 +112,7 @@ class CohortSerializer(serializers.ModelSerializer):
             'icon': instance.icon,
             'color': instance.color,
             'image': instance.image,
+            'heroVideoUrl': instance.hero_video_url or None,
             'duration': instance.duration,
             'level': instance.level,
             'enrolledCount': instance.enrolled_count,

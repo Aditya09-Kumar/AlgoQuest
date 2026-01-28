@@ -10,6 +10,10 @@ class Cohort(models.Model):
     icon = models.CharField(max_length=100, blank=True)
     color = models.CharField(max_length=100)  # Tailwind gradient classes
     image = models.URLField()
+    hero_video_url = models.URLField(
+        blank=True,
+        help_text='Optional: MP4 video URL for hero background. If provided, video plays instead of image.'
+    )
     duration = models.CharField(max_length=50)
     level = models.CharField(max_length=20)  # Beginner/Intermediate/Advanced
     enrolled_count = models.PositiveIntegerField(default=0)

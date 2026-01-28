@@ -6,14 +6,14 @@ import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animat
 
 // Icon mapping for dynamic icons
 const iconMap: Record<string, React.ReactNode> = {
-  Frown: <Frown className="w-8 h-8" />,
-  XCircle: <XCircle className="w-8 h-8" />,
-  RefreshCw: <RefreshCw className="w-8 h-8" />,
-  Compass: <Compass className="w-8 h-8" />,
-  AlertCircle: <AlertCircle className="w-8 h-8" />,
-  TrendingDown: <TrendingDown className="w-8 h-8" />,
-  Clock: <Clock className="w-8 h-8" />,
-  HelpCircle: <HelpCircle className="w-8 h-8" />,
+  Frown: <Frown className="w-8 h-8 lg:w-10 lg:h-10" />,
+  XCircle: <XCircle className="w-8 h-8 lg:w-10 lg:h-10" />,
+  RefreshCw: <RefreshCw className="w-8 h-8 lg:w-10 lg:h-10" />,
+  Compass: <Compass className="w-8 h-8 lg:w-10 lg:h-10" />,
+  AlertCircle: <AlertCircle className="w-8 h-8 lg:w-10 lg:h-10" />,
+  TrendingDown: <TrendingDown className="w-8 h-8 lg:w-10 lg:h-10" />,
+  Clock: <Clock className="w-8 h-8 lg:w-10 lg:h-10" />,
+  HelpCircle: <HelpCircle className="w-8 h-8 lg:w-10 lg:h-10" />,
 };
 
 export interface PainPoint {
@@ -47,18 +47,18 @@ export function ProblemSection({
           </div>
         </ScrollReveal>
 
-        <StaggerContainer className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+        <StaggerContainer className="grid md:grid-cols-2 gap-6 lg:gap-8 max-w-6xl mx-auto">
           {painPoints.map((item, index) => (
             <StaggerItem key={index}>
-              <div className="flex items-start gap-4 p-6 bg-card border border-border rounded-2xl hover:border-primary/30 transition-colors">
-                <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
-                  {iconMap[item.iconName] || <AlertCircle className="w-8 h-8" />}
+              <div className="flex items-start gap-4 lg:gap-5 p-6 lg:p-8 bg-card border border-border rounded-2xl hover:border-primary/30 transition-colors">
+                <div className="w-12 h-12 lg:w-16 lg:h-16 bg-primary/10 rounded-xl flex items-center justify-center text-primary flex-shrink-0">
+                  {iconMap[item.iconName] || <AlertCircle className="w-8 h-8 lg:w-10 lg:h-10" />}
                 </div>
                 <div>
-                  <h3 className="text-lg font-semibold text-foreground mb-1">
+                  <h3 className="text-lg lg:text-xl font-semibold text-foreground mb-1 lg:mb-2">
                     {item.title}
                   </h3>
-                  <p className="text-muted">{item.description}</p>
+                  <p className="text-muted lg:text-lg">{item.description}</p>
                 </div>
               </div>
             </StaggerItem>

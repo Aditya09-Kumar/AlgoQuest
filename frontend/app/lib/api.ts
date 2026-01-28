@@ -19,6 +19,7 @@ export interface Cohort {
   icon: string;
   color: string;
   image: string;
+  heroVideoUrl?: string;
   duration: string;
   level: "Beginner" | "Intermediate" | "Advanced";
   enrolledCount: number;

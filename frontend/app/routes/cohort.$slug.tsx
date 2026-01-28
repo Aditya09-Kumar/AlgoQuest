@@ -282,13 +282,26 @@ export default function CohortPage() {
 
       {/* Hero Section */}
       <section className="relative min-h-[500px] lg:min-h-[600px] flex items-center overflow-hidden pt-16">
-        {/* Background Image */}
+        {/* Background Video or Image */}
         <div className="absolute inset-0">
-          <img
-            src={cohort.image}
-            alt={cohort.name}
-            className="w-full h-full object-cover"
-          />
+          {cohort.heroVideoUrl ? (
+            <video
+              autoPlay
+              loop
+              muted
+              playsInline
+              poster={cohort.image}
+              className="w-full h-full object-cover"
+            >
+              <source src={cohort.heroVideoUrl} type="video/mp4" />
+            </video>
+          ) : (
+            <img
+              src={cohort.image}
+              alt={cohort.name}
+              className="w-full h-full object-cover"
+            />
+          )}
           {/* Gradient overlays */}
           <div className={`absolute inset-0 bg-gradient-to-r ${cohort.color} opacity-90`} />
           <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-black/30" />

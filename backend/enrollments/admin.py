@@ -1,9 +1,20 @@
 from django.contrib import admin
+from import_export import resources
+from import_export.admin import ImportExportModelAdmin
 from .models import Enrollment
 
 
+class EnrollmentResource(resources.ModelResource):
+    class Meta:
+        model = Enrollment
+        fields = ('id', 'user', 'cohort', 'payment_id', 'order_id', 'amount',
+                  'status', 'enrolled_at', 'expires_at')
+        export_order = fields
+
+
 @admin.register(Enrollment)
-class EnrollmentAdmin(admin.ModelAdmin):
+class EnrollmentAdmin(ImportExportModelAdmin):
+    resource_class = EnrollmentResource
     list_display = ['user', 'cohort', 'status', 'amount', 'enrolled_at']
     list_filter = ['status', 'cohort']
     search_fields = ['user__email', 'cohort__name', 'payment_id', 'order_id']
