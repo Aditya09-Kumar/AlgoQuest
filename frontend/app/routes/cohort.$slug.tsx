@@ -828,7 +828,7 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
     setErrorMessage("");
 
     try {
-      const { orderId, amount, currency, demoMode, applicationId } = await api.createOrder({
+      const { orderId, amount, currency, applicationId } = await api.createOrder({
         name: user.name,
         email: user.email,
         phone: user.phone || "",
@@ -836,25 +836,6 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
         paymentPlan: selectedPlan.id,
         amount: selectedPlan.total,
       });
-
-      if (demoMode) {
-        setPaymentStatus('processing-payment');
-        await new Promise(resolve => setTimeout(resolve, 2000));
-
-        try {
-          await api.createEnrollment({
-            cohortId: cohort.id,
-            cohortSlug: cohort.slug,
-            orderId: orderId,
-            amount: selectedPlan.total,
-          });
-        } catch (e) {
-          console.error("Failed to create enrollment:", e);
-        }
-
-        setPaymentStatus('success');
-        return;
-      }
 
       setPaymentStatus('processing-payment');
 

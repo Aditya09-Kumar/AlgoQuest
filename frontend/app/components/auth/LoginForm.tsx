@@ -42,7 +42,7 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
       <Input
         type="email"
         label="Email"
-        placeholder="demo@algoquest.com"
+        placeholder="you@example.com"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
@@ -73,12 +73,6 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
           Sign up
         </button>
       </p>
-
-      <div className="pt-2 border-t border-border">
-        <p className="text-xs text-muted text-center">
-          Demo: demo@algoquest.com / demo123
-        </p>
-      </div>
     </form>
   );
 }

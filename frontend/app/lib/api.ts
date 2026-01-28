@@ -93,7 +93,6 @@ interface OrderResponse {
   amount: number;
   currency: string;
   applicationId: string;
-  demoMode: boolean;
 }
 
 interface PaymentVerifyResponse {

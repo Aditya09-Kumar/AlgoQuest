@@ -1,5 +1,4 @@
 from django.core.management.base import BaseCommand
-from django.contrib.auth import get_user_model
 from cohorts.models import Cohort, PricingPlan
 from content.models import (
     Instructor,
@@ -11,8 +10,6 @@ from content.models import (
     WhyDifferentCard,
     MentorInsight,
 )
-
-User = get_user_model()
 
 
 class Command(BaseCommand):
@@ -29,9 +26,6 @@ class Command(BaseCommand):
 
         # Link cohorts to content (must run after seed_landing_content)
         self.link_cohort_content()
-
-        # Create demo users
-        self.create_demo_users()
 
         self.stdout.write(self.style.SUCCESS('Successfully seeded database!'))
 
@@ -316,34 +310,3 @@ class Command(BaseCommand):
             self.stdout.write(f'  Linked content for: {ai_dev.name}')
         except Cohort.DoesNotExist:
             pass
-
-    def create_demo_users(self):
-        demo_users = [
-            {
-                'username': 'demo@algoquest.com',
-                'email': 'demo@algoquest.com',
-                'first_name': 'Demo User',
-                'phone': '9876543210',
-                'password': 'demo123',
-            },
-            {
-                'username': 'test@example.com',
-                'email': 'test@example.com',
-                'first_name': 'Test User',
-                'phone': '9123456789',
-                'password': 'test123',
-            }
-        ]
-
-        for user_data in demo_users:
-            password = user_data.pop('password')
-            user, created = User.objects.get_or_create(
-                email=user_data['email'],
-                defaults=user_data
-            )
-            if created:
-                user.set_password(password)
-                user.save()
-                self.stdout.write(f'  Created user: {user.email}')
-            else:
-                self.stdout.write(f'  User already exists: {user.email}')

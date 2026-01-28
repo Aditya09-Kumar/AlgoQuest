@@ -192,15 +192,6 @@ The Django admin panel includes:
 | `/api/order` | POST | Optional | Create Razorpay order |
 | `/api/payment/verify` | POST | No | Verify payment |
 
-## Demo Accounts
-
-After running seed commands:
-
-| Email | Password |
-|-------|----------|
-| demo@algoquest.com | demo123 |
-| test@example.com | test123 |
-
 ## Production Deployment
 
 See [deploy/README.md](deploy/README.md) for detailed instructions on deploying to a production server with:

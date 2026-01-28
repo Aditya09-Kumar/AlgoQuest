@@ -37,16 +37,11 @@ def create_order(request):
             email = serializer.validated_data.get('email', '')
             phone = serializer.validated_data.get('phone', '')
 
-        # Check if we're in demo mode (no real Razorpay keys)
-        if settings.RAZORPAY_KEY_ID.startswith('rzp_test_demo') or razorpay_client is None:
-            # Demo mode - return a mock order
-            return Response({
-                'orderId': f'order_demo_{uuid.uuid4().hex[:16]}',
-                'amount': amount,
-                'currency': 'INR',
-                'applicationId': application_id,
-                'demoMode': True,
-            })
+        if razorpay_client is None:
+            return Response(
+                {'error': 'Payment service not configured'},
+                status=status.HTTP_503_SERVICE_UNAVAILABLE
+            )
 
         try:
             # Create real Razorpay order
@@ -68,7 +63,6 @@ def create_order(request):
                 'amount': order['amount'],
                 'currency': order['currency'],
                 'applicationId': application_id,
-                'demoMode': False,
             })
         except Exception as e:
             return Response(
@@ -89,15 +83,7 @@ def verify_payment(request):
         payment_id = serializer.validated_data['razorpay_payment_id']
         signature = serializer.validated_data['razorpay_signature']
 
-        # Check if demo mode
-        if order_id.startswith('order_demo_'):
-            return Response({
-                'success': True,
-                'message': 'Demo payment verified successfully',
-                'paymentId': payment_id,
-            })
-
-        # Verify real payment
+        # Verify payment signature
         try:
             body = f"{order_id}|{payment_id}"
             expected_signature = hmac.new(
