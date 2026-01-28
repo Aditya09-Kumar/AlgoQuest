@@ -38,6 +38,9 @@ export interface Cohort {
   achievements?: Achievement[];
   whyDifferentCards?: WhyDifferentCard[];
   whyDifferent?: WhyDifferentConfig;
+  programOverview?: ProgramOverviewConfig;
+  mentorInsights?: MentorInsight[];
+  mentorInsightsConfig?: MentorInsightsConfig;
 }
 
 export interface PainPoint {
@@ -242,6 +245,26 @@ export interface WhyDifferentCard {
   iconName: string;
   title: string;
   description: string;
+}
+
+export interface ProgramOverviewConfig {
+  videoUrl: string;
+  title?: string;
+  subtitle?: string;
+}
+
+export interface MentorInsight {
+  id: number;
+  title: string;
+  category: string;
+  description: string;
+  videoUrl: string;
+  thumbnail: string;
+}
+
+export interface MentorInsightsConfig {
+  headline: string;
+  subtitle?: string;
 }
 
 export interface LandingPageContent {

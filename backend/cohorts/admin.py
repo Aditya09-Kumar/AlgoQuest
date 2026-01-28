@@ -19,7 +19,7 @@ class CohortAdmin(admin.ModelAdmin):
     inlines = [PricingPlanInline]
 
     # Use filter_horizontal for nice multi-select UI
-    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations', 'achievements', 'why_different_cards']
+    filter_horizontal = ['mentors', 'testimonials', 'faqs', 'pain_points', 'transformations', 'achievements', 'why_different_cards', 'mentor_insights']
 
     fieldsets = (
         ('Basic Info', {
@@ -50,6 +50,22 @@ class CohortAdmin(admin.ModelAdmin):
                 'why_different_presenter_name', 'why_different_presenter_title'
             ),
             'description': 'Optional: Configure the "Why Elevate is Different" section. Leave cards empty to hide the section.'
+        }),
+        ('Program Overview Video', {
+            'fields': (
+                'program_overview_video_url',
+                'program_overview_video_title',
+                'program_overview_video_subtitle'
+            ),
+            'description': 'Optional: Add a curriculum walkthrough video for the "Everything You Need" section.'
+        }),
+        ('Mentor Insights', {
+            'fields': (
+                'mentor_insights',
+                'mentor_insights_headline',
+                'mentor_insights_subtitle'
+            ),
+            'description': 'Optional: Select mentor insight videos for the "Top 1% Engineers Mindset" section.'
         }),
     )
 

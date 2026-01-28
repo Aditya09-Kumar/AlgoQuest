@@ -11,7 +11,7 @@ import { TestimonialWall } from "~/components/vsl/TestimonialWall";
 import { FloatingCTA, FloatingCTADesktop } from "~/components/vsl/FloatingCTA";
 import { LogoMarquee } from "~/components/vsl/LogoMarquee";
 import { SocialProofBar } from "~/components/vsl/SocialProofBar";
-import { FAQSection, StatsSection, AchievementSection, WhyDifferentSection } from "~/components/sections";
+import { FAQSection, StatsSection, AchievementSection, WhyDifferentSection, EverythingYouNeedSection, MentorInsightsSection } from "~/components/sections";
 import { ProblemSection } from "~/components/sections/ProblemSection";
 import { TransformationSection } from "~/components/sections/TransformationSection";
 import { Footer } from "~/components/layout";
@@ -506,32 +506,14 @@ export default function CohortPage() {
         </Container>
       </Section>
 
-      {/* Features Grid */}
-      <Section variant="default" padding="lg">
-        <Container>
-          <ScrollReveal>
-            <div className="text-center mb-12">
-              <Badge variant="primary" size="md" className="mb-4">What's Included</Badge>
-              <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Everything You Need to Succeed</h2>
-              <p className="text-muted max-w-2xl mx-auto">
-                Get access to comprehensive resources, expert guidance, and a supportive community.
-              </p>
-            </div>
-          </ScrollReveal>
-          <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {cohort.features.map((feature, index) => (
-              <StaggerItem key={index}>
-                <div className="group flex items-start gap-4 p-6 bg-card rounded-2xl border border-border hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all duration-300">
-                  <div className="w-12 h-12 bg-gradient-to-br from-primary/20 to-primary/10 rounded-xl flex items-center justify-center flex-shrink-0 group-hover:scale-110 transition-transform">
-                    <Check className="w-6 h-6 text-primary" />
-                  </div>
-                  <span className="text-lg text-foreground font-medium pt-2">{feature}</span>
-                </div>
-              </StaggerItem>
-            ))}
-          </StaggerContainer>
-        </Container>
-      </Section>
+      {/* Everything You Need Section */}
+      {cohort.features.length > 0 && (
+        <EverythingYouNeedSection
+          features={cohort.features}
+          programOverview={cohort.programOverview}
+          cohortName={cohort.name.includes("Engineer") ? cohort.name.replace(" Cohort", "") : `a ${cohort.name.replace(" Cohort", "")}`}
+        />
+      )}
 
       {/* Testimonials Section */}
       {testimonials.length > 0 && (
@@ -546,6 +528,14 @@ export default function CohortPage() {
       {/* Achievement Section (optional - only shown if cohort has achievements) */}
       {achievements.length > 0 && (
         <AchievementSection achievements={achievements} />
+      )}
+
+      {/* Mentor Insights Section (optional - only shown if cohort has insights) */}
+      {cohort.mentorInsights && cohort.mentorInsights.length > 0 && (
+        <MentorInsightsSection
+          insights={cohort.mentorInsights}
+          config={cohort.mentorInsightsConfig}
+        />
       )}
 
       {/* Pricing Section */}

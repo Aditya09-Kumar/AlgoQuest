@@ -316,6 +316,47 @@ class Achievement(models.Model):
         return self.title
 
 
+class MentorInsight(models.Model):
+    """Mentor insight videos for the 'Top 1% Engineers Mindset' section."""
+    CATEGORY_CHOICES = [
+        ('Leadership', 'Leadership'),
+        ('Career Strategy', 'Career Strategy'),
+        ('Industry Vision', 'Industry Vision'),
+        ('Market Trends', 'Market Trends'),
+        ('Tech Evolution', 'Tech Evolution'),
+        ('Engineering', 'Engineering'),
+        ('AI/ML', 'AI/ML'),
+    ]
+
+    title = models.CharField(max_length=100, help_text='e.g., "The Engineering Mindset"')
+    category = models.CharField(
+        max_length=50,
+        choices=CATEGORY_CHOICES,
+        default='Leadership',
+        help_text='Category badge shown on card'
+    )
+    description = models.TextField(
+        help_text='Short description shown on card'
+    )
+    video_url = models.URLField(
+        help_text='YouTube URL (regular or Shorts)'
+    )
+    thumbnail_url = models.URLField(
+        help_text='Thumbnail image URL for the card'
+    )
+    display_order = models.PositiveIntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+
+    class Meta:
+        db_table = 'mentor_insights'
+        ordering = ['display_order']
+        verbose_name = 'Mentor Insight'
+        verbose_name_plural = 'Mentor Insights'
+
+    def __str__(self):
+        return f"{self.title} ({self.category})"
+
+
 class WhyDifferentCard(models.Model):
     """Cards for the 'Why Elevate is Different' section."""
     ICON_CHOICES = [

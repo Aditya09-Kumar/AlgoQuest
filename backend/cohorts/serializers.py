@@ -91,6 +91,17 @@ class CohortSerializer(serializers.ModelSerializer):
             'description': card.description,
         }
 
+    def _serialize_mentor_insight(self, insight):
+        """Serialize a MentorInsight instance to frontend format."""
+        return {
+            'id': insight.id,
+            'title': insight.title,
+            'category': insight.category,
+            'description': insight.description,
+            'videoUrl': insight.video_url,
+            'thumbnail': insight.thumbnail_url,
+        }
+
     def to_representation(self, instance):
         data = {
             'id': str(instance.id),
@@ -146,6 +157,25 @@ class CohortSerializer(serializers.ModelSerializer):
                     'videoThumbnail': instance.why_different_video_thumbnail or None,
                     'presenterName': instance.why_different_presenter_name or None,
                     'presenterTitle': instance.why_different_presenter_title or None,
+                }
+
+        # Program Overview video (for "Everything You Need" section)
+        if instance.program_overview_video_url:
+            data['programOverview'] = {
+                'videoUrl': instance.program_overview_video_url,
+                'title': instance.program_overview_video_title or None,
+                'subtitle': instance.program_overview_video_subtitle or None,
+            }
+
+        # Mentor Insights section
+        mentor_insights = instance.mentor_insights.filter(is_active=True)
+        if mentor_insights.exists():
+            data['mentorInsights'] = [self._serialize_mentor_insight(i) for i in mentor_insights]
+            # Include headline config if insights exist
+            if instance.mentor_insights_headline:
+                data['mentorInsightsConfig'] = {
+                    'headline': instance.mentor_insights_headline,
+                    'subtitle': instance.mentor_insights_subtitle or None,
                 }
 
         return data

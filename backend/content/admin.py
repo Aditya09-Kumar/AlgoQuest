@@ -11,6 +11,7 @@ from .models import (
     Transformation,
     Achievement,
     WhyDifferentCard,
+    MentorInsight,
 )
 
 
@@ -167,3 +168,24 @@ class WhyDifferentCardAdmin(admin.ModelAdmin):
     list_editable = ['display_order', 'is_active']
     search_fields = ['title', 'description']
     ordering = ['display_order']
+
+
+@admin.register(MentorInsight)
+class MentorInsightAdmin(admin.ModelAdmin):
+    list_display = ['title', 'category', 'display_order', 'is_active']
+    list_filter = ['is_active', 'category']
+    list_editable = ['display_order', 'is_active']
+    search_fields = ['title', 'description']
+    ordering = ['display_order']
+    fieldsets = (
+        ('Content', {
+            'fields': ('title', 'category', 'description')
+        }),
+        ('Video', {
+            'fields': ('video_url', 'thumbnail_url'),
+            'description': 'YouTube URL (regular or Shorts) and thumbnail image'
+        }),
+        ('Status', {
+            'fields': ('display_order', 'is_active')
+        }),
+    )

@@ -82,6 +82,41 @@ class Cohort(models.Model):
         help_text='Presenter title/credentials'
     )
 
+    # Program Overview / "Everything You Need" section
+    program_overview_video_url = models.URLField(
+        blank=True,
+        help_text='YouTube URL for curriculum walkthrough video'
+    )
+    program_overview_video_title = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text='Video title, e.g., "Complete 10-Week Curriculum Walkthrough"'
+    )
+    program_overview_video_subtitle = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text='Video subtitle, e.g., "Learn what you\'ll master in the program"'
+    )
+
+    # Mentor Insights section
+    mentor_insights = models.ManyToManyField(
+        'content.MentorInsight',
+        blank=True,
+        related_name='cohorts',
+        help_text='Select mentor insight videos for this cohort'
+    )
+    mentor_insights_headline = models.CharField(
+        max_length=200,
+        blank=True,
+        default='',
+        help_text='Section headline, e.g., "Learn the Mindset of Top 1% Engineers"'
+    )
+    mentor_insights_subtitle = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text='Subtitle with mentor credentials, e.g., "from Manohar Paluri, VP of AI @ Meta"'
+    )
+
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
