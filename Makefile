@@ -1,4 +1,4 @@
-# AlgoQuest LMS - Development Commands
+# AlgoUniversity Elevate - Development Commands
 
 .PHONY: help install install-backend install-frontend dev dev-backend dev-frontend redis db-create db-migrate db-seed lint test clean
 
@@ -43,14 +43,14 @@ dev-frontend: ## Run Remix development server
 	@echo "$(BLUE)Starting Remix server on http://localhost:3000$(NC)"
 	cd frontend && npm run dev
 
-redis: ## Start Redis container
-	@echo "$(BLUE)Starting Redis container...$(NC)"
-	docker-compose up -d redis
+redis: ## Start Redis (install via brew install redis)
+	@echo "$(BLUE)Starting Redis...$(NC)"
+	redis-server --daemonize yes
 	@echo "$(GREEN)Redis running on localhost:6379$(NC)"
 
-redis-stop: ## Stop Redis container
-	@echo "$(BLUE)Stopping Redis container...$(NC)"
-	docker-compose down
+redis-stop: ## Stop Redis
+	@echo "$(BLUE)Stopping Redis...$(NC)"
+	redis-cli shutdown || true
 
 # Database
 db-create: ## Create PostgreSQL database

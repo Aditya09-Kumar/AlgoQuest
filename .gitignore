@@ -88,7 +88,11 @@ coverage.xml
 .hypothesis/
 
 # Docker
+docker-compose.yml
 docker-compose.override.yml
+Dockerfile
+**/Dockerfile
+**/.dockerignore
 
 # Secrets & credentials
 *.pem
