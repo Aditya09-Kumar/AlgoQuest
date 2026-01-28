@@ -42,7 +42,7 @@ for arg in "$@"; do
 done
 
 # Configuration
-APP_DIR="/var/www/algoelevate"
+APP_DIR="/home/azureuser/AlgoQuest-LMS"
 BACKEND_DIR="$APP_DIR/backend"
 FRONTEND_DIR="$APP_DIR/frontend"
 

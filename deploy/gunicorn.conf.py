@@ -20,14 +20,14 @@ proc_name = "algoelevate-backend"
 
 # Server mechanics
 daemon = False
-pidfile = "/var/www/algoelevate/logs/gunicorn.pid"
+pidfile = "/home/azureuser/AlgoQuest-LMS/logs/gunicorn.pid"
 user = None  # Run as current user
 group = None
 tmp_upload_dir = None
 
 # Logging
-errorlog = "/var/www/algoelevate/logs/gunicorn-error.log"
-accesslog = "/var/www/algoelevate/logs/gunicorn-access.log"
+errorlog = "/home/azureuser/AlgoQuest-LMS/logs/gunicorn-error.log"
+accesslog = "/home/azureuser/AlgoQuest-LMS/logs/gunicorn-access.log"
 loglevel = "info"
 access_log_format = '%(h)s %(l)s %(u)s %(t)s "%(r)s" %(s)s %(b)s "%(f)s" "%(a)s"'
 

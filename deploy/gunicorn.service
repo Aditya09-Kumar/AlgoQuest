@@ -16,17 +16,17 @@ After=network.target
 [Service]
 User=azureuser
 Group=www-data
-WorkingDirectory=/var/www/algoelevate/backend
-Environment="PATH=/var/www/algoelevate/backend/venv/bin"
-EnvironmentFile=/var/www/algoelevate/.env.backend
-ExecStart=/var/www/algoelevate/backend/venv/bin/gunicorn \
-    --config /var/www/algoelevate/deploy/gunicorn.conf.py \
+WorkingDirectory=/home/azureuser/AlgoQuest-LMS/backend
+Environment="PATH=/home/azureuser/AlgoQuest-LMS/backend/venv/bin"
+EnvironmentFile=/home/azureuser/AlgoQuest-LMS/.env.backend
+ExecStart=/home/azureuser/AlgoQuest-LMS/backend/venv/bin/gunicorn \
+    --config /home/azureuser/AlgoQuest-LMS/deploy/gunicorn.conf.py \
     config.wsgi:application
 ExecReload=/bin/kill -s HUP $MAINPID
 Restart=always
 RestartSec=3
-StandardOutput=append:/var/www/algoelevate/logs/gunicorn-stdout.log
-StandardError=append:/var/www/algoelevate/logs/gunicorn-stderr.log
+StandardOutput=append:/home/azureuser/AlgoQuest-LMS/logs/gunicorn-stdout.log
+StandardError=append:/home/azureuser/AlgoQuest-LMS/logs/gunicorn-stderr.log
 
 [Install]
 WantedBy=multi-user.target

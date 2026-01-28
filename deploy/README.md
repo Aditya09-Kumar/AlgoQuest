@@ -45,7 +45,7 @@ ssh user@your-vm-ip
 
 ### Deployment Commands
 ```bash
-cd /var/www/algoelevate
+cd /home/azureuser/AlgoQuest-LMS
 ./deploy/deploy.sh
 ```
 
@@ -70,13 +70,13 @@ sudo tail -f /var/log/nginx/error.log
 ### Manual Commands
 ```bash
 # Backend
-cd /var/www/algoelevate/backend
+cd /home/azureuser/AlgoQuest-LMS/backend
 source venv/bin/activate
 python manage.py migrate
 python manage.py collectstatic --noinput
 
 # Frontend
-cd /var/www/algoelevate/frontend
+cd /home/azureuser/AlgoQuest-LMS/frontend
 npm install
 npm run build
 pm2 restart algoelevate-frontend
@@ -112,9 +112,9 @@ sudo apt install -y build-essential libpq-dev
 ### 2. Create Application Directory
 
 ```bash
-sudo mkdir -p /var/www/algoelevate
-sudo chown -R $USER:$USER /var/www/algoelevate
-cd /var/www/algoelevate
+sudo mkdir -p /home/azureuser/AlgoQuest-LMS
+sudo chown -R $USER:$USER /home/azureuser/AlgoQuest-LMS
+cd /home/azureuser/AlgoQuest-LMS
 ```
 
 ### 3. Clone Repository
@@ -128,7 +128,7 @@ git clone https://github.com/V4T54L/AlgoQuest-LMS.git .
 Download certificates from ZeroSSL and place them:
 
 ```bash
-mkdir -p /var/www/algoelevate/certs
+mkdir -p /home/azureuser/AlgoQuest-LMS/certs
 # Upload your certificates:
 # - certificate.crt (or fullchain.crt)
 # - private.key
@@ -157,7 +157,7 @@ nano .env.frontend  # Edit with your values
 ### 6. Setup Backend (Django)
 
 ```bash
-cd /var/www/algoelevate/backend
+cd /home/azureuser/AlgoQuest-LMS/backend
 
 # Create virtual environment
 python3.11 -m venv venv
@@ -169,7 +169,7 @@ pip install -r requirements.txt
 pip install gunicorn
 
 # Create symlink to env file
-ln -sf /var/www/algoelevate/.env.backend .env
+ln -sf /home/azureuser/AlgoQuest-LMS/.env.backend .env
 
 # Run migrations
 python manage.py migrate
@@ -186,13 +186,13 @@ deactivate
 ### 7. Setup Frontend (React Router)
 
 ```bash
-cd /var/www/algoelevate/frontend
+cd /home/azureuser/AlgoQuest-LMS/frontend
 
 # Install dependencies
 npm install
 
 # Create symlink to env file
-ln -sf /var/www/algoelevate/.env.frontend .env
+ln -sf /home/azureuser/AlgoQuest-LMS/.env.frontend .env
 
 # Build
 npm run build
@@ -201,7 +201,7 @@ npm run build
 ### 8. Configure Gunicorn Service
 
 ```bash
-sudo cp /var/www/algoelevate/deploy/gunicorn.service /etc/systemd/system/gunicorn.service
+sudo cp /home/azureuser/AlgoQuest-LMS/deploy/gunicorn.service /etc/systemd/system/gunicorn.service
 sudo systemctl daemon-reload
 sudo systemctl enable gunicorn
 sudo systemctl start gunicorn
@@ -210,7 +210,7 @@ sudo systemctl start gunicorn
 ### 9. Configure PM2
 
 ```bash
-cd /var/www/algoelevate
+cd /home/azureuser/AlgoQuest-LMS
 pm2 start deploy/ecosystem.config.js
 pm2 save
 pm2 startup  # Follow the instructions it prints
@@ -220,7 +220,7 @@ pm2 startup  # Follow the instructions it prints
 
 ```bash
 # Copy config
-sudo cp /var/www/algoelevate/deploy/nginx.conf /etc/nginx/sites-available/algoelevate
+sudo cp /home/azureuser/AlgoQuest-LMS/deploy/nginx.conf /etc/nginx/sites-available/algoelevate
 
 # Update domain name in config
 sudo nano /etc/nginx/sites-available/algoelevate
@@ -247,7 +247,7 @@ sudo ufw enable
 ## Directory Structure (After Setup)
 
 ```
-/var/www/algoelevate/
+/home/azureuser/AlgoQuest-LMS/
 ├── backend/
 │   ├── venv/              # Python virtual environment
 │   ├── staticfiles/       # Collected static files
@@ -275,7 +275,7 @@ After making changes and pushing to git:
 
 ```bash
 ssh user@your-vm-ip
-cd /var/www/algoelevate
+cd /home/azureuser/AlgoQuest-LMS
 ./deploy/deploy.sh
 ```
 
@@ -356,12 +356,12 @@ ZeroSSL certificates expire every 90 days. To renew:
 1. Download new certificates from ZeroSSL
 2. Upload to server:
 ```bash
-scp certificate.crt ca_bundle.crt private.key user@vm:/var/www/algoelevate/certs/
+scp certificate.crt ca_bundle.crt private.key user@vm:/home/azureuser/AlgoQuest-LMS/certs/
 ```
 3. Combine and reload:
 ```bash
 ssh user@vm
-cd /var/www/algoelevate/certs
+cd /home/azureuser/AlgoQuest-LMS/certs
 cat certificate.crt ca_bundle.crt > fullchain.crt
 sudo systemctl reload nginx
 ```
@@ -389,7 +389,7 @@ psql $DATABASE_URL < backup_YYYYMMDD.sql
 To switch from `dev.algoelevate.ai` to `algoelevate.ai` (or any other domain):
 
 ### 1. Update SSL Certificates
-Upload new certificates for the target domain to `/var/www/algoelevate/certs/`.
+Upload new certificates for the target domain to `/home/azureuser/AlgoQuest-LMS/certs/`.
 
 ### 2. Update Nginx Config
 ```bash
@@ -406,7 +406,7 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ### 3. Update Environment Files
 ```bash
-cd /var/www/algoelevate
+cd /home/azureuser/AlgoQuest-LMS
 
 # Backend
 sed -i 's/dev.algoelevate.ai/algoelevate.ai/g' .env.backend
