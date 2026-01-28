@@ -422,7 +422,7 @@ export default function CohortPage() {
       {painPoints.length > 0 && (
         <ProblemSection
           painPoints={painPoints}
-          title="Sound Familiar?"
+          title="Sounds Familiar?"
           subtitle={`These are the challenges that hold back most ${cohort.name.toLowerCase().includes('ai') ? 'AI engineers' : 'engineers'}. Our cohort is designed to solve each one.`}
         />
       )}

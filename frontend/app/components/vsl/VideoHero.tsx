@@ -80,8 +80,24 @@ export function VideoHero({
 
   return (
     <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black">
-      {/* Dark gradient background with subtle depth */}
-      <div className="absolute inset-0 bg-gradient-to-b from-black via-gray-950 to-black" />
+      {/* Background video */}
+      <div className="absolute inset-0">
+        <video
+          autoPlay
+          loop
+          muted
+          playsInline
+          className="w-full h-full object-cover opacity-40"
+        >
+          <source
+            src="https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4"
+            type="video/mp4"
+          />
+        </video>
+      </div>
+
+      {/* Dark gradient overlay to blend video with dark theme */}
+      <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black" />
 
       {/* Subtle radial glow behind video area */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 rounded-full blur-3xl" />

@@ -30,7 +30,7 @@ interface ProblemSectionProps {
 
 export function ProblemSection({
   painPoints,
-  title = "Sound Familiar?",
+  title = "Sounds Familiar?",
   subtitle = "Most developers stay stuck because they lack a clear path, mentorship, and real-world projects.",
 }: ProblemSectionProps) {
   return (

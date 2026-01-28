@@ -275,6 +275,7 @@ export interface LandingPageContent {
   contact: ContactConfig | null;
   whyDifferent?: WhyDifferentConfig | null;
   whyDifferentCards?: WhyDifferentCard[];
+  transformations?: Transformation[];
   companies: CompanyLogo[];
   instructors: Instructor[];
   testimonials: Testimonial[];

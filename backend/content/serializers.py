@@ -7,6 +7,7 @@ from .models import (
     SalaryReveal,
     Bonus,
     FAQ,
+    Transformation,
 )
 
 
@@ -123,6 +124,19 @@ class FAQSerializer(serializers.ModelSerializer):
         return {
             'question': instance.question,
             'answer': instance.answer,
+        }
+
+
+class TransformationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Transformation
+        fields = ['id', 'before', 'after']
+
+    def to_representation(self, instance):
+        """Transform to frontend expected format."""
+        return {
+            'before': instance.before,
+            'after': instance.after,
         }
 
 

@@ -20,6 +20,7 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
     list_display = ['cohort_name', 'cohort_start_date', 'is_active', 'updated_at']
     list_filter = ['is_active']
     readonly_fields = ['created_at', 'updated_at']
+    filter_horizontal = ['transformations', 'why_different_cards']
 
     fieldsets = (
         ('Hero Section', {
@@ -53,6 +54,10 @@ class LandingPageConfigAdmin(admin.ModelAdmin):
                 'why_different_presenter_name', 'why_different_presenter_title'
             ),
             'description': 'Video and presenter info for the "Why Elevate is Different" section'
+        }),
+        ('Landing Page Content', {
+            'fields': ('transformations', 'why_different_cards'),
+            'description': 'Select which items to display on the home page (like per-cohort content)'
         }),
         ('Status', {
             'fields': ('is_active', 'created_at', 'updated_at')

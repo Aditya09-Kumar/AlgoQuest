@@ -60,6 +60,20 @@ class LandingPageConfig(models.Model):
         help_text='Title/credentials of presenter'
     )
 
+    # Landing Page Content Selections (like per-cohort content)
+    transformations = models.ManyToManyField(
+        'Transformation',
+        blank=True,
+        related_name='landing_configs',
+        help_text='Select transformations for the "Where You\'ll Be" section'
+    )
+    why_different_cards = models.ManyToManyField(
+        'WhyDifferentCard',
+        blank=True,
+        related_name='landing_configs',
+        help_text='Select cards for the "Why Engineers Choose Us" section'
+    )
+
     # Meta
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)

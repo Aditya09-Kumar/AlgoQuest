@@ -11,6 +11,7 @@ from .models import (
     Bonus,
     FAQ,
     WhyDifferentCard,
+    Transformation,
 )
 from .serializers import (
     CompanyLogoSerializer,
@@ -19,6 +20,7 @@ from .serializers import (
     SalaryRevealSerializer,
     BonusSerializer,
     FAQSerializer,
+    TransformationSerializer,
 )
 
 
@@ -39,7 +41,17 @@ def landing_page_content(request):
     salary_reveals = SalaryReveal.objects.filter(is_active=True)
     bonuses = Bonus.objects.filter(is_active=True)
     faqs = FAQ.objects.filter(is_active=True)
-    why_different_cards = WhyDifferentCard.objects.filter(is_active=True)
+
+    # Use config-selected items if available, otherwise fall back to all active
+    if config and config.transformations.exists():
+        transformations = config.transformations.filter(is_active=True)
+    else:
+        transformations = Transformation.objects.filter(is_active=True)
+
+    if config and config.why_different_cards.exists():
+        why_different_cards = config.why_different_cards.filter(is_active=True)
+    else:
+        why_different_cards = WhyDifferentCard.objects.filter(is_active=True)
 
     # Build response
     response_data = {
@@ -54,6 +66,7 @@ def landing_page_content(request):
         'salaryReveals': SalaryRevealSerializer(salary_reveals, many=True).data,
         'bonuses': BonusSerializer(bonuses, many=True).data,
         'faqs': FAQSerializer(faqs, many=True).data,
+        'transformations': TransformationSerializer(transformations, many=True).data,
         'whyDifferentCards': [
             {
                 'iconName': card.icon_name,

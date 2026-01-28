@@ -1,6 +1,21 @@
 import { Link, useLoaderData } from "react-router";
 import { api, type Cohort } from "~/lib/api";
-import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star } from "lucide-react";
+import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star, Zap, Package, Briefcase, Target, Code, Brain } from "lucide-react";
+
+// Map icon names to Lucide components for WhyDifferentCards
+const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+  Rocket,
+  Zap,
+  Package,
+  Briefcase,
+  Users,
+  Target,
+  Award,
+  TrendingUp,
+  Code,
+  Brain,
+  BookOpen,
+};
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
 import { StatsSection, FAQSection, CTASection } from "~/components/sections";
@@ -63,6 +78,8 @@ export default function Home() {
   const faqs = content.faqs;
   // const guarantee = content.guarantee; // temporarily disabled
   const stats = content.stats;
+  const transformations = content.transformations;
+  const whyDifferentCards = content.whyDifferentCards;
 
   // Parse enrollment deadline from ISO string
   const enrollmentDeadline = countdown?.enrollmentDeadline
@@ -143,7 +160,7 @@ export default function Home() {
           <ScrollReveal>
             <div className="text-center mb-12">
               <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
-                Sound Familiar?
+                Sounds Familiar?
               </h2>
               <p className="text-muted max-w-2xl mx-auto">
                 Most developers stay stuck because they lack a clear path, mentorship, and
@@ -194,92 +211,75 @@ export default function Home() {
       </Section>
 
       {/* Transformation Section */}
-      <Section variant="default" padding="lg">
-        <Container>
-          <ScrollReveal>
-            <div className="text-center mb-12">
-              <Badge variant="success" size="md" className="mb-4">
-                The Transformation
-              </Badge>
-              <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
-                Where You'll Be After 12 Weeks
-              </h2>
-            </div>
-          </ScrollReveal>
+      {(transformations && transformations.length > 0) && (
+        <Section variant="default" padding="lg">
+          <Container>
+            <ScrollReveal>
+              <div className="text-center mb-12">
+                <Badge variant="success" size="md" className="mb-4">
+                  The Transformation
+                </Badge>
+                <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">
+                  Where You'll Be After 12 Weeks
+                </h2>
+              </div>
+            </ScrollReveal>
 
-          <div className="max-w-4xl mx-auto">
-            <StaggerContainer className="space-y-4">
-              {[
-                { before: "Watching tutorials", after: "Building production systems" },
-                { before: "Applying to 100 jobs", after: "Getting referrals from alumni" },
-                { before: "₹6 LPA salary", after: "₹25+ LPA salary" },
-                { before: "Imposter syndrome", after: "Confident engineer" },
-              ].map((item, index) => (
-                <StaggerItem key={index}>
-                  <div className="flex items-center gap-4 p-4 bg-card border border-border rounded-xl">
-                    <div className="flex-1 text-right">
-                      <span className="text-muted line-through">{item.before}</span>
+            <div className="max-w-4xl mx-auto">
+              <StaggerContainer className="space-y-4">
+                {transformations.map((item, index) => (
+                  <StaggerItem key={index}>
+                    <div className="flex items-center gap-4 p-4 bg-card border border-border rounded-xl">
+                      <div className="flex-1 text-right">
+                        <span className="text-muted line-through">{item.before}</span>
+                      </div>
+                      <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <ArrowRight className="w-6 h-6 text-primary" />
+                      </div>
+                      <div className="flex-1">
+                        <span className="text-foreground font-semibold">{item.after}</span>
+                      </div>
                     </div>
-                    <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
-                      <ArrowRight className="w-6 h-6 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <span className="text-foreground font-semibold">{item.after}</span>
-                    </div>
-                  </div>
-                </StaggerItem>
-              ))}
-            </StaggerContainer>
-          </div>
-        </Container>
-      </Section>
+                  </StaggerItem>
+                ))}
+              </StaggerContainer>
+            </div>
+          </Container>
+        </Section>
+      )}
 
       {/* Features Section */}
-      <Section id="features" variant="muted" padding="lg">
-        <Container>
-          <ScrollReveal>
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">
-                Why 5,000+ Engineers Choose Us
-              </h2>
-              <p className="text-muted max-w-2xl mx-auto">
-                Our cohort-based programs are designed to maximize your learning and career
-                outcomes.
-              </p>
-            </div>
-          </ScrollReveal>
-          <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
-            <StaggerItem>
-              <FeatureCard
-                icon={<BookOpen className="w-8 h-8" />}
-                title="Expert Curriculum"
-                description="Industry-relevant content designed by engineers from Google, Amazon, Microsoft"
-              />
-            </StaggerItem>
-            <StaggerItem>
-              <FeatureCard
-                icon={<Users className="w-8 h-8" />}
-                title="Peer Learning"
-                description="Learn alongside 70+ motivated peers and build your professional network"
-              />
-            </StaggerItem>
-            <StaggerItem>
-              <FeatureCard
-                icon={<Award className="w-8 h-8" />}
-                title="1:1 Mentorship"
-                description="Get personalized guidance from industry mentors throughout your journey"
-              />
-            </StaggerItem>
-            <StaggerItem>
-              <FeatureCard
-                icon={<Rocket className="w-8 h-8" />}
-                title="Job Referrals"
-                description="Direct referrals to 50+ hiring partners including FAANG companies"
-              />
-            </StaggerItem>
-          </StaggerContainer>
-        </Container>
-      </Section>
+      {(whyDifferentCards && whyDifferentCards.length > 0) && (
+        <Section id="features" variant="muted" padding="lg">
+          <Container>
+            <ScrollReveal>
+              <div className="text-center mb-16">
+                <h2 className="text-3xl md:text-4xl font-bold mb-4">
+                  Why 5,000+ Engineers Choose Us
+                </h2>
+                <p className="text-muted max-w-2xl mx-auto">
+                  Our cohort-based programs are designed to maximize your learning and career
+                  outcomes.
+                </p>
+              </div>
+            </ScrollReveal>
+            <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+              {whyDifferentCards.map((card, index) => {
+                const IconComponent = iconMap[card.iconName] || Rocket;
+                return (
+                  <StaggerItem key={index}>
+                    <FeatureCard
+                      icon={<IconComponent className="w-8 h-8" />}
+                      title={card.title}
+                      description={card.description}
+                    />
+                  </StaggerItem>
+                );
+              })}
+            </StaggerContainer>
+          </Container>
+        </Section>
+      )}
 
       {/* Mentors Section */}
       {instructors.length > 0 && (
