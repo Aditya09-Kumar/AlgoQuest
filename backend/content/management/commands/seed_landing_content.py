@@ -17,6 +17,7 @@ from content.models import (
     Transformation,
     Achievement,
     WhyDifferentCard,
+    MentorInsight,
 )
 
 
@@ -44,9 +45,9 @@ class Command(BaseCommand):
             Transformation.objects.all().delete()
             Achievement.objects.all().delete()
             WhyDifferentCard.objects.all().delete()
+            MentorInsight.objects.all().delete()
             self.stdout.write(self.style.SUCCESS('Cleared all existing content.'))
 
-        self.seed_landing_config()
         self.seed_companies()
         self.seed_instructors()
         self.seed_testimonials()
@@ -57,6 +58,9 @@ class Command(BaseCommand):
         self.seed_transformations()
         self.seed_achievements()
         self.seed_why_different_cards()
+        self.seed_mentor_insights()
+        # Seed landing config last so we can link ManyToMany
+        self.seed_landing_config()
 
         self.stdout.write(self.style.SUCCESS('Successfully seeded all landing page content!'))
 
@@ -67,13 +71,13 @@ class Command(BaseCommand):
             return
 
         config = LandingPageConfig.objects.create(
-            hero_headline="From Zero to ₹50 LPA in 6 Months",
-            hero_subheadline="Stop watching tutorials. Start building production systems. Join 5,000+ engineers who transformed their careers with our cohort programs.",
+            hero_headline="Elevate Your Skills, Elevate Your Career",
+            hero_subheadline="Learn From FAANG Mentors in Live Cohorts & Self-Paced Courses!",
             hero_video_url="https://www.youtube.com/embed/dQw4w9WgXcQ",
             hero_poster_url="https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
-            hero_cta_text="Join Cohort 7 - Limited Seats",
-            hero_cta_href="#pricing",
-            hero_urgency_text="Cohort 7 starts February 1st",
+            hero_cta_text="Explore Cohorts - Limited Seats",
+            hero_cta_href="#cohorts",
+            hero_urgency_text="",
             hero_stats=[
                 {"value": "27+", "label": "GSoC Selections"},
                 {"value": "₹1.5Cr", "label": "Highest Package"},
@@ -84,11 +88,14 @@ class Command(BaseCommand):
             seats_left=23,
             cohort_name="System Design Engineer Cohort",
             cohort_start_date="February 1st, 2026",
-            total_enrolled=5000,
-            completion_rate=94,
+            total_enrolled=500,
+            completion_rate=92,
             companies_hiring=50,
             average_rating=4.9,
             guarantee_days=7,
+            contact_email="contact@algoelevate.ai",
+            contact_phone="+91 8790191552",
+            footer_tagline="5,000+ engineers trained. 85%+ placement rate.",
             # Why Different section
             why_different_video_url="https://www.youtube.com/embed/mCGEOYzRalQ",
             why_different_video_thumbnail="https://img.youtube.com/vi/mCGEOYzRalQ/maxresdefault.jpg",
@@ -96,6 +103,11 @@ class Command(BaseCommand):
             why_different_presenter_title="Ex-Apple, Google London • IIIT Hyderabad Alumni",
             is_active=True,
         )
+
+        # Link all transformations and why_different_cards
+        config.transformations.set(Transformation.objects.filter(is_active=True))
+        config.why_different_cards.set(WhyDifferentCard.objects.filter(is_active=True))
+
         self.stdout.write(f'Created landing page config: {config}')
 
     def seed_companies(self):
@@ -478,6 +490,7 @@ class Command(BaseCommand):
                 "value": "₹15,000",
                 "features": ["200+ problems", "Video solutions", "Company-specific prep", "Pattern recognition"],
                 "icon_name": "FileText",
+                "is_active": False,  # Disabled in current DB
             },
             {
                 "title": "System Design Interview Guide",
@@ -485,6 +498,7 @@ class Command(BaseCommand):
                 "value": "₹10,000",
                 "features": ["20+ case studies", "FAANG patterns", "Template frameworks", "Mock sessions"],
                 "icon_name": "Video",
+                "is_active": True,
             },
             {
                 "title": "Resume & LinkedIn Optimization",
@@ -492,6 +506,7 @@ class Command(BaseCommand):
                 "value": "₹5,000",
                 "features": ["Personal review", "ATS optimization", "LinkedIn makeover", "Cover letter templates"],
                 "icon_name": "Users",
+                "is_active": True,
             },
             {
                 "title": "Lifetime Community Access",
@@ -499,6 +514,7 @@ class Command(BaseCommand):
                 "value": "₹10,000",
                 "features": ["Job referrals", "Study groups", "Mentor access", "Alumni network"],
                 "icon_name": "MessageCircle",
+                "is_active": False,  # Disabled in current DB
             },
             {
                 "title": "Mock Interview Sessions",
@@ -506,6 +522,7 @@ class Command(BaseCommand):
                 "value": "₹9,000",
                 "features": ["3 sessions", "FAANG interviewers", "Detailed feedback", "Recording included"],
                 "icon_name": "Gift",
+                "is_active": False,  # Disabled in current DB
             },
         ]
 
@@ -517,7 +534,7 @@ class Command(BaseCommand):
                 features=b["features"],
                 icon_name=b["icon_name"],
                 display_order=i,
-                is_active=True,
+                is_active=b["is_active"],
             )
         self.stdout.write(f'Created {len(bonuses)} bonuses')
 
@@ -654,7 +671,7 @@ class Command(BaseCommand):
         transformations = [
             # General transformations (for landing page / default)
             {"before": "Watching tutorials endlessly", "after": "Building production systems"},
-            {"before": "Applying to 100 jobs blindly", "after": "Getting referrals from alumni network"},
+            {"before": "Applying to 100 jobs blindly", "after": "Getting referrals from Top Engineers"},
             {"before": "₹6-12 LPA salary ceiling", "after": "₹25-50+ LPA at top companies"},
             {"before": "Imposter syndrome daily", "after": "Confident senior engineer"},
             {"before": "Rejected in interviews", "after": "Multiple competing offers"},
@@ -786,3 +803,59 @@ class Command(BaseCommand):
                 is_active=True,
             )
         self.stdout.write(f'Created {len(cards)} Why Different cards')
+
+    def seed_mentor_insights(self):
+        """Seed mentor insight videos."""
+        if MentorInsight.objects.exists():
+            self.stdout.write('Mentor insights already exist, skipping...')
+            return
+
+        insights = [
+            {
+                "title": "The Engineering Mindset",
+                "category": "Leadership",
+                "description": "How top engineering leaders approach problem-solving at scale.",
+                "video_url": "https://www.youtube.com/shorts/JvrPpHAls4c",
+                "thumbnail_url": "https://img.youtube.com/vi/JvrPpHAls4c/maxresdefault.jpg",
+            },
+            {
+                "title": "Learning First, Hype Last",
+                "category": "Career Strategy",
+                "description": "Why mastering fundamentals is the only shortcut in tech.",
+                "video_url": "https://www.youtube.com/shorts/AwSAr-y39J8",
+                "thumbnail_url": "https://img.youtube.com/vi/AwSAr-y39J8/maxresdefault.jpg",
+            },
+            {
+                "title": "The Future of AI",
+                "category": "Industry Vision",
+                "description": "Where the landscape is heading: from research to reality.",
+                "video_url": "https://www.youtube.com/shorts/5plIqzO2fEY",
+                "thumbnail_url": "https://img.youtube.com/vi/5plIqzO2fEY/maxresdefault.jpg",
+            },
+            {
+                "title": "The Highest Paying Role",
+                "category": "Market Trends",
+                "description": "Why AI Engineering is rapidly becoming the most valuable skill set.",
+                "video_url": "https://www.youtube.com/shorts/BP1NQTvheDA",
+                "thumbnail_url": "https://img.youtube.com/vi/BP1NQTvheDA/maxresdefault.jpg",
+            },
+            {
+                "title": "The Shift to Agentic AI",
+                "category": "Tech Evolution",
+                "description": "How agents are replacing traditional workflows in the next era.",
+                "video_url": "https://www.youtube.com/shorts/Cv4WzmyBPCc",
+                "thumbnail_url": "https://img.youtube.com/vi/Cv4WzmyBPCc/maxresdefault.jpg",
+            },
+        ]
+
+        for i, insight in enumerate(insights):
+            MentorInsight.objects.create(
+                title=insight["title"],
+                category=insight["category"],
+                description=insight["description"],
+                video_url=insight["video_url"],
+                thumbnail_url=insight["thumbnail_url"],
+                display_order=i + 1,
+                is_active=True,
+            )
+        self.stdout.write(f'Created {len(insights)} mentor insights')

@@ -1,6 +1,16 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth import get_user_model
 from cohorts.models import Cohort, PricingPlan
+from content.models import (
+    Instructor,
+    Testimonial,
+    FAQ,
+    PainPoint,
+    Transformation,
+    Achievement,
+    WhyDifferentCard,
+    MentorInsight,
+)
 
 User = get_user_model()
 
@@ -17,6 +27,9 @@ class Command(BaseCommand):
         # Create pricing plans
         self.create_pricing_plans()
 
+        # Link cohorts to content (must run after seed_landing_content)
+        self.link_cohort_content()
+
         # Create demo users
         self.create_demo_users()
 
@@ -32,6 +45,7 @@ class Command(BaseCommand):
                 'icon': '',
                 'color': 'from-purple-500 to-indigo-600',
                 'image': 'https://placehold.co/600x400/4c1d95/e9d5ff.png?text=AI%0AEngineering&font=roboto',
+                'hero_video_url': '',
                 'duration': '12 weeks',
                 'level': 'Intermediate',
                 'enrolled_count': 2847,
@@ -63,7 +77,12 @@ class Command(BaseCommand):
                         'title': 'Production AI',
                         'topics': ['MLOps', 'Model Deployment', 'Monitoring & Scaling']
                     }
-                ]
+                ],
+                # Why Different section config
+                'why_different_video_url': 'https://www.youtube.com/embed/mCGEOYzRalQ',
+                'why_different_video_thumbnail': 'https://img.youtube.com/vi/mCGEOYzRalQ/maxresdefault.jpg',
+                'why_different_presenter_name': 'Swapnil Daga',
+                'why_different_presenter_title': 'Ex-Apple, Google London • IIIT Hyderabad Alumni',
             },
             {
                 'name': 'System Design Cohort',
@@ -73,6 +92,7 @@ class Command(BaseCommand):
                 'icon': '',
                 'color': 'from-emerald-500 to-teal-600',
                 'image': 'https://placehold.co/600x400/064e3b/a7f3d0.png?text=System%0ADesign&font=roboto',
+                'hero_video_url': '',
                 'duration': '10 weeks',
                 'level': 'Advanced',
                 'enrolled_count': 1923,
@@ -104,7 +124,12 @@ class Command(BaseCommand):
                         'title': 'Case Studies',
                         'topics': ['URL Shortener', 'Twitter', 'Netflix']
                     }
-                ]
+                ],
+                # Why Different section config
+                'why_different_video_url': 'https://www.youtube.com/embed/mCGEOYzRalQ',
+                'why_different_video_thumbnail': 'https://img.youtube.com/vi/mCGEOYzRalQ/maxresdefault.jpg',
+                'why_different_presenter_name': 'Swapnil Daga',
+                'why_different_presenter_title': 'Ex-Apple, Google London • IIIT Hyderabad Alumni',
             },
             {
                 'name': 'AI Development Cohort',
@@ -112,8 +137,9 @@ class Command(BaseCommand):
                 'description': 'Build intelligent applications using cutting-edge AI technologies',
                 'long_description': 'Learn to integrate AI capabilities into applications. Master LLMs, prompt engineering, RAG, and build AI-powered products that users love.',
                 'icon': '',
-                'color': 'from-orange-500 to-red-600',
+                'color': 'from-gray-500 to-gray-600',
                 'image': 'https://placehold.co/600x400/7c2d12/fed7aa.png?text=AI%0ADevelopment&font=roboto',
+                'hero_video_url': 'https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4',
                 'duration': '8 weeks',
                 'level': 'Beginner',
                 'enrolled_count': 3156,
@@ -145,7 +171,19 @@ class Command(BaseCommand):
                         'title': 'Production',
                         'topics': ['Cost Optimization', 'Safety & Guardrails', 'Deployment']
                     }
-                ]
+                ],
+                # Why Different section config
+                'why_different_video_url': 'https://www.youtube.com/embed/mCGEOYzRalQ',
+                'why_different_video_thumbnail': 'https://img.youtube.com/vi/mCGEOYzRalQ/maxresdefault.jpg',
+                'why_different_presenter_name': 'Swapnil Daga',
+                'why_different_presenter_title': 'Ex-Apple, Google London • IIIT Hyderabad Alumni',
+                # Program Overview video
+                'program_overview_video_url': 'https://www.youtube.com/watch?v=xXGtB9DKgSM',
+                'program_overview_video_title': 'Complete Program Curriculum Walkthrough',
+                'program_overview_video_subtitle': 'Learn what you\'ll master in this cohort',
+                # Mentor Insights config
+                'mentor_insights_headline': 'Learn the Mindset of Top 1% Engineers',
+                'mentor_insights_subtitle': 'Direct insights on career, scale, and the future of tech from industry leaders',
             }
         ]
 
@@ -212,6 +250,72 @@ class Command(BaseCommand):
                 )
                 status = 'Created' if created else 'Updated'
                 self.stdout.write(f'  {status} pricing plan: {cohort.name} - {plan.name}')
+
+    def link_cohort_content(self):
+        """Link cohorts to their ManyToMany content relationships."""
+        # Check if content exists
+        if not Instructor.objects.exists():
+            self.stdout.write(self.style.WARNING(
+                '  Content not found. Run seed_landing_content first, then run this command again.'
+            ))
+            return
+
+        # Get all content
+        all_instructors = list(Instructor.objects.filter(is_active=True))
+        all_testimonials = list(Testimonial.objects.filter(is_active=True).order_by('display_order'))
+        all_faqs = list(FAQ.objects.filter(is_active=True).order_by('display_order'))
+        all_pain_points = list(PainPoint.objects.filter(is_active=True).order_by('display_order'))
+        all_transformations = list(Transformation.objects.filter(is_active=True).order_by('display_order'))
+        all_achievements = list(Achievement.objects.filter(is_active=True).order_by('display_order'))
+        all_why_different_cards = list(WhyDifferentCard.objects.filter(is_active=True).order_by('display_order'))
+        all_mentor_insights = list(MentorInsight.objects.filter(is_active=True).order_by('display_order'))
+
+        # AI Engineer Cohort
+        try:
+            ai_engineer = Cohort.objects.get(slug='ai-engineer')
+            ai_engineer.mentors.set(all_instructors)
+            ai_engineer.testimonials.set(all_testimonials)  # All 10 testimonials
+            ai_engineer.faqs.set(all_faqs)
+            ai_engineer.pain_points.set(all_pain_points[:8])  # First 8 (general + AI)
+            ai_engineer.transformations.set(all_transformations[:10])  # First 10 (general + AI)
+            ai_engineer.achievements.set(all_achievements)  # All 3 achievements
+            ai_engineer.why_different_cards.set(all_why_different_cards)
+            self.stdout.write(f'  Linked content for: {ai_engineer.name}')
+        except Cohort.DoesNotExist:
+            pass
+
+        # System Design Cohort
+        try:
+            system_design = Cohort.objects.get(slug='system-design')
+            system_design.mentors.set(all_instructors)
+            system_design.testimonials.set(all_testimonials[:5])  # First 5 testimonials
+            system_design.faqs.set(all_faqs)
+            # System design pain points: first 4 general + last 4 system design specific (indices 0-3 and 8-11)
+            sd_pain_points = all_pain_points[:4] + all_pain_points[8:12]
+            system_design.pain_points.set(sd_pain_points)
+            # System design transformations: first 5 general + last 5 system design specific (indices 0-4 and 10-14)
+            sd_transformations = all_transformations[:5] + all_transformations[10:15]
+            system_design.transformations.set(sd_transformations)
+            system_design.achievements.clear()  # No achievements for system design
+            system_design.why_different_cards.set(all_why_different_cards)
+            self.stdout.write(f'  Linked content for: {system_design.name}')
+        except Cohort.DoesNotExist:
+            pass
+
+        # AI Development Cohort
+        try:
+            ai_dev = Cohort.objects.get(slug='ai-development')
+            ai_dev.mentors.set(all_instructors)
+            ai_dev.testimonials.set(all_testimonials[:5])  # First 5 testimonials
+            ai_dev.faqs.set(all_faqs)
+            ai_dev.pain_points.set(all_pain_points[:8])  # First 8 (general + AI)
+            ai_dev.transformations.set(all_transformations[:10])  # First 10 (general + AI)
+            ai_dev.achievements.clear()  # No achievements for AI dev
+            ai_dev.why_different_cards.set(all_why_different_cards)
+            ai_dev.mentor_insights.set(all_mentor_insights)  # All 5 mentor insights
+            self.stdout.write(f'  Linked content for: {ai_dev.name}')
+        except Cohort.DoesNotExist:
+            pass
 
     def create_demo_users(self):
         demo_users = [
