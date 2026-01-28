@@ -1,52 +1,61 @@
-# AlgoQuest LMS
+# AlgoElevate
 
-A learning platform where users can browse cohorts, enroll via integrated payments, and track their progress through a personalized dashboard.
+A cohort-based learning platform where users can browse programs, enroll via integrated payments, and track their progress through a personalized dashboard.
+
+**Repository**: https://github.com/V4T54L/AlgoQuest-LMS
 
 ## Tech Stack
 
 - **Frontend**: React Router 7 + Tailwind CSS
 - **Backend**: Django REST Framework + SimpleJWT
-- **Database**: PostgreSQL
+- **Database**: SQLite (dev) / PostgreSQL (prod)
 - **Payments**: Razorpay
 
 ## Prerequisites
 
 - Python 3.12+
 - Node.js 20+
-- PostgreSQL 16+
+- PostgreSQL 16+ (for production)
 
 ## Quick Start
 
-### 1. Clone and Setup Backend
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/V4T54L/AlgoQuest-LMS.git
+cd AlgoQuest-LMS
+```
+
+### 2. Backend Setup
 
 ```bash
 cd backend
 
 # Create virtual environment
 python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
+source venv/bin/activate  # Windows: venv\Scripts\activate
 
 # Install dependencies
 pip install -r requirements.txt
 
-# Setup environment
+# Setup environment (optional for dev - uses SQLite by default)
 cp .env.example .env
-# Edit .env with your database and Razorpay credentials
-
-# Create database
-createdb algoquest  # Or use psql
 
 # Run migrations
 python manage.py migrate
 
-# Seed demo data
-python manage.py seed_data
+# Seed data
+python manage.py seed_data           # Cohorts & pricing
+python manage.py seed_landing_content # Landing page content
 
-# Create admin user (optional)
+# Create admin user
 python manage.py createsuperuser
+
+# Start server
+python manage.py runserver
 ```
 
-### 2. Setup Frontend
+### 3. Frontend Setup
 
 ```bash
 cd frontend
@@ -54,32 +63,46 @@ cd frontend
 # Install dependencies
 npm install
 
-# Setup environment
-cp .env.example .env
-# Edit .env with your Razorpay key
+# Start dev server
+npm run dev
 ```
 
-### 3. Start Development Servers
+### 4. Access the App
+
+- **Frontend**: http://localhost:5173
+- **Backend API**: http://localhost:8000/api
+- **Admin Panel**: http://localhost:8000/admin
+
+## Using the Makefile
+
+For convenience, you can use the Makefile:
 
 ```bash
-# Terminal 1: Backend (http://localhost:8000)
-cd backend
-source venv/bin/activate
-python manage.py runserver
+# Start both backend and frontend
+make dev
 
-# Terminal 2: Frontend (http://localhost:5173)
-cd frontend
-npm run dev
+# Backend only
+make backend
+
+# Frontend only
+make frontend
+
+# Run migrations
+make migrate
+
+# Seed all data
+make seed
 ```
 
 ## Project Structure
 
 ```
-algoquest-lms/
+AlgoQuest-LMS/
 ├── backend/                 # Django REST API
 │   ├── config/             # Project settings
-│   ├── users/              # User model & auth endpoints
+│   ├── users/              # User model & auth
 │   ├── cohorts/            # Cohort & pricing models
+│   ├── content/            # Landing page content (testimonials, FAQs, etc.)
 │   ├── enrollments/        # User enrollments
 │   ├── payments/           # Razorpay integration
 │   └── requirements.txt
@@ -87,30 +110,48 @@ algoquest-lms/
 │   ├── app/
 │   │   ├── routes/         # Page routes
 │   │   ├── components/     # React components
-│   │   ├── lib/            # API client & utilities
-│   │   └── data/           # Type definitions
+│   │   └── lib/            # API client & utilities
 │   └── public/
-└── docker-compose.yml
+├── deploy/                 # Production deployment configs
+│   ├── README.md           # Deployment guide
+│   ├── nginx.conf
+│   ├── gunicorn.conf.py
+│   └── ecosystem.config.js
+└── Makefile
 ```
 
 ## Environment Variables
 
 ### Backend (.env)
 
-```
-DEBUG=True
+```bash
+# Required for production
+DEBUG=False
 SECRET_KEY=your-secret-key
-DATABASE_URL=postgres://user:pass@localhost:5432/algoquest
+DATABASE_URL=postgres://user:pass@localhost:5432/elevate
+ALLOWED_HOSTS=yourdomain.com,localhost
+CORS_ALLOWED_ORIGINS=https://yourdomain.com
+
+# Razorpay
 RAZORPAY_KEY_ID=rzp_test_xxxxx
 RAZORPAY_KEY_SECRET=your-secret
 ```
 
 ### Frontend (.env)
 
-```
+```bash
 VITE_API_BASE_URL=http://localhost:8000
 VITE_RAZORPAY_KEY_ID=rzp_test_xxxxx
 ```
+
+## Admin Features
+
+The Django admin panel includes:
+
+- **Import/Export**: CSV, Excel, JSON export for all models
+- **Content Management**: Testimonials, FAQs, Instructors, etc.
+- **Per-Cohort Content**: Assign specific content to each cohort
+- **Landing Page Config**: Hero, countdown, stats, and more
 
 ## API Endpoints
 
@@ -127,8 +168,14 @@ VITE_RAZORPAY_KEY_ID=rzp_test_xxxxx
 
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
-| `/api/cohorts` | GET | No | List all cohorts + pricing plans |
-| `/api/cohorts/<slug>` | GET | No | Get cohort by slug |
+| `/api/cohorts` | GET | No | List all cohorts |
+| `/api/cohorts/<slug>` | GET | No | Get cohort details |
+
+### Content
+
+| Endpoint | Method | Auth | Description |
+|----------|--------|------|-------------|
+| `/api/content/landing` | GET | No | Landing page content |
 
 ### Enrollments
 
@@ -143,20 +190,26 @@ VITE_RAZORPAY_KEY_ID=rzp_test_xxxxx
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
 | `/api/order` | POST | Optional | Create Razorpay order |
-| `/api/payment/verify` | POST | No | Verify payment signature |
+| `/api/payment/verify` | POST | No | Verify payment |
 
 ## Demo Accounts
 
-After running `python manage.py seed_data`:
+After running seed commands:
 
 | Email | Password |
 |-------|----------|
 | demo@algoquest.com | demo123 |
 | test@example.com | test123 |
 
-## Admin Panel
+## Production Deployment
 
-Access Django admin at http://localhost:8000/admin/
+See [deploy/README.md](deploy/README.md) for detailed instructions on deploying to a production server with:
+
+- Gunicorn (Django)
+- PM2 (React Router SSR)
+- Nginx (reverse proxy)
+- PostgreSQL
+- SSL/TLS certificates
 
 ## License
 
