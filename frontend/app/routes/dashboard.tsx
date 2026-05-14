@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
-import { api, type Enrollment, type Cohort } from "~/lib/api";
+import { api, type Enrollment, type Cohort, type BatchEnrollment } from "~/lib/api";
 import {
   BookOpen,
   Clock,
@@ -26,6 +26,7 @@ export default function Dashboard() {
   const navigate = useNavigate();
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
+  const [batches, setBatches] = useState<BatchEnrollment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -42,12 +43,14 @@ export default function Dashboard() {
       if (!isAuthenticated) return;
 
       try {
-        const [enrollmentsResponse, cohortsResponse] = await Promise.all([
+        const [enrollmentsResponse, cohortsResponse, batchesResponse] = await Promise.all([
           api.getEnrollments(),
           api.getCohorts(),
+          api.getMyBatches(),
         ]);
         setEnrollments(enrollmentsResponse.enrollments);
         setCohorts(cohortsResponse.cohorts);
+        setBatches(batchesResponse);
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
@@ -74,10 +77,11 @@ export default function Dashboard() {
     return null;
   }
 
-  // Get cohort details for enrolled courses
+  // Get cohort details and batch info for enrolled courses
   const enrolledCohorts = enrollments.map((enrollment) => {
     const cohort = cohorts.find((c) => c.id === enrollment.cohortId);
-    return { enrollment, cohort };
+    const batch = batches.find((b) => b.cohort.id === enrollment.cohortId) ?? null;
+    return { enrollment, cohort, batch };
   });
 
   return (
@@ -199,7 +203,7 @@ export default function Dashboard() {
               </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {enrolledCohorts.map(({ enrollment, cohort }) => (
+                {enrolledCohorts.map(({ enrollment, cohort, batch }) => (
                   <Card key={enrollment.id} className="overflow-hidden">
                     {/* Course Header with Icon */}
                     <div className={`p-4 bg-gradient-to-r ${cohort?.color || "from-primary to-primary"}`}>
@@ -225,9 +229,26 @@ export default function Dashboard() {
                     </div>
 
                     <CardContent className="p-5">
-                      <h3 className="text-lg font-semibold text-foreground mb-2">
+                      <h3 className="text-lg font-semibold text-foreground mb-1">
                         {cohort?.name || "Course"}
                       </h3>
+
+                      {/* Batch info */}
+                      {batch ? (
+                        <div className="flex items-center gap-2 mb-3">
+                          <Badge variant="default" className="text-xs px-2 py-0.5">
+                            {batch.name}
+                          </Badge>
+                          {batch.startDate && (
+                            <span className="text-xs text-muted">
+                              starts {new Date(batch.startDate).toLocaleDateString()}
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-muted mb-3">Batch not yet assigned</p>
+                      )}
+
                       <p className="text-sm text-muted mb-4 line-clamp-2">
                         {cohort?.description || "Course description"}
                       </p>
@@ -237,9 +258,9 @@ export default function Dashboard() {
                           Enrolled{" "}
                           {new Date(enrollment.enrolledAt).toLocaleDateString()}
                         </span>
-                        <Link to={`/cohort/${enrollment.cohortSlug}`}>
-                          <Button size="sm" variant="outline" className="gap-1">
-                            Continue
+                        <Link to={`/cohort/${enrollment.cohortSlug}/curriculum`}>
+                          <Button size="sm" className="gap-1">
+                            Go to Course
                             <ArrowRight className="w-3 h-3" />
                           </Button>
                         </Link>

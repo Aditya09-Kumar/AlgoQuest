@@ -143,6 +143,20 @@ export interface EnrollmentCheckResponse {
   enrollment?: Enrollment;
 }
 
+export interface BatchEnrollment {
+  id: number;
+  name: string;
+  cohort: {
+    id: string;
+    name: string;
+    slug: string;
+  };
+  startDate: string | null;
+  endDate: string | null;
+  isActive: boolean;
+  enrolledAt: string;
+}
+
 // Landing Page Content Types
 export interface HeroConfig {
   headline: string;
@@ -440,6 +454,19 @@ export const api = {
   },
 
   /**
+   * Get current user's batch enrollments
+   */
+  async getMyBatches(): Promise<BatchEnrollment[]> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) {
+      throw new Error("Not authenticated");
+    }
+    return apiFetch<BatchEnrollment[]>("/api/batches/my", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  /**
    * Create a new enrollment
    */
   async createEnrollment(data: {
@@ -459,7 +486,96 @@ export const api = {
       body: JSON.stringify(data),
     });
   },
+
+
+  async getCurriculum(cohortSlug: string): Promise<CurriculumResponse> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    return apiFetch<CurriculumResponse>(`/api/curriculum/${cohortSlug}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  },
+
+
+  async getLesson(cohortSlug: string, lessonId: number): Promise<{ lesson: CurriculumLesson }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    return apiFetch<{ lesson: CurriculumLesson }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}`, {
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+  },
+
+
+  async submitMCQ(
+    _cohortSlug: string,
+    _lessonId: number,
+    _mcqId: number,
+    _selectedAnswer: number
+  ): Promise<{ correct: boolean; correctAnswer: number; explanation: string }> {
+ 
+    throw new Error("MCQ submission not yet implemented");
+  },
 };
+
+
+export interface CurriculumVideo {
+  id: number;
+  title: string;
+  videoUrl: string;
+  thumbnailUrl: string;
+  durationSeconds: number;
+  durationDisplay: string;
+  provider: string;
+  instructorName: string;
+  createdAt: string;
+}
+
+export interface CurriculumNotes {
+  id: number;
+  title: string;
+  fileUrl: string;
+  fileType: string;
+  fileSizeBytes: number;
+  fileSizeDisplay: string;
+  order: number;
+}
+
+export interface CurriculumMCQ {
+  id: number;
+  question: string;
+  options: string[];
+  order: number;
+
+  correctAnswer?: number;
+  explanation?: string;
+}
+
+export interface CurriculumLesson {
+  id: number;
+  title: string;
+  description?: string;
+  order: number;
+  lessonType: "video" | "notes" | "mcq" | "mixed";
+  isFreePreview: boolean;
+  // Content — absent for locked lessons
+  video?: CurriculumVideo | null;
+  notes?: CurriculumNotes[];
+  mcqs?: CurriculumMCQ[];
+}
+
+export interface CurriculumModule {
+  id: number;
+  title: string;
+  description: string;
+  order: number;
+  isPublished: boolean;
+  batches: { id: number; name: string }[];
+  lessons: CurriculumLesson[];
+}
+
+export interface CurriculumResponse {
+  cohort: { id: number; name: string; slug: string };
+  isEnrolled: boolean;
+  modules: CurriculumModule[];
+}
 
 export type {
   PricingPlan,
@@ -468,3 +584,4 @@ export type {
   OrderResponse,
   PaymentVerifyResponse,
 };
+

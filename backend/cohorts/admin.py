@@ -1,7 +1,108 @@
-from django.contrib import admin
+import csv
+import io
+
+from django.contrib import admin, messages
+from django.contrib.admin.helpers import ACTION_CHECKBOX_NAME
+from django.http import HttpResponseRedirect
+from django.shortcuts import render
+from django.urls import reverse
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin
+
 from .models import Cohort, PricingPlan
+
+
+def import_students_from_csv(modeladmin, request, queryset):
+    """Admin action: bulk-enroll students into a cohort via CSV upload."""
+    if queryset.count() != 1:
+        modeladmin.message_user(
+            request,
+            "Please select exactly one cohort to import students into.",
+            level=messages.ERROR,
+        )
+        return
+
+    cohort = queryset.first()
+
+    if 'apply' in request.POST:
+        csv_file = request.FILES.get('csv_file')
+        if not csv_file:
+            modeladmin.message_user(request, "No file uploaded.", level=messages.ERROR)
+            return render(request, 'admin/enrollments/import_csv.html', {
+                'cohort': cohort,
+                'queryset': queryset,
+                'action_checkbox_name': ACTION_CHECKBOX_NAME,
+                'opts': modeladmin.model._meta,
+                'title': f'Import students into {cohort.name}',
+                **modeladmin.admin_site.each_context(request),
+            })
+
+        from django.contrib.auth import get_user_model
+        from enrollments.models import Enrollment
+        User = get_user_model()
+
+        enrolled = 0
+        skipped_not_found = 0
+        skipped_already_enrolled = 0
+
+        try:
+            decoded = csv_file.read().decode('utf-8-sig')
+            reader = csv.DictReader(io.StringIO(decoded))
+            for row in reader:
+                email = row.get('email', '').strip()
+                if not email:
+                    continue
+
+                try:
+                    user = User.objects.get(email=email)
+                except User.DoesNotExist:
+                    skipped_not_found += 1
+                    continue
+
+                if Enrollment.objects.filter(user=user, cohort=cohort).exists():
+                    skipped_already_enrolled += 1
+                    continue
+
+                Enrollment.objects.create(
+                    user=user,
+                    cohort=cohort,
+                    amount=0,
+                    status='active',
+                )
+                enrolled += 1
+        except Exception as exc:
+            modeladmin.message_user(request, f"Error reading CSV: {exc}", level=messages.ERROR)
+            return render(request, 'admin/enrollments/import_csv.html', {
+                'cohort': cohort,
+                'queryset': queryset,
+                'action_checkbox_name': ACTION_CHECKBOX_NAME,
+                'opts': modeladmin.model._meta,
+                'title': f'Import students into {cohort.name}',
+                **modeladmin.admin_site.each_context(request),
+            })
+
+        modeladmin.message_user(
+            request,
+            f"{enrolled} students enrolled, "
+            f"{skipped_not_found} skipped (not found), "
+            f"{skipped_already_enrolled} skipped (already enrolled).",
+        )
+        opts = modeladmin.model._meta
+        return HttpResponseRedirect(
+            reverse(f'admin:{opts.app_label}_{opts.model_name}_changelist')
+        )
+
+    return render(request, 'admin/enrollments/import_csv.html', {
+        'cohort': cohort,
+        'queryset': queryset,
+        'action_checkbox_name': ACTION_CHECKBOX_NAME,
+        'opts': modeladmin.model._meta,
+        'title': f'Import students into {cohort.name}',
+        **modeladmin.admin_site.each_context(request),
+    })
+
+
+import_students_from_csv.short_description = "Import students from CSV"
 
 
 # Resource classes for import/export
@@ -34,6 +135,7 @@ class CohortAdmin(ImportExportModelAdmin):
     resource_class = CohortResource
     list_display = ['name', 'slug', 'level', 'duration', 'price', 'enrolled_count', 'is_active']
     list_filter = ['level', 'is_active']
+    actions = [import_students_from_csv]
     search_fields = ['name', 'slug', 'description']
     prepopulated_fields = {'slug': ('name',)}
     ordering = ['-created_at']

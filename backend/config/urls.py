@@ -3,7 +3,18 @@ URL configuration for config project.
 """
 from django.contrib import admin
 from django.urls import path, include
+from django.conf import settings
+from django.views.static import serve
 from payments import views as payments_views
+
+
+def serve_media(request, path):
+    response = serve(request, path, document_root=settings.MEDIA_ROOT)
+
+    response.headers.pop('X-Frame-Options', None)
+
+    response['Access-Control-Allow-Origin'] = '*'
+    return response
 
 urlpatterns = [
     path('admin/', admin.site.urls),
@@ -11,7 +22,18 @@ urlpatterns = [
     path('api/cohorts', include('cohorts.urls')),
     path('api/enrollments', include('enrollments.urls')),
     path('api/content/landing', include('content.urls')),
+    # Batch routes
+    path('api/batches', include('batches.urls')),
+    path('api/admin/batches', include('batches.admin_urls')),
+    # Curriculum routes
+    path('api/curriculum', include('curriculum.urls')),
+    path('api/admin/curriculum', include('curriculum.admin_urls')),
     # Payment routes
     path('api/order', payments_views.create_order, name='create-order'),
     path('api/payment/verify', payments_views.verify_payment, name='verify-payment'),
 ]
+
+if settings.DEBUG:
+    urlpatterns += [
+        path('media/<path:path>', serve_media, name='serve-media'),
+    ]

@@ -19,6 +19,8 @@ SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-development-key-change-in-
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
 
+USE_X_FORWARDED_HOST = True
+
 # Allowed hosts - parse from comma-separated env var
 ALLOWED_HOSTS = [
     host.strip()
@@ -45,6 +47,8 @@ INSTALLED_APPS = [
     'enrollments',
     'payments',
     'content',
+    'batches',
+    'curriculum',
 ]
 
 MIDDLEWARE = [
@@ -137,6 +141,10 @@ USE_TZ = True
 # Static files (CSS, JavaScript, Images)
 STATIC_URL = '/static/'
 STATIC_ROOT = os.getenv('STATIC_ROOT', BASE_DIR / 'staticfiles')
+
+# Media files (user-uploaded content)
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
 
 # Default primary key field type
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'

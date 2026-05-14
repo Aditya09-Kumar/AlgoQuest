@@ -1,0 +1,205 @@
+from django.db import models
+
+
+class Module(models.Model):
+    cohort = models.ForeignKey(
+        'cohorts.Cohort',
+        on_delete=models.CASCADE,
+        related_name='modules'
+    )
+    batches = models.ManyToManyField(
+        'batches.Batch',
+        blank=True,
+        related_name='modules',
+        help_text='Leave blank for cohort-wide content visible to all enrolled students. Select one or more batches to restrict this module to those batches only.'
+    )
+    title = models.CharField(max_length=300)
+    description = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+    is_published = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"{self.cohort.name} — Module {self.order}: {self.title}"
+
+
+class Lesson(models.Model):
+    LESSON_TYPE_CHOICES = [
+        ('video', 'Video'),
+        ('notes', 'Notes'),
+        ('mcq', 'MCQ'),
+        ('mixed', 'Mixed'),
+    ]
+
+    module = models.ForeignKey(Module, on_delete=models.CASCADE, related_name='lessons')
+    title = models.CharField(max_length=300)
+    description = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+    lesson_type = models.CharField(max_length=10, choices=LESSON_TYPE_CHOICES, default='video')
+    is_published = models.BooleanField(default=False)
+    is_free_preview = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['order']
+        unique_together = ('module', 'order')
+
+    def __str__(self):
+        return f"{self.module.title} — Lesson {self.order}: {self.title}"
+
+
+class Video(models.Model):
+    PROVIDER_CHOICES = [
+        ('bunny', 'Bunny.net'),
+        ('cloudflare', 'Cloudflare Stream'),
+        ('mux', 'Mux'),
+        ('other', 'Other / YouTube / Direct MP4'),
+    ]
+
+    lesson = models.OneToOneField(Lesson, on_delete=models.CASCADE, related_name='video')
+    title = models.CharField(max_length=300)
+    instructor = models.ForeignKey(
+        'content.Instructor',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='videos',
+        help_text="Pick an existing instructor. If not listed, leave blank and fill 'Instructor name' below."
+    )
+    instructor_name_override = models.CharField(
+        max_length=200,
+        blank=True,
+        help_text="Fallback instructor name shown when the instructor above is not selected."
+    )
+    video_url = models.URLField(
+        blank=True,
+        help_text="Paste a YouTube link, HLS stream URL, or direct MP4 URL. Leave blank if uploading a file below."
+    )
+    video_file = models.FileField(
+        upload_to='videos/',
+        null=True,
+        blank=True,
+        help_text="Upload an MP4 directly. Uploaded file takes priority over the URL above if both are filled."
+    )
+    thumbnail_url = models.URLField(blank=True)
+    duration_seconds = models.PositiveIntegerField(
+        default=0,
+        help_text=(
+            "Video length in seconds — e.g. 312 = 5 min 12 sec. "
+            "This is shown as a duration badge (5:12) next to the lesson in the sidebar. "
+            "Enter 0 if you don't know yet; you can update it later."
+        )
+    )
+    provider = models.CharField(
+        max_length=20,
+        choices=PROVIDER_CHOICES,
+        default='other',
+        help_text=(
+            "Bunny.net / Cloudflare Stream / Mux = paid CDN video hosts that serve HLS streams "
+            "(faster, adaptive quality — used in Phase 4). "
+            "Other = YouTube links, direct MP4 files, or anything else. "
+            "For now, select 'Other' unless you're using a dedicated CDN."
+        )
+    )
+    provider_video_id = models.CharField(
+        max_length=255,
+        blank=True,
+        help_text=(
+            "The video's ID on the CDN platform — e.g. the Bunny GUID or Mux playback ID. "
+            "Not needed for YouTube or direct MP4 URLs. Used in Phase 4 to build HLS player URLs automatically."
+        )
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @property
+    def effective_video_url(self):
+        """Returns uploaded file URL if available, otherwise the manually entered URL."""
+        if self.video_file:
+            return self.video_file.url
+        return self.video_url
+
+    @property
+    def duration_display(self):
+        hours = self.duration_seconds // 3600
+        minutes = (self.duration_seconds % 3600) // 60
+        seconds = self.duration_seconds % 60
+        return f"{hours}:{minutes:02d}:{seconds:02d}"
+
+    def __str__(self):
+        return f"Video: {self.title}"
+
+
+class Notes(models.Model):
+    FILE_TYPE_CHOICES = [
+        ('pdf', 'PDF'),
+        ('doc', 'DOC'),
+        ('docx', 'DOCX'),
+        ('ppt', 'PPT'),
+        ('pptx', 'PPTX'),
+        ('other', 'Other'),
+    ]
+
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='notes')
+    title = models.CharField(max_length=300)
+    file_url = models.URLField(
+        blank=True,
+        help_text="URL to a PDF/doc hosted on S3 or a CDN. Leave blank if uploading a file below."
+    )
+    file = models.FileField(
+        upload_to='notes/',
+        null=True,
+        blank=True,
+        help_text="Upload a file directly. Uploaded file takes priority over the URL above if both are filled."
+    )
+    file_type = models.CharField(max_length=10, choices=FILE_TYPE_CHOICES, default='pdf')
+    file_size_bytes = models.PositiveIntegerField(default=0)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order']
+        verbose_name = 'Notes'
+        verbose_name_plural = 'Notes'
+
+    @property
+    def effective_file_url(self):
+        """Returns uploaded file URL if available, otherwise the manually entered URL."""
+        if self.file:
+            return self.file.url
+        return self.file_url
+
+    @property
+    def file_size_display(self):
+        size = self.file_size_bytes
+        for unit in ('B', 'KB', 'MB', 'GB'):
+            if size < 1024:
+                return f"{size:.1f} {unit}" if unit != 'B' else f"{size} {unit}"
+            size /= 1024
+        return f"{size:.1f} TB"
+
+    def __str__(self):
+        return f"Notes: {self.title}"
+
+
+class MCQ(models.Model):
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='mcqs')
+    question = models.TextField()
+    options = models.JSONField(default=list)
+    correct_answer = models.PositiveIntegerField(
+        help_text="0 = Option A, 1 = Option B, 2 = Option C, 3 = Option D"
+    )
+    explanation = models.TextField(blank=True)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order']
+
+    def __str__(self):
+        return f"MCQ: {self.question[:60]}..."
