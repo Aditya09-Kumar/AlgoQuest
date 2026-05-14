@@ -1,0 +1,141 @@
+from rest_framework import serializers
+from .models import Module, Lesson, Video, Notes, MCQ
+
+
+def _absolute_url(url, context):
+    """Convert a relative /media/... URL to an absolute URL using the request."""
+    if url and url.startswith('/'):
+        request = context.get('request')
+        if request:
+            return request.build_absolute_uri(url)
+    return url
+
+
+class VideoSerializer(serializers.ModelSerializer):
+    videoUrl = serializers.SerializerMethodField()
+    thumbnailUrl = serializers.URLField(source='thumbnail_url')
+    durationSeconds = serializers.IntegerField(source='duration_seconds')
+    durationDisplay = serializers.CharField(source='duration_display')
+    instructorName = serializers.SerializerMethodField()
+    createdAt = serializers.DateTimeField(source='created_at')
+
+    class Meta:
+        model = Video
+        fields = (
+            'id', 'title', 'videoUrl', 'thumbnailUrl',
+            'durationSeconds', 'durationDisplay', 'provider',
+            'instructorName', 'createdAt',
+        )
+
+    def get_videoUrl(self, obj):
+        return _absolute_url(obj.effective_video_url, self.context)
+
+    def get_instructorName(self, obj):
+        if obj.instructor_id:
+            return obj.instructor.name
+        return obj.instructor_name_override or ''
+
+
+class NotesSerializer(serializers.ModelSerializer):
+    fileUrl = serializers.SerializerMethodField()
+    fileType = serializers.CharField(source='file_type')
+    fileSizeBytes = serializers.IntegerField(source='file_size_bytes')
+    fileSizeDisplay = serializers.CharField(source='file_size_display')
+
+    class Meta:
+        model = Notes
+        fields = ('id', 'title', 'fileUrl', 'fileType', 'fileSizeBytes', 'fileSizeDisplay', 'order')
+
+    def get_fileUrl(self, obj):
+        return _absolute_url(obj.effective_file_url, self.context)
+
+
+class MCQSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MCQ
+        fields = ('id', 'question', 'options', 'order')
+
+
+class MCQWithAnswerSerializer(serializers.ModelSerializer):
+    correctAnswer = serializers.IntegerField(source='correct_answer')
+
+    class Meta:
+        model = MCQ
+        fields = ('id', 'question', 'options', 'order', 'correctAnswer', 'explanation')
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    lessonType = serializers.CharField(source='lesson_type')
+    isFreePreview = serializers.BooleanField(source='is_free_preview')
+    video = serializers.SerializerMethodField()
+    notes = serializers.SerializerMethodField()
+    mcqs = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Lesson
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'video', 'notes', 'mcqs')
+
+    def get_video(self, obj):
+        if hasattr(obj, 'video'):
+            return VideoSerializer(obj.video, context=self.context).data
+        return None
+
+    def get_notes(self, obj):
+        return NotesSerializer(obj.notes.all(), many=True, context=self.context).data
+
+    def get_mcqs(self, obj):
+        return MCQWithAnswerSerializer(obj.mcqs.all(), many=True, context=self.context).data
+
+
+class LockedLessonSerializer(serializers.ModelSerializer):
+    lessonType = serializers.CharField(source='lesson_type')
+    isFreePreview = serializers.BooleanField(source='is_free_preview')
+
+    class Meta:
+        model = Lesson
+        fields = ('id', 'title', 'order', 'lessonType', 'isFreePreview')
+
+
+class LessonAdminSerializer(LessonSerializer):
+    def get_mcqs(self, obj):
+        return MCQWithAnswerSerializer(obj.mcqs.all(), many=True, context=self.context).data
+
+
+class ModuleSerializer(serializers.ModelSerializer):
+    isPublished = serializers.BooleanField(source='is_published')
+    batches = serializers.SerializerMethodField()
+    lessons = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Module
+        fields = ('id', 'title', 'description', 'order', 'isPublished', 'batches', 'lessons')
+
+    def get_batches(self, obj):
+        return [{'id': b.id, 'name': b.name} for b in obj.batches.all()]
+
+    def get_lessons(self, obj):
+        is_enrolled = self.context.get('is_enrolled', False)
+        published_lessons = obj.lessons.filter(is_published=True)
+        result = []
+        for lesson in published_lessons:
+            if is_enrolled or lesson.is_free_preview:
+                result.append(LessonSerializer(lesson, context=self.context).data)
+            else:
+                result.append(LockedLessonSerializer(lesson, context=self.context).data)
+        return result
+
+
+class ModuleAdminSerializer(serializers.ModelSerializer):
+    isPublished = serializers.BooleanField(source='is_published')
+    batches = serializers.SerializerMethodField()
+    lessons = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Module
+        fields = ('id', 'title', 'description', 'order', 'isPublished', 'batches', 'lessons')
+
+    def get_batches(self, obj):
+        return [{'id': b.id, 'name': b.name} for b in obj.batches.all()]
+
+    def get_lessons(self, obj):
+        return [LessonAdminSerializer(lesson, context=self.context).data for lesson in obj.lessons.all()]
