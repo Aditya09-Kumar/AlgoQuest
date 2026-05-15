@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Link } from "react-router";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 
@@ -49,15 +50,25 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
         autoComplete="email"
       />
 
-      <Input
-        type="password"
-        label="Password"
-        placeholder="Enter your password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-        autoComplete="current-password"
-      />
+      <div>
+        <Input
+          type="password"
+          label="Password"
+          placeholder="Enter your password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+          autoComplete="current-password"
+        />
+        <div className="mt-1.5 text-right">
+          <Link
+            to="/forgot-password"
+            className="text-xs text-muted hover:text-foreground transition-colors"
+          >
+            Forgot password?
+          </Link>
+        </div>
+      </div>
 
       <Button type="submit" className="w-full" loading={isLoading}>
         Sign In
