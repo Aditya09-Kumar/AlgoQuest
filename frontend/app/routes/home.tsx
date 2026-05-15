@@ -126,8 +126,8 @@ export default function Home() {
       {/* Social Proof Bar - Live Stats */}
       <SocialProofBar stats={stats} />
 
-      {/* Countdown Timer Section */}
-      <Section variant="default" padding="md">
+      {/* Countdown Timer Section - temporarily disabled */}
+      {/* <Section variant="default" padding="md">
         <Container size="md">
           <ScrollReveal>
             <div className="text-center mb-8">
@@ -149,10 +149,10 @@ export default function Home() {
             />
           </ScrollReveal>
         </Container>
-      </Section>
+      </Section> */}
 
-      {/* Stats Section */}
-      <StatsSection stats={stats ?? undefined} />
+      {/* Stats Section - temporarily disabled */}
+      {/* <StatsSection stats={stats ?? undefined} /> */}
 
       {/* Problem/Agitation Section */}
       <Section variant="muted" padding="lg">
@@ -210,8 +210,8 @@ export default function Home() {
         </Container>
       </Section>
 
-      {/* Transformation Section */}
-      {(transformations && transformations.length > 0) && (
+      {/* Transformation Section - temporarily disabled */}
+      {/* {(transformations && transformations.length > 0) && (
         <Section variant="default" padding="lg">
           <Container>
             <ScrollReveal>
@@ -246,10 +246,10 @@ export default function Home() {
             </div>
           </Container>
         </Section>
-      )}
+      )} */}
 
-      {/* Features Section */}
-      {(whyDifferentCards && whyDifferentCards.length > 0) && (
+      {/* Features Section - temporarily disabled */}
+      {/* {(whyDifferentCards && whyDifferentCards.length > 0) && (
         <Section id="features" variant="muted" padding="lg">
           <Container>
             <ScrollReveal>
@@ -279,7 +279,7 @@ export default function Home() {
             </StaggerContainer>
           </Container>
         </Section>
-      )}
+      )} */}
 
       {/* Mentors Section */}
       {instructors.length > 0 && (
@@ -290,8 +290,8 @@ export default function Home() {
         />
       )}
 
-      {/* Cohorts Section */}
-      <Section id="cohorts" variant="default" padding="lg">
+      {/* Cohorts Section - temporarily disabled */}
+      {/* <Section id="cohorts" variant="default" padding="lg">
         <Container>
           <ScrollReveal>
             <div className="text-center mb-16">
@@ -315,7 +315,7 @@ export default function Home() {
             })}
           </StaggerContainer>
         </Container>
-      </Section>
+      </Section> */}
 
       {/* Salary Transformations - Interactive Reveal */}
       {salaryReveals.length > 0 && (
@@ -335,8 +335,8 @@ export default function Home() {
         />
       )}
 
-      {/* Bonus Stack */}
-      {bonuses.length > 0 && (
+      {/* Bonus Stack - temporarily disabled */}
+      {/* {bonuses.length > 0 && (
         <BonusStack
           bonuses={bonuses.map((b, i) => {
             // Map icon names to actual components
@@ -355,7 +355,7 @@ export default function Home() {
           title="Exclusive Bonuses"
           subtitle="Get instant access to these bonuses when you enroll today"
         />
-      )}
+      )} */}
 
       {/* Guarantee Section - temporarily disabled */}
       {/* <GuaranteeSection
