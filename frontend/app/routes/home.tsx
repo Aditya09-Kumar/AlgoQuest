@@ -1,41 +1,31 @@
-import { Link, useLoaderData } from "react-router";
+import { useLoaderData } from "react-router";
 import { api, type Cohort } from "~/lib/api";
-import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star, Zap, Package, Briefcase, Target, Code, Brain } from "lucide-react";
-
-// Map icon names to Lucide components for WhyDifferentCards
-const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
-  Rocket,
-  Zap,
-  Package,
-  Briefcase,
-  Users,
-  Target,
-  Award,
-  TrendingUp,
-  Code,
-  Brain,
-  BookOpen,
-};
-import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
-import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
-import { StatsSection, FAQSection, CTASection } from "~/components/sections";
 import { Footer } from "~/components/layout";
-import {
-  VideoHero,
-  CountdownTimer,
-  StickyHeader,
-  FloatingCTA,
-  FloatingCTADesktop,
-  LogoMarquee,
-  TestimonialWall,
-  SalaryRevealGrid,
-  SocialProofBar,
-  InstructorSection,
-  BonusStack,
-  // GuaranteeSection, // temporarily disabled
-} from "~/components/vsl";
+import { VideoHero, StickyHeader } from "~/components/vsl";
 
-// Loader fetches cohorts and landing page content from the API
+// -- Commented-out imports (restore when re-enabling sections) --
+// import { Link } from "react-router";
+// import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star, Zap, Package, Briefcase, Target, Code, Brain } from "lucide-react";
+// import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
+// import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
+// import { StatsSection, FAQSection, CTASection } from "~/components/sections";
+// import {
+//   CountdownTimer,
+//   FloatingCTA,
+//   FloatingCTADesktop,
+//   LogoMarquee,
+//   TestimonialWall,
+//   SalaryRevealGrid,
+//   SocialProofBar,
+//   InstructorSection,
+//   BonusStack,
+// } from "~/components/vsl";
+
+// -- Icon map for WhyDifferentCards (restore with sections above) --
+// const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
+//   Rocket, Zap, Package, Briefcase, Users, Target, Award, TrendingUp, Code, Brain, BookOpen,
+// };
+
 export async function loader() {
   const [cohortsResponse, content] = await Promise.all([
     api.getCohorts(),
@@ -53,11 +43,9 @@ export function meta() {
   return [
     { title },
     { name: "description", content: description },
-    // Open Graph
     { property: "og:title", content: title },
     { property: "og:description", content: description },
     { property: "og:image", content: image },
-    // Twitter
     { name: "twitter:title", content: title },
     { name: "twitter:description", content: description },
     { name: "twitter:image", content: image },
@@ -65,46 +53,32 @@ export function meta() {
 }
 
 export default function Home() {
-  const { cohorts, content } = useLoaderData<typeof loader>();
+  const { content } = useLoaderData<typeof loader>();
 
-  // Extract content with fallbacks
   const hero = content.hero;
   const countdown = content.countdown;
-  const companies = content.companies;
-  const instructors = content.instructors;
-  const testimonials = content.testimonials;
-  const salaryReveals = content.salaryReveals;
-  const bonuses = content.bonuses;
-  const faqs = content.faqs;
-  // const guarantee = content.guarantee; // temporarily disabled
-  const stats = content.stats;
-  const transformations = content.transformations;
-  const whyDifferentCards = content.whyDifferentCards;
 
-  // Parse enrollment deadline from ISO string
+  // Destructure remaining content for disabled sections
+  // const { companies, instructors, testimonials, salaryReveals, bonuses, faqs, stats, transformations, whyDifferentCards } = content;
+
   const enrollmentDeadline = countdown?.enrollmentDeadline
     ? new Date(countdown.enrollmentDeadline)
     : new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Sticky Header - appears after scrolling */}
+      {/* Sticky Header - always visible */}
       <StickyHeader
+        alwaysVisible
         countdownDate={enrollmentDeadline}
         urgencyText="Limited Seats"
       />
 
       {/* Floating CTA for mobile */}
-      <FloatingCTA
-        ctaText="Explore Cohorts"
-        ctaHref="#cohorts"
-      />
+      {/* <FloatingCTA ctaText="Explore Cohorts" ctaHref="#cohorts" /> */}
 
       {/* Floating CTA for desktop */}
-      <FloatingCTADesktop
-        ctaText="Explore Cohorts"
-        ctaHref="#cohorts"
-      />
+      {/* <FloatingCTADesktop ctaText="Explore Cohorts" ctaHref="#cohorts" /> */}
 
       {/* VSL Hero Section */}
       {hero && (
@@ -121,10 +95,10 @@ export default function Home() {
       )}
 
       {/* Logo Marquee - Credibility Bar */}
-      <LogoMarquee logos={companies} title="Our alumni work at top companies" />
+      {/* <LogoMarquee logos={companies} title="Our alumni work at top companies" /> */}
 
       {/* Social Proof Bar - Live Stats */}
-      <SocialProofBar stats={stats} />
+      {/* <SocialProofBar stats={stats} /> */}
 
       {/* Countdown Timer Section - temporarily disabled */}
       {/* <Section variant="default" padding="md">
@@ -143,10 +117,7 @@ export default function Home() {
                 Available
               </p>
             </div>
-            <CountdownTimer
-              targetDate={enrollmentDeadline}
-              variant="default"
-            />
+            <CountdownTimer targetDate={enrollmentDeadline} variant="default" />
           </ScrollReveal>
         </Container>
       </Section> */}
@@ -155,7 +126,7 @@ export default function Home() {
       {/* <StatsSection stats={stats ?? undefined} /> */}
 
       {/* Problem/Agitation Section */}
-      <Section variant="muted" padding="lg">
+      {/* <Section variant="muted" padding="lg">
         <Container>
           <ScrollReveal>
             <div className="text-center mb-12">
@@ -168,29 +139,12 @@ export default function Home() {
               </p>
             </div>
           </ScrollReveal>
-
           <StaggerContainer className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
             {[
-              {
-                icon: <Frown className="w-8 h-8" />,
-                title: "Stuck in tutorial hell",
-                description: "Watching 100+ hours but can't build anything real",
-              },
-              {
-                icon: <XCircle className="w-8 h-8" />,
-                title: "Rejected in interviews",
-                description: "Applied to 50+ companies, rejected from all",
-              },
-              {
-                icon: <RefreshCw className="w-8 h-8" />,
-                title: "Building CRUD apps",
-                description: "While others build systems serving millions",
-              },
-              {
-                icon: <Compass className="w-8 h-8" />,
-                title: "No mentor or guidance",
-                description: "Learning alone without feedback or direction",
-              },
+              { icon: <Frown className="w-8 h-8" />, title: "Stuck in tutorial hell", description: "Watching 100+ hours but can't build anything real" },
+              { icon: <XCircle className="w-8 h-8" />, title: "Rejected in interviews", description: "Applied to 50+ companies, rejected from all" },
+              { icon: <RefreshCw className="w-8 h-8" />, title: "Building CRUD apps", description: "While others build systems serving millions" },
+              { icon: <Compass className="w-8 h-8" />, title: "No mentor or guidance", description: "Learning alone without feedback or direction" },
             ].map((item, index) => (
               <StaggerItem key={index}>
                 <div className="flex items-start gap-4 p-6 bg-card border border-border rounded-2xl">
@@ -198,9 +152,7 @@ export default function Home() {
                     {item.icon}
                   </div>
                   <div>
-                    <h3 className="text-lg font-semibold text-foreground mb-1">
-                      {item.title}
-                    </h3>
+                    <h3 className="text-lg font-semibold text-foreground mb-1">{item.title}</h3>
                     <p className="text-muted">{item.description}</p>
                   </div>
                 </div>
@@ -208,7 +160,7 @@ export default function Home() {
             ))}
           </StaggerContainer>
         </Container>
-      </Section>
+      </Section> */}
 
       {/* Transformation Section - temporarily disabled */}
       {/* {(transformations && transformations.length > 0) && (
@@ -224,7 +176,6 @@ export default function Home() {
                 </h2>
               </div>
             </ScrollReveal>
-
             <div className="max-w-4xl mx-auto">
               <StaggerContainer className="space-y-4">
                 {transformations.map((item, index) => (
@@ -258,8 +209,7 @@ export default function Home() {
                   Why 20,000+ Engineers Chose Us
                 </h2>
                 <p className="text-muted max-w-2xl mx-auto">
-                  Our cohort-based programs are designed to maximize your learning and career
-                  outcomes.
+                  Our cohort-based programs are designed to maximize your learning and career outcomes.
                 </p>
               </div>
             </ScrollReveal>
@@ -282,13 +232,13 @@ export default function Home() {
       )} */}
 
       {/* Mentors Section */}
-      {instructors.length > 0 && (
+      {/* {instructors.length > 0 && (
         <InstructorSection
           instructors={instructors}
           title="Meet Our Mentors"
           subtitle="Learn from industry veterans who have built systems at the world's top companies"
         />
-      )}
+      )} */}
 
       {/* Cohorts Section - temporarily disabled */}
       {/* <Section id="cohorts" variant="default" padding="lg">
@@ -297,14 +247,12 @@ export default function Home() {
             <div className="text-center mb-16">
               <h2 className="text-3xl md:text-4xl font-bold mb-4">Choose Your Path</h2>
               <p className="text-muted max-w-2xl mx-auto">
-                Select the program that aligns with your career goals and start your
-                transformation journey.
+                Select the program that aligns with your career goals and start your transformation journey.
               </p>
             </div>
           </ScrollReveal>
           <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 pt-4">
             {cohorts.map((cohort) => {
-              // Find the most popular cohort by enrolled count
               const maxEnrolled = Math.max(...cohorts.map((c) => c.enrolledCount));
               const isPopular = cohort.enrolledCount === maxEnrolled;
               return (
@@ -317,29 +265,25 @@ export default function Home() {
         </Container>
       </Section> */}
 
-      {/* Salary Transformations - Interactive Reveal */}
-      {salaryReveals.length > 0 && (
-        <SalaryRevealGrid
-          reveals={salaryReveals}
-          title="Real Salary Transformations"
-        />
-      )}
+      {/* Salary Transformations */}
+      {/* {salaryReveals.length > 0 && (
+        <SalaryRevealGrid reveals={salaryReveals} title="Real Salary Transformations" />
+      )} */}
 
       {/* Testimonials Wall */}
-      {testimonials.length > 0 && (
+      {/* {testimonials.length > 0 && (
         <TestimonialWall
           testimonials={testimonials}
           title="Success Stories From Our Alumni"
           subtitle="Join thousands who transformed their careers with our cohort programs"
           showFilters={true}
         />
-      )}
+      )} */}
 
       {/* Bonus Stack - temporarily disabled */}
       {/* {bonuses.length > 0 && (
         <BonusStack
           bonuses={bonuses.map((b, i) => {
-            // Map icon names to actual components
             const iconMap: { [key: string]: React.ReactNode } = {
               FileText: <FileText key={i} className="w-6 h-6" />,
               Video: <Video key={i} className="w-6 h-6" />,
@@ -347,10 +291,7 @@ export default function Home() {
               MessageCircle: <MessageCircle key={i} className="w-6 h-6" />,
               Gift: <Gift key={i} className="w-6 h-6" />,
             };
-            return {
-              ...b,
-              icon: iconMap[b.iconName] || <Gift key={i} className="w-6 h-6" />,
-            };
+            return { ...b, icon: iconMap[b.iconName] || <Gift key={i} className="w-6 h-6" /> };
           })}
           title="Exclusive Bonuses"
           subtitle="Get instant access to these bonuses when you enroll today"
@@ -366,17 +307,17 @@ export default function Home() {
       /> */}
 
       {/* FAQ Section */}
-      <div id="faq">
+      {/* <div id="faq">
         <FAQSection faqs={faqs} />
-      </div>
+      </div> */}
 
       {/* Final CTA Section */}
-      <CTASection
+      {/* <CTASection
         title="Your Future Self Will Thank You"
         description={`Join ${stats?.totalEnrolled?.toLocaleString() ?? "5,000"}+ engineers who transformed their careers. ${countdown?.cohortName ?? "Next cohort"} starts ${countdown?.cohortStartDate ?? "February 1st"}.`}
         buttonText="Explore Cohorts"
         href="#cohorts"
-      />
+      /> */}
 
       {/* Footer */}
       <Footer contact={content.contact} />
@@ -384,131 +325,92 @@ export default function Home() {
   );
 }
 
-function FeatureCard({
-  icon,
-  title,
-  description,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  description: string;
-}) {
-  return (
-    <Card hover className="text-center h-full">
-      <CardContent className="pt-8">
-        <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 text-primary rounded-2xl mb-4">
-          {icon}
-        </div>
-        <h3 className="text-xl font-semibold mb-2 text-foreground">{title}</h3>
-        <p className="text-muted">{description}</p>
-      </CardContent>
-    </Card>
-  );
-}
+// -- Helper components (used by commented-out sections above) --
 
-function CohortCard({ cohort, isPopular = false }: { cohort: Cohort; isPopular?: boolean }) {
-  const formatPrice = (price: number) => {
-    return new Intl.NumberFormat("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 0,
-    }).format(price);
-  };
+// function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
+//   return (
+//     <Card hover className="text-center h-full">
+//       <CardContent className="pt-8">
+//         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 text-primary rounded-2xl mb-4">
+//           {icon}
+//         </div>
+//         <h3 className="text-xl font-semibold mb-2 text-foreground">{title}</h3>
+//         <p className="text-muted">{description}</p>
+//       </CardContent>
+//     </Card>
+//   );
+// }
 
-  return (
-    <div className="group relative h-full">
-      {/* Popular badge */}
-      {isPopular && (
-        <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
-          <div className="flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-semibold shadow-lg shadow-primary/30">
-            <Star className="w-3.5 h-3.5 fill-current" />
-            Most Popular
-          </div>
-        </div>
-      )}
-
-      <div className={`bg-card border rounded-2xl overflow-hidden h-full flex flex-col transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 ${isPopular ? "border-primary/50 shadow-lg shadow-primary/10" : "border-border"}`}>
-        {/* Image header */}
-        <div className="relative h-44 overflow-hidden">
-          <img
-            src={cohort.image}
-            alt={cohort.name}
-            className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-          />
-          {/* Subtle gradient overlay for better badge visibility */}
-          <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
-
-          {/* Duration badge */}
-          <div className="absolute top-3 left-3">
-            <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-medium">
-              <Clock className="w-3.5 h-3.5" />
-              {cohort.duration}
-            </div>
-          </div>
-
-          {/* Level badge */}
-          <div className="absolute top-3 right-3">
-            <div className={`px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-sm ${
-              cohort.level === "Beginner"
-                ? "bg-green-500/80 text-white"
-                : cohort.level === "Intermediate"
-                ? "bg-yellow-500/80 text-black"
-                : "bg-red-500/80 text-white"
-            }`}>
-              {cohort.level}
-            </div>
-          </div>
-        </div>
-
-        {/* Content */}
-        <div className="flex flex-col flex-1 p-6">
-          {/* Title and enrolled count */}
-          <div className="mb-3">
-            <h3 className="text-xl font-bold text-foreground mb-1">{cohort.name}</h3>
-            <div className="flex items-center gap-1.5 text-sm text-muted">
-              <Users className="w-4 h-4" />
-              <span>{cohort.enrolledCount.toLocaleString()}+ enrolled</span>
-            </div>
-          </div>
-
-          {/* Description */}
-          <p className="text-muted text-sm mb-4 line-clamp-2">{cohort.description}</p>
-
-          {/* Features */}
-          <ul className="space-y-2 mb-6 flex-1">
-            {cohort.features.slice(0, 3).map((feature, index) => (
-              <li key={index} className="flex items-center gap-2 text-sm text-muted">
-                <Check className="w-4 h-4 text-primary flex-shrink-0" />
-                {feature}
-              </li>
-            ))}
-          </ul>
-
-          {/* Price and CTA */}
-          <div className="pt-4 border-t border-border">
-            <div className="flex items-center justify-between mb-4">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-2xl font-bold text-foreground">{formatPrice(cohort.price)}</span>
-                  <span className="text-sm text-muted line-through">{formatPrice(cohort.originalPrice)}</span>
-                </div>
-                <p className="text-xs text-muted">Starts {cohort.startDate}</p>
-              </div>
-              <div className="flex items-center gap-1 bg-success/10 text-success px-2 py-1 rounded-full text-xs font-medium">
-                <TrendingUp className="w-3 h-3" />
-                {Math.round((1 - cohort.price / cohort.originalPrice) * 100)}% off
-              </div>
-            </div>
-            <Link to={`/cohort/${cohort.slug}`}>
-              <Button variant="primary" className="w-full group/btn">
-                View Details
-                <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover/btn:translate-x-1" />
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
+// function CohortCard({ cohort, isPopular = false }: { cohort: Cohort; isPopular?: boolean }) {
+//   const formatPrice = (price: number) =>
+//     new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(price);
+//
+//   return (
+//     <div className="group relative h-full">
+//       {isPopular && (
+//         <div className="absolute -top-3 left-1/2 -translate-x-1/2 z-10">
+//           <div className="flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-1.5 rounded-full text-sm font-semibold shadow-lg shadow-primary/30">
+//             <Star className="w-3.5 h-3.5 fill-current" />
+//             Most Popular
+//           </div>
+//         </div>
+//       )}
+//       <div className={`bg-card border rounded-2xl overflow-hidden h-full flex flex-col transition-all duration-300 hover:shadow-xl hover:shadow-primary/10 hover:-translate-y-1 ${isPopular ? "border-primary/50 shadow-lg shadow-primary/10" : "border-border"}`}>
+//         <div className="relative h-44 overflow-hidden">
+//           <img src={cohort.image} alt={cohort.name} className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" />
+//           <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-black/20" />
+//           <div className="absolute top-3 left-3">
+//             <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-sm text-white px-3 py-1.5 rounded-full text-xs font-medium">
+//               <Clock className="w-3.5 h-3.5" />
+//               {cohort.duration}
+//             </div>
+//           </div>
+//           <div className="absolute top-3 right-3">
+//             <div className={`px-3 py-1.5 rounded-full text-xs font-medium backdrop-blur-sm ${cohort.level === "Beginner" ? "bg-green-500/80 text-white" : cohort.level === "Intermediate" ? "bg-yellow-500/80 text-black" : "bg-red-500/80 text-white"}`}>
+//               {cohort.level}
+//             </div>
+//           </div>
+//         </div>
+//         <div className="flex flex-col flex-1 p-6">
+//           <div className="mb-3">
+//             <h3 className="text-xl font-bold text-foreground mb-1">{cohort.name}</h3>
+//             <div className="flex items-center gap-1.5 text-sm text-muted">
+//               <Users className="w-4 h-4" />
+//               <span>{cohort.enrolledCount.toLocaleString()}+ enrolled</span>
+//             </div>
+//           </div>
+//           <p className="text-muted text-sm mb-4 line-clamp-2">{cohort.description}</p>
+//           <ul className="space-y-2 mb-6 flex-1">
+//             {cohort.features.slice(0, 3).map((feature, index) => (
+//               <li key={index} className="flex items-center gap-2 text-sm text-muted">
+//                 <Check className="w-4 h-4 text-primary flex-shrink-0" />
+//                 {feature}
+//               </li>
+//             ))}
+//           </ul>
+//           <div className="pt-4 border-t border-border">
+//             <div className="flex items-center justify-between mb-4">
+//               <div>
+//                 <div className="flex items-center gap-2">
+//                   <span className="text-2xl font-bold text-foreground">{formatPrice(cohort.price)}</span>
+//                   <span className="text-sm text-muted line-through">{formatPrice(cohort.originalPrice)}</span>
+//                 </div>
+//                 <p className="text-xs text-muted">Starts {cohort.startDate}</p>
+//               </div>
+//               <div className="flex items-center gap-1 bg-success/10 text-success px-2 py-1 rounded-full text-xs font-medium">
+//                 <TrendingUp className="w-3 h-3" />
+//                 {Math.round((1 - cohort.price / cohort.originalPrice) * 100)}% off
+//               </div>
+//             </div>
+//             <Link to={`/cohort/${cohort.slug}`}>
+//               <Button variant="primary" className="w-full group/btn">
+//                 View Details
+//                 <ArrowRight className="w-4 h-4 ml-2 transition-transform group-hover/btn:translate-x-1" />
+//               </Button>
+//             </Link>
+//           </div>
+//         </div>
+//       </div>
+//     </div>
+//   );
+// }
