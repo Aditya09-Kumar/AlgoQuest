@@ -100,7 +100,7 @@ export default function Home() {
       {/* Social Proof Bar - Live Stats */}
       {/* <SocialProofBar stats={stats} /> */}
 
-      {/* Countdown Timer Section */}
+      {/* Countdown Timer Section - temporarily disabled */}
       {/* <Section variant="default" padding="md">
         <Container size="md">
           <ScrollReveal>
@@ -122,7 +122,7 @@ export default function Home() {
         </Container>
       </Section> */}
 
-      {/* Stats Section */}
+      {/* Stats Section - temporarily disabled */}
       {/* <StatsSection stats={stats ?? undefined} /> */}
 
       {/* Problem/Agitation Section */}
@@ -162,7 +162,7 @@ export default function Home() {
         </Container>
       </Section> */}
 
-      {/* Transformation Section */}
+      {/* Transformation Section - temporarily disabled */}
       {/* {(transformations && transformations.length > 0) && (
         <Section variant="default" padding="lg">
           <Container>
@@ -199,7 +199,7 @@ export default function Home() {
         </Section>
       )} */}
 
-      {/* Features Section */}
+      {/* Features Section - temporarily disabled */}
       {/* {(whyDifferentCards && whyDifferentCards.length > 0) && (
         <Section id="features" variant="muted" padding="lg">
           <Container>
@@ -240,7 +240,7 @@ export default function Home() {
         />
       )} */}
 
-      {/* Cohorts Section */}
+      {/* Cohorts Section - temporarily disabled */}
       {/* <Section id="cohorts" variant="default" padding="lg">
         <Container>
           <ScrollReveal>
@@ -280,7 +280,7 @@ export default function Home() {
         />
       )} */}
 
-      {/* Bonus Stack */}
+      {/* Bonus Stack - temporarily disabled */}
       {/* {bonuses.length > 0 && (
         <BonusStack
           bonuses={bonuses.map((b, i) => {
