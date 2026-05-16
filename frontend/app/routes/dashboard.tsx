@@ -205,10 +205,20 @@ export default function Dashboard() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {enrolledCohorts.map(({ enrollment, cohort, batch }) => (
                   <Card key={enrollment.id} className="overflow-hidden">
-                    {/* Course Header with Icon */}
-                    <div className={`p-4 bg-gradient-to-r ${cohort?.color || "from-primary to-primary"}`}>
-                      <div className="flex items-center justify-between">
-                        <span className="text-3xl">{cohort?.icon || "📚"}</span>
+                    {/* Course Banner */}
+                    <div className="relative h-28 overflow-hidden">
+                      {cohort?.image ? (
+                        <img
+                          src={cohort.image}
+                          alt={cohort.name}
+                          className="w-full h-full object-cover"
+                        />
+                      ) : (
+                        <div className={`h-full bg-gradient-to-r ${cohort?.color || "from-primary to-primary"}`} />
+                      )}
+                      <div className="absolute inset-0 bg-black/40" />
+                      <div className="absolute inset-0 flex items-end justify-between p-3">
+                        <span className="text-2xl">{cohort?.icon || "📚"}</span>
                         <Badge
                           variant={
                             enrollment.status === "active"
