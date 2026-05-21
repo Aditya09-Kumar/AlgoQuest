@@ -159,6 +159,10 @@ class Notes(models.Model):
     )
     file_type = models.CharField(max_length=10, choices=FILE_TYPE_CHOICES, default='pdf')
     file_size_bytes = models.PositiveIntegerField(default=0)
+    allow_download = models.BooleanField(
+        default=True,
+        help_text="Allow students to download this file. Uncheck to make it view-only."
+    )
     order = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -203,3 +207,29 @@ class MCQ(models.Model):
 
     def __str__(self):
         return f"MCQ: {self.question[:60]}..."
+
+
+class HTMLEmbed(models.Model):
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='embeds')
+    title = models.CharField(
+        max_length=300,
+        blank=True,
+        help_text="Optional label shown above the embed (e.g. 'Interactive Demo', 'Coding Exercise')."
+    )
+    embed_html = models.TextField(
+        help_text=(
+            "Paste raw HTML here — an <iframe> snippet, a CodeSandbox embed, a Figma frame, "
+            "a Loom video, a Google Form, etc. The HTML is rendered as-is inside the lesson."
+        )
+    )
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order']
+        verbose_name = 'HTML Embed'
+        verbose_name_plural = 'HTML Embeds'
+
+    def __str__(self):
+        label = self.title or f"Embed #{self.pk}"
+        return f"{label} — {self.lesson.title}"

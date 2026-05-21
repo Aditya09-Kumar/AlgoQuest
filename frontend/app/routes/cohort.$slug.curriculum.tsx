@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
-import { api, type CurriculumModule, type CurriculumLesson, type CurriculumMCQ, type CurriculumResponse } from "~/lib/api";
+import { api, type CurriculumModule, type CurriculumLesson, type CurriculumMCQ, type CurriculumResponse, type CurriculumEmbed } from "~/lib/api";
 import {
   Play,
   FileText,
@@ -204,17 +204,16 @@ function NotesViewer({ notes }: { notes: NonNullable<CurriculumLesson["notes"]> 
                     }
                   </button>
                 )}
-                {hasFile ? (
+                {hasFile && note.allowDownload ? (
                   <a
                     href={note.fileUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
+                    download
                     className="flex items-center gap-1.5 text-xs text-primary hover:underline"
                   >
                     <Download className="w-3.5 h-3.5" />
                     Download
                   </a>
-                ) : (
+                ) : hasFile && !note.allowDownload ? null : (
                   <span className="text-xs text-muted italic">No file</span>
                 )}
               </div>
@@ -257,6 +256,26 @@ function NotesViewer({ notes }: { notes: NonNullable<CurriculumLesson["notes"]> 
         );
       })}
     </ul>
+  );
+}
+
+
+function EmbedViewer({ embeds }: { embeds: CurriculumEmbed[] }) {
+  if (embeds.length === 0) return null;
+  return (
+    <div className="space-y-6">
+      {embeds.map((embed) => (
+        <div key={embed.id}>
+          {embed.title && (
+            <p className="text-sm font-medium text-foreground mb-2">{embed.title}</p>
+          )}
+          <div
+            className="w-full [&_iframe]:w-full [&_iframe]:border-0 [&_iframe]:rounded-lg"
+            dangerouslySetInnerHTML={{ __html: embed.embedHtml }}
+          />
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -391,6 +410,7 @@ function LessonContent({ lesson }: { lesson: CurriculumLesson }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
   const showMCQ = !!(lesson.mcqs && lesson.mcqs.length > 0);
+  const showEmbeds = !!(lesson.embeds && lesson.embeds.length > 0);
 
   return (
     <div className="space-y-8">
@@ -438,6 +458,10 @@ function LessonContent({ lesson }: { lesson: CurriculumLesson }) {
           </h2>
           <NotesViewer notes={lesson.notes} />
         </div>
+      )}
+
+      {showEmbeds && lesson.embeds && (
+        <EmbedViewer embeds={lesson.embeds} />
       )}
 
       {showMCQ && lesson.mcqs && (
