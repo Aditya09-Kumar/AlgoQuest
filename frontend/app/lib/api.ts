@@ -524,8 +524,46 @@ export const api = {
     _mcqId: number,
     _selectedAnswer: number
   ): Promise<{ correct: boolean; correctAnswer: number; explanation: string }> {
- 
+
     throw new Error("MCQ submission not yet implemented");
+  },
+
+  async fetchProfile(): Promise<ProfileData> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<ProfileData>("/api/profile", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async updateProfile(data: Partial<{
+    name: string;
+    phone: string;
+    bio: string;
+    linkedinUrl: string;
+    githubUrl: string;
+    location: string;
+    websiteUrl: string;
+  }>): Promise<{ user: ProfileUser }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ user: ProfileUser }>("/api/profile", {
+      method: "PATCH",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async markLessonComplete(lessonId: number): Promise<{ completed: boolean; streakDay: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ completed: boolean; streakDay: number }>(
+      `/api/progress/lesson/${lessonId}/complete`,
+      {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      }
+    );
   },
 };
 
@@ -589,6 +627,80 @@ export interface CurriculumResponse {
   cohort: { id: number; name: string; slug: string };
   isEnrolled: boolean;
   modules: CurriculumModule[];
+}
+
+
+export interface ProfileUser {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  avatar: string;
+  bio: string;
+  linkedinUrl: string;
+  githubUrl: string;
+  location: string;
+  websiteUrl: string;
+  dateJoined: string;
+}
+
+export interface ProfileLesson {
+  id: number;
+  title: string;
+  lessonType: "video" | "notes" | "mcq" | "mixed";
+  completed: boolean;
+  completedAt: string | null;
+}
+
+export interface ProfileModule {
+  id: number;
+  title: string;
+  order: number;
+  lessonsCompleted: number;
+  totalLessons: number;
+  lessons: ProfileLesson[];
+}
+
+export interface ProfileEnrollment {
+  cohortSlug: string;
+  cohortName: string;
+  cohortIcon: string;
+  cohortColor: string;
+  status: string;
+  enrolledAt: string;
+  batchName: string | null;
+  batchStartDate: string | null;
+  lessonsCompleted: number;
+  totalLessons: number;
+  progressPercent: number;
+  modules: ProfileModule[];
+}
+
+export interface ProfileBadge {
+  id: string;
+  name: string;
+  description: string;
+  icon: string;
+  unlocked: boolean;
+  unlockedAt: string | null;
+}
+
+export interface ProfileData {
+  user: ProfileUser;
+  stats: {
+    totalEnrollments: number;
+    lessonsCompleted: number;
+    totalLessons: number;
+    currentStreak: number;
+    longestStreak: number;
+    totalActiveDays: number;
+    mcqAccuracy: number;
+    totalMcqAttempts: number;
+  };
+  enrollments: ProfileEnrollment[];
+  activityHeatmap: { date: string; count: number }[];
+  recentActivity: { lessonTitle: string; cohortName: string; completedAt: string }[];
+  badges: ProfileBadge[];
 }
 
 export type {

@@ -11,6 +11,11 @@ class User(AbstractUser):
     """Extended user model with additional fields."""
     phone = models.CharField(max_length=15, blank=True)
     avatar = models.URLField(blank=True)
+    bio = models.TextField(blank=True)
+    linkedin_url = models.URLField(blank=True)
+    github_url = models.URLField(blank=True)
+    location = models.CharField(max_length=100, blank=True)
+    website_url = models.URLField(blank=True)
 
     class Meta:
         db_table = 'users'

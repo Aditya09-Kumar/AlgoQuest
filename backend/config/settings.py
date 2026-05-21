@@ -49,6 +49,7 @@ INSTALLED_APPS = [
     'content',
     'batches',
     'curriculum',
+    'progress',
 ]
 
 MIDDLEWARE = [
