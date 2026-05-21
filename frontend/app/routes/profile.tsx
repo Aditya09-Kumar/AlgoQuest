@@ -759,7 +759,7 @@ export default function Profile() {
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      navigate("/signin");
+      navigate("/signin?redirect=/profile");
     }
   }, [authLoading, isAuthenticated, navigate]);
 

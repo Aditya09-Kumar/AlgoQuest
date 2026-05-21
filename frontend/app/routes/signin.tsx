@@ -1,4 +1,4 @@
-import { useNavigate, Link } from "react-router";
+import { useNavigate, useSearchParams, Link } from "react-router";
 import { LoginForm } from "~/components/auth";
 import { useAuth } from "~/lib/auth";
 import { useEffect } from "react";
@@ -12,13 +12,16 @@ export function meta() {
 
 export default function SignIn() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { isAuthenticated, isLoading } = useAuth();
+
+  const redirectTo = searchParams.get("redirect") || "/dashboard";
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      navigate("/dashboard", { replace: true });
+      navigate(redirectTo, { replace: true });
     }
-  }, [isAuthenticated, isLoading, navigate]);
+  }, [isAuthenticated, isLoading, navigate, redirectTo]);
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center px-4">
@@ -33,7 +36,7 @@ export default function SignIn() {
 
         <div className="bg-[#1a1a1a] border border-gray-800 rounded-2xl p-8">
           <LoginForm
-            onSuccess={() => navigate("/dashboard")}
+            onSuccess={() => navigate(redirectTo, { replace: true })}
             onSwitchToSignup={() => navigate("/signup")}
           />
         </div>

@@ -469,10 +469,10 @@ export default function CurriculumPage() {
 
   const lessonIdParam = searchParams.get("lesson");
 
-  // Redirect unauthenticated users
+  // Redirect unauthenticated users to signin, preserving destination
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      navigate(`/cohort/${slug}`);
+      navigate(`/signin?redirect=/cohort/${slug}/curriculum`);
     }
   }, [authLoading, isAuthenticated, navigate, slug]);
 

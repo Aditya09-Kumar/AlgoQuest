@@ -30,10 +30,10 @@ export default function Dashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Redirect to home if not authenticated
+  // Redirect to signin if not authenticated
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
-      navigate("/");
+      navigate("/signin?redirect=/dashboard");
     }
   }, [authLoading, isAuthenticated, navigate]);
 
