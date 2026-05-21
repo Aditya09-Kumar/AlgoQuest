@@ -587,6 +587,14 @@ export interface CurriculumNotes {
   fileType: string;
   fileSizeBytes: number;
   fileSizeDisplay: string;
+  allowDownload: boolean;
+  order: number;
+}
+
+export interface CurriculumEmbed {
+  id: number;
+  title: string;
+  embedHtml: string;
   order: number;
 }
 
@@ -611,6 +619,7 @@ export interface CurriculumLesson {
   video?: CurriculumVideo | null;
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
+  embeds?: CurriculumEmbed[];
 }
 
 export interface CurriculumModule {

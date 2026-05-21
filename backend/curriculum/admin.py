@@ -2,7 +2,7 @@ import json
 from django import forms
 from django.contrib import admin
 from django.utils.safestring import mark_safe
-from .models import Module, Lesson, Video, Notes, MCQ
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed
 
 
 
@@ -160,7 +160,28 @@ class VideoInline(admin.StackedInline):
 class NotesInline(admin.StackedInline):
     model = Notes
     form = NotesAdminForm
-    fields = ('title', 'file_url', 'file', 'file_type', 'file_size_bytes', 'order')
+    fields = ('title', 'file_url', 'file', 'file_type', 'file_size_bytes', 'allow_download', 'order')
+    extra = 0
+
+
+class HTMLEmbedInlineForm(forms.ModelForm):
+    embed_html = forms.CharField(
+        widget=forms.Textarea(attrs={
+            'rows': 6,
+            'style': 'width:100%; resize:vertical; max-height:300px; font-family:monospace; font-size:13px;',
+        }),
+        help_text="Paste raw HTML here — an &lt;iframe&gt; snippet, Loom, Figma, CodeSandbox, Google Form, etc."
+    )
+
+    class Meta:
+        model = HTMLEmbed
+        fields = '__all__'
+
+
+class HTMLEmbedInline(admin.StackedInline):
+    model = HTMLEmbed
+    form = HTMLEmbedInlineForm
+    fields = ('title', 'embed_html', 'order')
     extra = 0
 
 
@@ -211,7 +232,7 @@ class LessonAdmin(admin.ModelAdmin):
     list_display = ('title', 'module', 'module_cohort', 'order', 'lesson_type', 'is_published', 'is_free_preview')
     list_filter = ('module__cohort', 'lesson_type', 'is_published')
     search_fields = ('title', 'module__title')
-    inlines = [VideoInline, NotesInline, MCQInline]
+    inlines = [VideoInline, NotesInline, MCQInline, HTMLEmbedInline]
 
     def module_cohort(self, obj):
         return obj.module.cohort.name
@@ -241,3 +262,12 @@ class MCQAdmin(admin.ModelAdmin):
     list_display = ('__str__', 'lesson', 'order')
     search_fields = ('question', 'lesson__title')
     fields = ('lesson', 'question', 'options', 'correct_answer', 'explanation', 'order')
+
+
+@admin.register(HTMLEmbed)
+class HTMLEmbedAdmin(admin.ModelAdmin):
+    form = HTMLEmbedInlineForm
+    list_display = ('__str__', 'lesson', 'order', 'created_at')
+    list_filter = ('lesson__module__cohort',)
+    search_fields = ('title', 'lesson__title')
+    fields = ('lesson', 'title', 'embed_html', 'order')

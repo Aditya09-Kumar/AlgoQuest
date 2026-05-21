@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Module, Lesson, Video, Notes, MCQ
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed
 
 
 def _absolute_url(url, context):
@@ -41,13 +41,22 @@ class NotesSerializer(serializers.ModelSerializer):
     fileType = serializers.CharField(source='file_type')
     fileSizeBytes = serializers.IntegerField(source='file_size_bytes')
     fileSizeDisplay = serializers.CharField(source='file_size_display')
+    allowDownload = serializers.BooleanField(source='allow_download')
 
     class Meta:
         model = Notes
-        fields = ('id', 'title', 'fileUrl', 'fileType', 'fileSizeBytes', 'fileSizeDisplay', 'order')
+        fields = ('id', 'title', 'fileUrl', 'fileType', 'fileSizeBytes', 'fileSizeDisplay', 'allowDownload', 'order')
 
     def get_fileUrl(self, obj):
         return _absolute_url(obj.effective_file_url, self.context)
+
+
+class HTMLEmbedSerializer(serializers.ModelSerializer):
+    embedHtml = serializers.CharField(source='embed_html')
+
+    class Meta:
+        model = HTMLEmbed
+        fields = ('id', 'title', 'embedHtml', 'order')
 
 
 class MCQSerializer(serializers.ModelSerializer):
@@ -70,10 +79,11 @@ class LessonSerializer(serializers.ModelSerializer):
     video = serializers.SerializerMethodField()
     notes = serializers.SerializerMethodField()
     mcqs = serializers.SerializerMethodField()
+    embeds = serializers.SerializerMethodField()
 
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'video', 'notes', 'mcqs')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'video', 'notes', 'mcqs', 'embeds')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -85,6 +95,9 @@ class LessonSerializer(serializers.ModelSerializer):
 
     def get_mcqs(self, obj):
         return MCQWithAnswerSerializer(obj.mcqs.all(), many=True, context=self.context).data
+
+    def get_embeds(self, obj):
+        return HTMLEmbedSerializer(obj.embeds.all(), many=True, context=self.context).data
 
 
 class LockedLessonSerializer(serializers.ModelSerializer):
