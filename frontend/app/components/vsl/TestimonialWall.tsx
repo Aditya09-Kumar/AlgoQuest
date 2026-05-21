@@ -261,13 +261,13 @@ function TestimonialModal({
           initial={{ scale: 0.9, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
           exit={{ scale: 0.9, opacity: 0 }}
-          className="bg-card border border-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
+          className="relative bg-card border border-border rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Close button */}
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 w-10 h-10 bg-surface-2 rounded-full flex items-center justify-center text-muted hover:text-foreground transition-colors"
+            className="absolute top-4 right-4 z-10 w-10 h-10 bg-surface-2 rounded-full flex items-center justify-center text-muted hover:text-foreground transition-colors"
           >
             <X className="w-5 h-5" />
           </button>

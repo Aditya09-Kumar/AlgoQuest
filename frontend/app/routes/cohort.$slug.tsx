@@ -353,13 +353,13 @@ export default function CohortPage() {
               </p>
 
               {/* CTA and Price */}
-              <div className="flex flex-wrap items-center gap-6">
+              <div className="flex flex-col sm:flex-row sm:flex-wrap sm:items-center gap-4 sm:gap-6">
                 {isEnrolled ? (
                   <>
                     <Link to="/dashboard">
                       <Button
                         size="lg"
-                        className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20"
+                        className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20 w-full sm:w-auto"
                       >
                         Go to Dashboard
                       </Button>
@@ -379,16 +379,16 @@ export default function CohortPage() {
                     <Button
                       onClick={handleEnrollClick}
                       size="lg"
-                      className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20"
+                      className="bg-white text-gray-900 hover:bg-white/90 shadow-xl shadow-black/20 w-full sm:w-auto"
                     >
                       Enroll Now
                     </Button>
                     <div className="text-white">
-                      <div className="flex items-center gap-3">
-                        <span className="text-3xl font-bold">₹{cohort.price.toLocaleString()}</span>
+                      <div className="flex items-center gap-2 sm:gap-3 flex-wrap">
+                        <span className="text-2xl sm:text-3xl font-bold">₹{cohort.price.toLocaleString()}</span>
                         <div className="flex flex-col">
                           <span className="text-xs text-white/50">Regular price</span>
-                          <span className="text-lg text-white/70 line-through">₹{cohort.originalPrice.toLocaleString()}</span>
+                          <span className="text-base sm:text-lg text-white/70 line-through">₹{cohort.originalPrice.toLocaleString()}</span>
                         </div>
                         <span className="flex items-center gap-1 bg-green-500 text-white px-2 py-1 rounded-full text-xs font-bold">
                           <TrendingUp className="w-3 h-3" />
@@ -599,7 +599,7 @@ export default function CohortPage() {
                   </p>
                 </div>
               </ScrollReveal>
-              <StaggerContainer className="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto pt-4">
+              <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-5xl mx-auto pt-4">
                 {pricingPlans.map((plan) => (
                   <StaggerItem key={plan.id}>
                     <PricingCard
@@ -616,7 +616,7 @@ export default function CohortPage() {
               </StaggerContainer>
 
               {/* Trust badges */}
-              <div className="flex flex-wrap justify-center gap-8 mt-12 pt-12 border-t border-border">
+              <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-4 sm:gap-8 mt-12 pt-12 border-t border-border items-center">
                 <div className="flex items-center gap-2 text-muted">
                   <Check className="w-5 h-5 text-success" />
                   <span>7-day money-back guarantee</span>
@@ -999,8 +999,8 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
 
   // Confirmation screen
   return (
-    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-      <div className={cn("max-w-lg w-full bg-gradient-to-br from-gray-900 to-black rounded-2xl", primaryGlow)}>
+    <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
+      <div className={cn("max-w-lg w-full bg-gradient-to-br from-gray-900 to-black rounded-2xl my-auto", primaryGlow)}>
         <div className="flex items-center justify-between p-6 border-b border-white/10">
           <h2 className="text-xl font-bold text-white">Confirm Your Order</h2>
           <button onClick={onClose} className="text-gray-400 hover:text-white transition">
@@ -1027,18 +1027,18 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
             <h4 className="text-sm font-medium text-gray-400 mb-3">Billing Details</h4>
             {isAuthenticated && user ? (
               <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-400">Name</span>
-                  <span className="text-white">{user.name}</span>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-400 flex-shrink-0">Name</span>
+                  <span className="text-white text-right truncate">{user.name}</span>
                 </div>
-                <div className="flex justify-between text-sm">
-                  <span className="text-gray-400">Email</span>
-                  <span className="text-white">{user.email}</span>
+                <div className="flex justify-between gap-3 text-sm">
+                  <span className="text-gray-400 flex-shrink-0">Email</span>
+                  <span className="text-white text-right break-all">{user.email}</span>
                 </div>
                 {user.phone && (
-                  <div className="flex justify-between text-sm">
-                    <span className="text-gray-400">Phone</span>
-                    <span className="text-white">{user.phone}</span>
+                  <div className="flex justify-between gap-3 text-sm">
+                    <span className="text-gray-400 flex-shrink-0">Phone</span>
+                    <span className="text-white text-right">{user.phone}</span>
                   </div>
                 )}
               </div>

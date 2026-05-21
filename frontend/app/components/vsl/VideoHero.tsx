@@ -250,7 +250,7 @@ export function VideoHero({
           className="mb-12"
         >
           <a href={ctaHref}>
-            <Button size="lg" glow className="text-lg px-10 py-6 relative overflow-hidden group">
+            <Button size="lg" glow className="text-base sm:text-lg px-6 sm:px-10 py-4 sm:py-6 relative overflow-hidden group">
               <span className="relative z-10">{ctaText}</span>
               {/* Shine effect */}
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
@@ -274,7 +274,7 @@ export function VideoHero({
                 transition={{ delay: 1.2 + index * 0.1 }}
                 className="text-center"
               >
-                <div className="text-3xl md:text-4xl font-bold text-white mb-1">
+                <div className="text-2xl md:text-4xl font-bold text-white mb-1">
                   {stat.value}
                 </div>
                 <div className="text-sm text-white/60">{stat.label}</div>

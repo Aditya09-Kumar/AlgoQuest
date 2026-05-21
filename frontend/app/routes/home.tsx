@@ -139,7 +139,8 @@ export default function Home() {
               </p>
             </div>
           </ScrollReveal>
-          <StaggerContainer className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
+
+          <StaggerContainer className="grid sm:grid-cols-2 gap-4 sm:gap-6 max-w-4xl mx-auto">
             {[
               { icon: <Frown className="w-8 h-8" />, title: "Stuck in tutorial hell", description: "Watching 100+ hours but can't build anything real" },
               { icon: <XCircle className="w-8 h-8" />, title: "Rejected in interviews", description: "Applied to 50+ companies, rejected from all" },
@@ -180,14 +181,14 @@ export default function Home() {
               <StaggerContainer className="space-y-4">
                 {transformations.map((item, index) => (
                   <StaggerItem key={index}>
-                    <div className="flex items-center gap-4 p-4 bg-card border border-border rounded-xl">
-                      <div className="flex-1 text-right">
+                    <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 p-4 bg-card border border-border rounded-xl">
+                      <div className="flex-1 text-center sm:text-right w-full">
                         <span className="text-muted line-through">{item.before}</span>
                       </div>
-                      <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
-                        <ArrowRight className="w-6 h-6 text-primary" />
+                      <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
+                        <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-primary rotate-90 sm:rotate-0" />
                       </div>
-                      <div className="flex-1">
+                      <div className="flex-1 text-center sm:text-left w-full">
                         <span className="text-foreground font-semibold">{item.after}</span>
                       </div>
                     </div>
@@ -213,7 +214,7 @@ export default function Home() {
                 </p>
               </div>
             </ScrollReveal>
-            <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+            <StaggerContainer className="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6 lg:gap-8">
               {whyDifferentCards.map((card, index) => {
                 const IconComponent = iconMap[card.iconName] || Rocket;
                 return (
@@ -251,7 +252,7 @@ export default function Home() {
               </p>
             </div>
           </ScrollReveal>
-          <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 pt-4">
+          <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 pt-4">
             {cohorts.map((cohort) => {
               const maxEnrolled = Math.max(...cohorts.map((c) => c.enrolledCount));
               const isPopular = cohort.enrolledCount === maxEnrolled;
@@ -325,17 +326,15 @@ export default function Home() {
   );
 }
 
-// -- Helper components (used by commented-out sections above) --
-
 // function FeatureCard({ icon, title, description }: { icon: React.ReactNode; title: string; description: string }) {
 //   return (
 //     <Card hover className="text-center h-full">
-//       <CardContent className="pt-8">
-//         <div className="inline-flex items-center justify-center w-16 h-16 bg-primary/10 text-primary rounded-2xl mb-4">
+//       <CardContent className="pt-5 sm:pt-8 px-3 sm:px-6">
+//         <div className="inline-flex items-center justify-center w-12 h-12 sm:w-16 sm:h-16 bg-primary/10 text-primary rounded-2xl mb-3 sm:mb-4">
 //           {icon}
 //         </div>
-//         <h3 className="text-xl font-semibold mb-2 text-foreground">{title}</h3>
-//         <p className="text-muted">{description}</p>
+//         <h3 className="text-base sm:text-xl font-semibold mb-1 sm:mb-2 text-foreground">{title}</h3>
+//         <p className="text-muted text-sm sm:text-base">{description}</p>
 //       </CardContent>
 //     </Card>
 //   );

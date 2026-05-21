@@ -98,35 +98,35 @@ export function BonusStack({
 
 function BonusCard({ bonus, index }: { bonus: Bonus; index: number }) {
   return (
-    <div className="bg-card border border-border rounded-2xl p-6 hover:border-primary/50 transition-colors group">
-      <div className="flex items-start gap-4">
+    <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 hover:border-primary/50 transition-colors group">
+      <div className="flex items-start gap-3 sm:gap-4">
         {/* Icon */}
-        <div className="w-12 h-12 bg-primary/20 rounded-xl flex items-center justify-center text-primary flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
+        <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/20 rounded-xl flex items-center justify-center text-primary flex-shrink-0 group-hover:bg-primary group-hover:text-white transition-colors">
           {bonus.icon}
         </div>
 
         {/* Content */}
-        <div className="flex-1">
-          <div className="flex items-start justify-between gap-4 mb-2">
-            <div>
+        <div className="flex-1 min-w-0">
+          <div className="flex items-start justify-between gap-3 mb-2 flex-wrap">
+            <div className="flex-1 min-w-0">
               <Badge variant="default" size="sm" className="mb-2">
                 Bonus #{index}
               </Badge>
-              <h3 className="text-lg font-semibold text-foreground">
+              <h3 className="text-base sm:text-lg font-semibold text-foreground">
                 {bonus.title}
               </h3>
             </div>
             <div className="text-right flex-shrink-0">
-              <p className="text-sm text-muted">Value</p>
-              <p className="text-xl font-bold text-primary">{bonus.value}</p>
+              <p className="text-xs text-muted">Value</p>
+              <p className="text-lg sm:text-xl font-bold text-primary">{bonus.value}</p>
             </div>
           </div>
 
-          <p className="text-muted text-sm mb-4">{bonus.description}</p>
+          <p className="text-muted text-sm mb-3">{bonus.description}</p>
 
           {/* Features */}
           {bonus.features && bonus.features.length > 0 && (
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5 sm:gap-2">
               {bonus.features.map((feature, i) => (
                 <div
                   key={i}

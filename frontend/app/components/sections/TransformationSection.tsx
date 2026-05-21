@@ -40,14 +40,14 @@ export function TransformationSection({
           <StaggerContainer className="space-y-4">
             {transformations.map((item, index) => (
               <StaggerItem key={index}>
-                <div className="flex items-center gap-4 p-4 bg-card border border-border rounded-xl hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all">
-                  <div className="flex-1 text-right">
+                <div className="flex flex-col sm:flex-row items-center gap-2 sm:gap-4 p-4 bg-card border border-border rounded-xl hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5 transition-all">
+                  <div className="flex-1 text-center sm:text-right w-full">
                     <span className="text-muted line-through">{item.before}</span>
                   </div>
-                  <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
-                    <ArrowRight className="w-6 h-6 text-primary" />
+                  <div className="w-10 h-10 sm:w-12 sm:h-12 bg-primary/20 rounded-full flex items-center justify-center flex-shrink-0">
+                    <ArrowRight className="w-5 h-5 sm:w-6 sm:h-6 text-primary rotate-90 sm:rotate-0" />
                   </div>
-                  <div className="flex-1">
+                  <div className="flex-1 text-center sm:text-left w-full">
                     <span className="text-foreground font-semibold">{item.after}</span>
                   </div>
                 </div>

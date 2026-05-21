@@ -133,7 +133,7 @@ export function SocialProofBar({ className, stats }: SocialProofBarProps) {
             initial={{ x: -100, opacity: 0 }}
             animate={{ x: 0, opacity: 1 }}
             exit={{ x: -100, opacity: 0 }}
-            className="fixed bottom-24 left-4 z-40 md:bottom-8"
+            className="fixed bottom-28 left-4 z-40 md:bottom-8"
           >
             <div className="bg-card border border-border rounded-xl p-4 shadow-lg flex items-center gap-3 max-w-xs">
               <div className="w-10 h-10 bg-success/20 rounded-full flex items-center justify-center flex-shrink-0">

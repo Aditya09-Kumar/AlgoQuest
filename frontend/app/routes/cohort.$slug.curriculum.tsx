@@ -18,6 +18,8 @@ import {
   Eye,
   EyeOff,
   ExternalLink,
+  Menu,
+  X as XIcon,
 } from "lucide-react";
 
 export function meta() {
@@ -52,7 +54,7 @@ function Sidebar({
     setCollapsed((prev) => ({ ...prev, [moduleId]: !prev[moduleId] }));
 
   return (
-    <nav className="h-full overflow-y-auto bg-surface-1 border-r border-border flex flex-col">
+    <nav className="h-full overflow-y-auto bg-surface-1 flex flex-col">
       <div className="p-4 border-b border-border">
         <p className="text-xs font-semibold text-muted uppercase tracking-wider">Course Content</p>
       </div>
@@ -182,15 +184,15 @@ function NotesViewer({ notes }: { notes: NonNullable<CurriculumLesson["notes"]> 
         return (
           <li key={note.id} className="rounded-lg border border-border bg-surface-1 overflow-hidden">
             {/* Row */}
-            <div className="flex items-center justify-between p-4">
-              <div className="flex items-center gap-3">
+            <div className="flex items-start justify-between gap-3 p-4">
+              <div className="flex items-center gap-3 min-w-0">
                 <FileText className="w-5 h-5 text-primary shrink-0" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">{note.title}</p>
+                <div className="min-w-0">
+                  <p className="text-sm font-medium text-foreground truncate">{note.title}</p>
                   <p className="text-xs text-muted uppercase">{note.fileType} · {note.fileSizeDisplay}</p>
                 </div>
               </div>
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-3 shrink-0">
                 {canPreview && (
                   <button
                     onClick={() => setPreviewId(isOpen ? null : note.id)}
@@ -226,7 +228,7 @@ function NotesViewer({ notes }: { notes: NonNullable<CurriculumLesson["notes"]> 
                   <object
                     data={note.fileUrl}
                     type="application/pdf"
-                    className="w-full h-[680px]"
+                    className="w-full h-[400px] sm:h-[680px]"
                     title={note.title}
                   >
                     <div className="flex flex-col items-center justify-center h-[680px] gap-3 text-sm text-muted">
@@ -245,7 +247,7 @@ function NotesViewer({ notes }: { notes: NonNullable<CurriculumLesson["notes"]> 
                 ) : (
                   <iframe
                     src={getGoogleDocsViewerUrl(note.fileUrl)}
-                    className="w-full h-[680px]"
+                    className="w-full h-[400px] sm:h-[680px]"
                     title={note.title}
                   />
                 )}
@@ -463,6 +465,7 @@ export default function CurriculumPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [lessonLoading, setLessonLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -556,24 +559,62 @@ export default function CurriculumPage() {
 
   if (!curriculum) return null;
 
+  const handleMobileLessonSelect = (lessonId: number) => {
+    handleSelectLesson(lessonId);
+    setMobileSidebarOpen(false);
+  };
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
-      {}
-      <header className="bg-surface-1 border-b border-border h-14 flex items-center px-4 gap-4 shrink-0 z-10">
+      {/* Header */}
+      <header className="bg-surface-1 border-b border-border h-14 flex items-center px-4 gap-3 shrink-0 z-10">
+        {/* Mobile sidebar toggle */}
+        <button
+          onClick={() => setMobileSidebarOpen(true)}
+          className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+          aria-label="Open course content"
+        >
+          <Menu className="w-5 h-5" />
+        </button>
+
         <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors">
           <ArrowLeft className="w-4 h-4" />
-          Dashboard
+          <span className="hidden sm:inline">Dashboard</span>
         </Link>
         <div className="w-px h-5 bg-border" />
-        <div className="flex items-center gap-2">
-          <BookOpen className="w-4 h-4 text-primary" />
-          <span className="text-sm font-medium text-foreground">{curriculum.cohort.name}</span>
+        <div className="flex items-center gap-2 min-w-0">
+          <BookOpen className="w-4 h-4 text-primary shrink-0" />
+          <span className="text-sm font-medium text-foreground truncate">{curriculum.cohort.name}</span>
         </div>
       </header>
 
-      {}
+      {/* Mobile Sidebar Overlay */}
+      {mobileSidebarOpen && (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          {/* Backdrop */}
+          <div className="absolute inset-0 bg-black/60" onClick={() => setMobileSidebarOpen(false)} />
+          {/* Drawer */}
+          <div className="absolute left-0 top-0 bottom-0 w-80 max-w-[85vw] bg-surface-1 flex flex-col shadow-2xl">
+            <div className="flex items-center justify-between p-4 border-b border-border">
+              <p className="text-xs font-semibold text-muted uppercase tracking-wider">Course Content</p>
+              <button onClick={() => setMobileSidebarOpen(false)} className="p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors">
+                <XIcon className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto">
+              <Sidebar
+                modules={curriculum.modules}
+                currentLessonId={currentLesson?.id ?? null}
+                onSelectLesson={handleMobileLessonSelect}
+              />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Main Layout */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Sidebar */}
+        {/* Desktop Sidebar */}
         <aside className="w-72 shrink-0 hidden lg:block overflow-hidden">
           <Sidebar
             modules={curriculum.modules}
@@ -582,9 +623,9 @@ export default function CurriculumPage() {
           />
         </aside>
 
-        {}
+        {/* Content */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-4xl mx-auto px-6 py-8">
+          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
             {lessonLoading ? (
               <div className="flex items-center justify-center py-24">
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
