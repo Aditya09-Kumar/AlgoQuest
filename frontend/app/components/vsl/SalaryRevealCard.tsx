@@ -168,12 +168,12 @@ export function SalaryRevealCard({
 
         <div className="space-y-4">
           {/* Before */}
-          <div className="flex items-center justify-between p-3 bg-surface-1 rounded-xl">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 p-3 bg-surface-1 rounded-xl">
+            <div className="flex items-center gap-2 min-w-0">
               <CompanyLogo company={previousCompany} logoUrl={previousCompanyLogo} />
-              <span className="text-sm text-muted">{previousCompany}</span>
+              <span className="text-sm text-muted truncate">{previousCompany}</span>
             </div>
-            <span className="font-bold text-muted line-through">{salaryBefore}</span>
+            <span className="font-bold text-muted line-through shrink-0 text-sm">{salaryBefore}</span>
           </div>
 
           {/* Arrow */}
@@ -189,12 +189,12 @@ export function SalaryRevealCard({
           </div>
 
           {/* After */}
-          <div className="flex items-center justify-between p-3 bg-success/10 border border-success/20 rounded-xl">
-            <div className="flex items-center gap-2">
+          <div className="flex items-center justify-between gap-2 p-3 bg-success/10 border border-success/20 rounded-xl">
+            <div className="flex items-center gap-2 min-w-0">
               <CompanyLogo company={currentCompany} logoUrl={currentCompanyLogo} />
-              <span className="text-sm text-success">{currentCompany}</span>
+              <span className="text-sm text-success truncate">{currentCompany}</span>
             </div>
-            <span className="font-bold text-success text-lg">{salaryAfter}</span>
+            <span className="font-bold text-success text-base sm:text-lg shrink-0">{salaryAfter}</span>
           </div>
         </div>
 

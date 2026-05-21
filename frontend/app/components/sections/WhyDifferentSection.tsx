@@ -82,7 +82,7 @@ export function WhyDifferentSection({ config, cards }: WhyDifferentSectionProps)
         )}
 
         {/* Cards Grid */}
-        <StaggerContainer className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+        <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 sm:gap-6 lg:gap-8">
           {cards.map((card, index) => {
             const IconComponent = iconMap[card.iconName] || Rocket;
             return (

@@ -175,9 +175,9 @@ export default function Profile() {
                   Account Information
                 </h3>
                 <div className="space-y-3 text-sm">
-                  <div className="flex justify-between">
-                    <span className="text-muted">User ID</span>
-                    <span className="text-foreground font-mono text-xs">
+                  <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-0.5">
+                    <span className="text-muted flex-shrink-0">User ID</span>
+                    <span className="text-foreground font-mono text-xs break-all sm:text-right">
                       {user.id}
                     </span>
                   </div>

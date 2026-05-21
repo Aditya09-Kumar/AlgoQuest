@@ -77,13 +77,13 @@ function TimeUnit({
   return (
     <div className="flex flex-col items-center">
       <div className="relative">
-        <div className="bg-surface-2 border border-border rounded-xl p-3 md:p-4 min-w-[70px] md:min-w-[90px]">
+        <div className="bg-surface-2 border border-border rounded-xl p-2 md:p-4 min-w-[58px] md:min-w-[90px]">
           <motion.div
             key={value}
             initial={{ y: -20, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 20, opacity: 0 }}
-            className="text-3xl md:text-5xl font-bold font-mono text-foreground text-center"
+            className="text-2xl md:text-5xl font-bold font-mono text-foreground text-center"
           >
             {formattedValue}
           </motion.div>
@@ -91,7 +91,7 @@ function TimeUnit({
         {/* Glow effect */}
         <div className="absolute inset-0 bg-primary/10 rounded-xl blur-xl -z-10" />
       </div>
-      <span className="mt-2 text-xs md:text-sm text-muted uppercase tracking-wider">{label}</span>
+      <span className="mt-2 text-xs text-muted uppercase tracking-wider">{label}</span>
     </div>
   );
 }
@@ -180,13 +180,13 @@ export function CountdownTimer({
       {label && (
         <p className="text-muted mb-4 text-sm md:text-base">{label}</p>
       )}
-      <div className="flex items-center justify-center gap-2 md:gap-4">
+      <div className="flex items-center justify-center gap-1.5 md:gap-4">
         <TimeUnit value={timeLeft.days} label="Days" variant="default" />
-        <span className="text-3xl md:text-5xl text-muted font-light">:</span>
+        <span className="text-xl md:text-5xl text-muted font-light">:</span>
         <TimeUnit value={timeLeft.hours} label="Hours" variant="default" />
-        <span className="text-3xl md:text-5xl text-muted font-light">:</span>
+        <span className="text-xl md:text-5xl text-muted font-light">:</span>
         <TimeUnit value={timeLeft.minutes} label="Minutes" variant="default" />
-        <span className="text-3xl md:text-5xl text-muted font-light">:</span>
+        <span className="text-xl md:text-5xl text-muted font-light">:</span>
         <TimeUnit value={timeLeft.seconds} label="Seconds" variant="default" />
       </div>
     </div>

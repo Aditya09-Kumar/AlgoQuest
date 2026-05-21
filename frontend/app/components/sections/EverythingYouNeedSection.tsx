@@ -66,27 +66,27 @@ export function EverythingYouNeedSection({
           </h2>
         </ScrollReveal>
 
-        <div className="grid lg:grid-cols-3 gap-12 items-center">
+        <div className="grid lg:grid-cols-3 gap-8 lg:gap-12 items-center">
           {/* Left Column */}
-          <div className="space-y-6">
+          <div className="space-y-5 lg:space-y-6">
             {leftItems.map((item, index) => (
-              <div key={index} className="flex items-center gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
-                  <Check size={18} className="text-white" />
+              <div key={index} className="flex items-center gap-3 lg:gap-4">
+                <div className="flex-shrink-0 w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
+                  <Check size={16} className="text-white" />
                 </div>
-                <span className="text-white text-lg font-medium">{item}</span>
+                <span className="text-white text-base lg:text-lg font-medium">{item}</span>
               </div>
             ))}
           </div>
 
-          {/* Center - Checklist Visual */}
-          <div className="flex justify-center">
-            <div className="relative w-64 h-80">
+          {/* Center - Checklist Visual (shown last on mobile) */}
+          <div className="flex justify-center order-last lg:order-none">
+            <div className="relative w-56 h-72 lg:w-64 lg:h-80">
               <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent rounded-2xl blur-2xl"></div>
-              <div className="relative z-10 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl border border-white/20 p-6 shadow-2xl">
+              <div className="relative z-10 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl border border-white/20 p-5 lg:p-6 shadow-2xl">
                 <div className="flex flex-col h-full">
                   <div className="bg-primary/20 border border-primary rounded-lg p-3 mb-4">
-                    <div className="text-white font-bold text-lg mb-2">
+                    <div className="text-white font-bold text-base lg:text-lg mb-2">
                       Program Checklist
                     </div>
                     <div className="space-y-2">
@@ -109,13 +109,13 @@ export function EverythingYouNeedSection({
           </div>
 
           {/* Right Column */}
-          <div className="space-y-6">
+          <div className="space-y-5 lg:space-y-6">
             {rightItems.map((item, index) => (
-              <div key={index} className="flex items-center gap-4">
-                <div className="flex-shrink-0 w-8 h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
-                  <Check size={18} className="text-white" />
+              <div key={index} className="flex items-center gap-3 lg:gap-4">
+                <div className="flex-shrink-0 w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
+                  <Check size={16} className="text-white" />
                 </div>
-                <span className="text-white text-lg font-medium">{item}</span>
+                <span className="text-white text-base lg:text-lg font-medium">{item}</span>
               </div>
             ))}
           </div>
