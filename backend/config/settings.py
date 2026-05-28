@@ -50,6 +50,7 @@ INSTALLED_APPS = [
     'batches',
     'curriculum',
     'progress',
+    'knowledge_base',
 ]
 
 MIDDLEWARE = [

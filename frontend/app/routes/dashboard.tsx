@@ -268,7 +268,7 @@ export default function Dashboard() {
                           Enrolled{" "}
                           {new Date(enrollment.enrolledAt).toLocaleDateString()}
                         </span>
-                        <Link to={`/cohort/${enrollment.cohortSlug}/curriculum`}>
+                        <Link to={`/cohort/${enrollment.cohortSlug}/hub`}>
                           <Button size="sm" className="gap-1">
                             Go to Course
                             <ArrowRight className="w-3 h-3" />
