@@ -179,6 +179,15 @@ class CohortSerializer(serializers.ModelSerializer):
                     'subtitle': instance.mentor_insights_subtitle or None,
                 }
 
+        
+        try:
+            kb = instance.knowledge_base
+            data['hasKnowledgeBase'] = kb.is_active
+            data['knowledgeBaseTitle'] = kb.title
+            data['knowledgeBaseDescription'] = kb.description
+        except Exception:
+            data['hasKnowledgeBase'] = False
+
         return data
 
 
