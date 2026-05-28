@@ -3,6 +3,8 @@ import { api, type Cohort } from "~/lib/api";
 import { Footer } from "~/components/layout";
 import { VideoHero, StickyHeader } from "~/components/vsl";
 
+const LANDING_VIDEO_URL = "https://www.youtube.com/embed/shdZxDCQffU";
+
 // -- Commented-out imports (restore when re-enabling sections) --
 // import { Link } from "react-router";
 // import { ArrowRight, BookOpen, Users, Award, Rocket, Check, FileText, Video, MessageCircle, Gift, Frown, XCircle, RefreshCw, Compass, Clock, TrendingUp, Star, Zap, Package, Briefcase, Target, Code, Brain } from "lucide-react";
@@ -28,8 +30,8 @@ import { VideoHero, StickyHeader } from "~/components/vsl";
 
 export async function loader() {
   const [cohortsResponse, content] = await Promise.all([
-    api.getCohorts(),
-    api.getLandingPageContent(),
+    api.getCohorts().catch(() => ({ cohorts: [] })),
+    api.getLandingPageContent().catch(() => null),
   ]);
   return { cohorts: cohortsResponse.cohorts, content };
 }
@@ -55,8 +57,8 @@ export function meta() {
 export default function Home() {
   const { content } = useLoaderData<typeof loader>();
 
-  const hero = content.hero;
-  const countdown = content.countdown;
+  const hero = content?.hero;
+  const countdown = content?.countdown;
 
   // Destructure remaining content for disabled sections
   // const { companies, instructors, testimonials, salaryReveals, bonuses, faqs, stats, transformations, whyDifferentCards } = content;
@@ -87,7 +89,7 @@ export default function Home() {
           subheadline={hero.subheadline}
           ctaText={hero.ctaText}
           ctaHref={hero.ctaHref}
-          videoUrl={hero.videoUrl}
+          videoUrl={LANDING_VIDEO_URL}
           posterUrl={hero.posterUrl}
           urgencyText={hero.urgencyText}
           stats={hero.stats}
@@ -321,7 +323,7 @@ export default function Home() {
       /> */}
 
       {/* Footer */}
-      <Footer contact={content.contact} />
+      <Footer contact={content?.contact} />
     </div>
   );
 }

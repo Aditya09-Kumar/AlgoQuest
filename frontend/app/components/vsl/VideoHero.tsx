@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { Play, Volume2, VolumeX } from "lucide-react";
+import { Play } from "lucide-react";
 import { Button } from "~/components/ui";
 import { cn } from "~/lib/utils";
 
@@ -33,24 +33,19 @@ export function VideoHero({
   stats,
   urgencyText,
 }: VideoHeroProps) {
-  const [isMuted, setIsMuted] = useState(true);
   const [showVideo, setShowVideo] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
 
-  // Typewriter effect for headline - start with full text to avoid hydration mismatch
   const [displayedText, setDisplayedText] = useState(headline);
   const [showCursor, setShowCursor] = useState(false);
 
-  // Mark as mounted after hydration
   useEffect(() => {
     setIsMounted(true);
   }, []);
 
-  // Typewriter effect - only runs after mount to avoid hydration issues
   useEffect(() => {
     if (!isMounted) return;
 
-    // Reset and start typewriter
     setDisplayedText("");
     setShowCursor(true);
     let index = 0;
@@ -68,7 +63,6 @@ export function VideoHero({
     return () => clearInterval(timer);
   }, [headline, isMounted]);
 
-  // Cursor blink effect
   useEffect(() => {
     if (!isMounted || !showCursor) return;
 
@@ -79,15 +73,15 @@ export function VideoHero({
   }, [isMounted, showCursor]);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-black">
+    <section className="relative min-h-[100dvh] flex items-center justify-center overflow-hidden bg-black">
       {/* Background video */}
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 overflow-hidden">
         <video
           autoPlay
           loop
           muted
           playsInline
-          className="w-full h-full object-cover opacity-40"
+          className="absolute inset-0 w-full h-full object-cover opacity-40"
         >
           <source
             src="https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4"
@@ -96,13 +90,13 @@ export function VideoHero({
         </video>
       </div>
 
-      {/* Dark gradient overlay to blend video with dark theme */}
+      {/* Dark gradient overlay */}
       <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black" />
 
-      {/* Subtle radial glow behind video area */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[600px] bg-primary/5 rounded-full blur-3xl" />
+      {/* Radial glow */}
+      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[min(800px,100vw)] h-[min(600px,60vh)] bg-primary/5 rounded-full blur-3xl pointer-events-none" />
 
-      {/* Noise overlay for premium feel */}
+      {/* Noise overlay */}
       <div
         className="absolute inset-0 opacity-[0.02] pointer-events-none"
         style={{
@@ -110,7 +104,7 @@ export function VideoHero({
         }}
       />
 
-      {/* Floating particles - using seeded random for SSR compatibility */}
+      {/* Floating particles — contained inside overflow-hidden wrapper */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none">
         {[...Array(30)].map((_, i) => (
           <motion.div
@@ -121,7 +115,8 @@ export function VideoHero({
               top: `${seededRandom(i * 3 + 1) * 100}%`,
               width: `${seededRandom(i * 5) * 3 + 2}px`,
               height: `${seededRandom(i * 5) * 3 + 2}px`,
-              backgroundColor: i % 3 === 0 ? 'rgba(239, 68, 68, 0.4)' : 'rgba(255, 255, 255, 0.3)',
+              backgroundColor:
+                i % 3 === 0 ? "rgba(239, 68, 68, 0.4)" : "rgba(255, 255, 255, 0.3)",
             }}
             animate={{
               y: [0, -150 - seededRandom(i * 4) * 100],
@@ -138,18 +133,18 @@ export function VideoHero({
         ))}
       </div>
 
-      <div className="relative z-10 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-20 text-center">
+      <div className="relative z-10 w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-24 sm:py-20 text-center">
         {/* Urgency badge */}
         {urgencyText && (
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 rounded-full px-4 py-2 mb-8"
+            className="inline-flex items-center gap-2 bg-primary/20 border border-primary/30 rounded-full px-4 py-2 mb-6 sm:mb-8"
           >
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
+            <span className="relative flex h-2 w-2 flex-shrink-0">
+              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75" />
+              <span className="relative inline-flex rounded-full h-2 w-2 bg-primary" />
             </span>
             <span className="text-sm font-medium text-primary">{urgencyText}</span>
           </motion.div>
@@ -159,13 +154,15 @@ export function VideoHero({
         <motion.h1
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-6 leading-tight"
+          className="text-3xl sm:text-4xl md:text-5xl lg:text-7xl font-bold text-white mb-4 sm:mb-6 leading-tight break-words"
         >
           {displayedText}
-          <span className={cn(
-            "inline-block w-1 h-[1em] bg-primary ml-1 align-middle",
-            showCursor ? "opacity-100" : "opacity-0"
-          )} />
+          <span
+            className={cn(
+              "inline-block w-1 h-[0.85em] bg-primary ml-1 align-middle",
+              showCursor ? "opacity-100" : "opacity-0"
+            )}
+          />
         </motion.h1>
 
         {/* Subheadline */}
@@ -173,7 +170,7 @@ export function VideoHero({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.5 }}
-          className="text-xl md:text-2xl text-white/70 max-w-3xl mx-auto mb-8"
+          className="text-base sm:text-xl md:text-2xl text-white/70 w-full max-w-3xl mx-auto mb-6 sm:mb-8 px-2"
         >
           {subheadline}
         </motion.p>
@@ -183,63 +180,52 @@ export function VideoHero({
           initial={{ opacity: 0, scale: 0.95 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ delay: 0.7 }}
-          className="relative max-w-4xl mx-auto mb-10"
+          className="relative w-full max-w-4xl mx-auto mb-8 sm:mb-10"
         >
           {/* Glow effect behind video */}
           <div className="absolute -inset-1 bg-gradient-to-r from-primary/20 via-primary/10 to-primary/20 rounded-2xl blur-xl opacity-75" />
-          <div className="relative aspect-video rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50">
+
+          {/* 16:9 container */}
+          <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/50">
             {!showVideo ? (
-              // Video thumbnail/poster
               <div
-                className="absolute inset-0 bg-surface-2 flex items-center justify-center cursor-pointer group"
+                className="absolute inset-0 flex items-center justify-center cursor-pointer group"
                 onClick={() => setShowVideo(true)}
               >
                 {posterUrl ? (
-                  <img src={posterUrl} alt="Video thumbnail" className="absolute inset-0 w-full h-full object-cover" />
+                  <img
+                    src={posterUrl}
+                    alt="Video thumbnail"
+                    className="absolute inset-0 w-full h-full object-cover"
+                  />
                 ) : (
                   <div className="absolute inset-0 bg-gradient-to-br from-surface-2 to-surface-3" />
                 )}
 
-                {/* Play button overlay */}
+                {/* Play button */}
                 <motion.div
                   whileHover={{ scale: 1.1 }}
                   whileTap={{ scale: 0.95 }}
-                  className="relative z-10 w-20 h-20 md:w-24 md:h-24 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/50 group-hover:shadow-primary/70 transition-shadow"
+                  className="relative z-10 w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 bg-primary rounded-full flex items-center justify-center shadow-lg shadow-primary/50 group-hover:shadow-primary/70 transition-shadow"
                 >
-                  <Play className="w-8 h-8 md:w-10 md:h-10 text-white ml-1" fill="white" />
+                  <Play className="w-6 h-6 sm:w-8 sm:h-8 md:w-10 md:h-10 text-white ml-1" fill="white" />
                 </motion.div>
 
-                {/* Pulse ring animation */}
+                {/* Pulse ring */}
                 <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
-                  <div className="w-20 h-20 md:w-24 md:h-24 rounded-full bg-primary/30 animate-ping" />
+                  <div className="w-16 h-16 sm:w-20 sm:h-20 md:w-24 md:h-24 rounded-full bg-primary/30 animate-ping" />
                 </div>
               </div>
             ) : (
-              // YouTube embed
               <iframe
-                src={`${videoUrl}?autoplay=1&mute=${isMuted ? 1 : 0}&rel=0`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                src={`${videoUrl}?autoplay=1&rel=0`}
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
                 allowFullScreen
-                className="absolute inset-0 w-full h-full"
+                className="absolute inset-0 w-full h-full border-0"
+                title="Course overview video"
               />
             )}
           </div>
-
-          {/* Video controls overlay */}
-          {showVideo && (
-            <div className="absolute bottom-4 right-4 flex gap-2">
-              <button
-                onClick={() => setIsMuted(!isMuted)}
-                className="w-10 h-10 bg-black/50 hover:bg-black/70 rounded-full flex items-center justify-center transition-colors"
-              >
-                {isMuted ? (
-                  <VolumeX className="w-5 h-5 text-white" />
-                ) : (
-                  <Volume2 className="w-5 h-5 text-white" />
-                )}
-              </button>
-            </div>
-          )}
         </motion.div>
 
         {/* CTA Button */}
@@ -247,12 +233,15 @@ export function VideoHero({
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.9 }}
-          className="mb-12"
+          className="mb-10 sm:mb-12"
         >
           <a href={ctaHref}>
-            <Button size="lg" glow className="text-base sm:text-lg px-6 sm:px-10 py-4 sm:py-6 relative overflow-hidden group">
+            <Button
+              size="lg"
+              glow
+              className="text-base sm:text-lg px-6 sm:px-10 py-4 sm:py-6 relative overflow-hidden group"
+            >
               <span className="relative z-10">{ctaText}</span>
-              {/* Shine effect */}
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
             </Button>
           </a>
@@ -264,7 +253,7 @@ export function VideoHero({
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 1.1 }}
-            className="flex flex-wrap justify-center gap-8 md:gap-16"
+            className="flex flex-wrap justify-center gap-6 sm:gap-8 md:gap-16"
           >
             {stats.map((stat, index) => (
               <motion.div
@@ -272,12 +261,12 @@ export function VideoHero({
                 initial={{ opacity: 0, scale: 0.8 }}
                 animate={{ opacity: 1, scale: 1 }}
                 transition={{ delay: 1.2 + index * 0.1 }}
-                className="text-center"
+                className="text-center min-w-[70px]"
               >
-                <div className="text-2xl md:text-4xl font-bold text-white mb-1">
+                <div className="text-xl sm:text-2xl md:text-4xl font-bold text-white mb-1">
                   {stat.value}
                 </div>
-                <div className="text-sm text-white/60">{stat.label}</div>
+                <div className="text-xs sm:text-sm text-white/60">{stat.label}</div>
               </motion.div>
             ))}
           </motion.div>
@@ -289,7 +278,7 @@ export function VideoHero({
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         transition={{ delay: 1.5 }}
-        className="absolute bottom-8 left-1/2 -translate-x-1/2"
+        className="absolute bottom-6 sm:bottom-8 left-1/2 -translate-x-1/2"
       >
         <motion.div
           animate={{ y: [0, 8, 0] }}

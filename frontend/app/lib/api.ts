@@ -43,6 +43,9 @@ export interface Cohort {
   programOverview?: ProgramOverviewConfig;
   mentorInsights?: MentorInsight[];
   mentorInsightsConfig?: MentorInsightsConfig;
+  hasKnowledgeBase?: boolean;
+  knowledgeBaseTitle?: string;
+  knowledgeBaseDescription?: string;
 }
 
 export interface PainPoint {
@@ -565,6 +568,14 @@ export const api = {
       }
     );
   },
+
+  async getKnowledgeBase(cohortSlug: string): Promise<KnowledgeBaseResponse> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<KnowledgeBaseResponse>(`/api/knowledge-base/${cohortSlug}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };
 
 
@@ -629,6 +640,27 @@ export interface CurriculumResponse {
   modules: CurriculumModule[];
 }
 
+
+// Knowledge Base types
+export interface KnowledgeBaseArticle {
+  id: number;
+  title: string;
+  content: string;
+  order: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface KnowledgeBase {
+  id: number;
+  title: string;
+  description: string;
+  articles: KnowledgeBaseArticle[];
+}
+
+export interface KnowledgeBaseResponse {
+  knowledgeBase: KnowledgeBase;
+}
 
 export interface ProfileUser {
   id: string;
