@@ -44,7 +44,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
               </a>
             </div>
             <p className="text-gray-500 text-sm">
-              © 2025 AlgoUniversity. All rights reserved.
+              © {new Date().getFullYear()} AlgoUniversity. All rights reserved.
             </p>
           </div>
         </div>
@@ -145,7 +145,7 @@ export function Footer({ variant = "default", contact }: FooterProps) {
               {tagline}
             </p>
             <p className="text-gray-500 text-sm">
-              © 2025 AlgoUniversity. All rights reserved.
+              © {new Date().getFullYear()} AlgoUniversity. All rights reserved.
             </p>
           </div>
         </div>
