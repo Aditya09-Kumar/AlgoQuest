@@ -2,6 +2,8 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
 import { api, type CurriculumModule, type CurriculumLesson, type CurriculumMCQ, type CurriculumResponse, type CurriculumEmbed } from "~/lib/api";
+import { useScreenProtection } from "~/hooks/useScreenProtection";
+import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 import {
   Play,
   FileText,
@@ -134,12 +136,27 @@ function getYouTubeEmbedUrl(url: string): string | null {
   return null;
 }
 
-function VideoPlayer({ videoUrl, thumbnailUrl }: { videoUrl: string; thumbnailUrl?: string }) {
+function VideoPlayer({
+  videoUrl,
+  thumbnailUrl,
+  userName,
+  userEmail,
+}: {
+  videoUrl: string;
+  thumbnailUrl?: string;
+  userName: string;
+  userEmail: string;
+}) {
   const youtubeEmbedUrl = getYouTubeEmbedUrl(videoUrl);
+
+  const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
 
   if (youtubeEmbedUrl) {
     return (
-      <div className="aspect-video w-full rounded-lg overflow-hidden bg-black">
+      <div
+        className="relative aspect-video w-full rounded-lg overflow-hidden bg-black"
+        onContextMenu={blockContextMenu}
+      >
         <iframe
           src={youtubeEmbedUrl}
           className="w-full h-full"
@@ -147,18 +164,26 @@ function VideoPlayer({ videoUrl, thumbnailUrl }: { videoUrl: string; thumbnailUr
           allowFullScreen
           title="Video lesson"
         />
+        <WatermarkOverlay userName={userName} userEmail={userEmail} />
       </div>
     );
   }
 
   return (
-    <div className="aspect-video w-full bg-black rounded-lg overflow-hidden">
+    <div
+      className="relative aspect-video w-full bg-black rounded-lg overflow-hidden"
+      onContextMenu={blockContextMenu}
+    >
       <video
         src={videoUrl}
         poster={thumbnailUrl || undefined}
         controls
+        controlsList="nodownload"
+        disablePictureInPicture
         className="w-full h-full"
+        onContextMenu={blockContextMenu}
       />
+      <WatermarkOverlay userName={userName} userEmail={userEmail} />
     </div>
   );
 }
@@ -405,15 +430,22 @@ function MCQQuiz({ mcqs }: { mcqs: CurriculumMCQ[] }) {
 
 
 
-function LessonContent({ lesson }: { lesson: CurriculumLesson }) {
-
+function LessonContent({
+  lesson,
+  userName,
+  userEmail,
+}: {
+  lesson: CurriculumLesson;
+  userName: string;
+  userEmail: string;
+}) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
   const showMCQ = !!(lesson.mcqs && lesson.mcqs.length > 0);
   const showEmbeds = !!(lesson.embeds && lesson.embeds.length > 0);
 
   return (
-    <div className="space-y-8">
+    <div className="space-y-8 select-none">
       <div>
         <h1 className="text-2xl font-bold text-foreground mb-1">{lesson.title}</h1>
         {lesson.description && (
@@ -423,7 +455,12 @@ function LessonContent({ lesson }: { lesson: CurriculumLesson }) {
 
       {showVideo && lesson.video && (
         <div className="space-y-3">
-          <VideoPlayer videoUrl={lesson.video.videoUrl} thumbnailUrl={lesson.video.thumbnailUrl} />
+          <VideoPlayer
+            videoUrl={lesson.video.videoUrl}
+            thumbnailUrl={lesson.video.thumbnailUrl}
+            userName={userName}
+            userEmail={userEmail}
+          />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             {lesson.video.instructorName && (
               <span>
@@ -482,10 +519,16 @@ export default function CurriculumPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [curriculum, setCurriculum] = useState<CurriculumResponse | null>(null);
   const [currentLesson, setCurrentLesson] = useState<CurriculumLesson | null>(null);
+
+  const { isBlackedOut } = useScreenProtection({
+    user,
+    lessonId: currentLesson?.id ?? null,
+    cohortSlug: slug,
+  });
   const [isLoading, setIsLoading] = useState(true);
   const [lessonLoading, setLessonLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -588,8 +631,37 @@ export default function CurriculumPage() {
     setMobileSidebarOpen(false);
   };
 
+  const userName = user?.name ?? "Student";
+  const userEmail = user?.email ?? "";
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
+      {/* Full-screen blackout overlay — shown when screen sharing / PrintScreen detected */}
+      {isBlackedOut && (
+        <div
+          className="fixed inset-0 bg-black flex flex-col items-center justify-center gap-4 z-[9999]"
+          aria-hidden="true"
+        >
+          <svg
+            className="w-16 h-16 text-red-500"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={1.5}
+            viewBox="0 0 24 24"
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M15.75 10.5V6a3.75 3.75 0 1 0-7.5 0v4.5m11.356-1.993 1.263 12c.07.665-.45 1.243-1.119 1.243H4.25a1.125 1.125 0 0 1-1.12-1.243l1.264-12A1.125 1.125 0 0 1 5.513 7.5h12.974c.576 0 1.059.435 1.119 1.007Z"
+            />
+          </svg>
+          <p className="text-white text-xl font-semibold">Recording Not Permitted</p>
+          <p className="text-white/50 text-sm">
+            Screen capture has been detected. Content is protected.
+          </p>
+        </div>
+      )}
+
       {/* Header */}
       <header className="bg-surface-1 border-b border-border h-14 flex items-center px-4 gap-3 shrink-0 z-10">
         {/* Mobile sidebar toggle */}
@@ -655,7 +727,7 @@ export default function CurriculumPage() {
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
               </div>
             ) : currentLesson ? (
-              <LessonContent lesson={currentLesson} />
+              <LessonContent lesson={currentLesson} userName={userName} userEmail={userEmail} />
             ) : (
               <div className="flex flex-col items-center justify-center py-24 text-center">
                 <BookOpen className="w-12 h-12 text-muted mb-4" />

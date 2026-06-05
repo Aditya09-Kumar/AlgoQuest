@@ -576,6 +576,21 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     });
   },
+
+  async logSecurityEvent(data: {
+    event_type: string;
+    lesson_id?: number;
+    cohort_slug?: string;
+    metadata?: Record<string, unknown>;
+  }): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return;
+    await apiFetch<{ logged: boolean }>("/api/security/log", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  },
 };
 
 
