@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
+import { DashboardSkeleton, CourseCardsSkeleton } from "~/components/DashboardSkeleton";
 import { useAuth } from "~/lib/auth";
 import { api, type Enrollment, type Cohort, type BatchEnrollment } from "~/lib/api";
 import {
@@ -10,7 +11,6 @@ import {
   Clock,
   ArrowRight,
   GraduationCap,
-  Loader2,
   Search,
 } from "lucide-react";
 
@@ -63,13 +63,9 @@ export default function Dashboard() {
     }
   }, [isAuthenticated]);
 
-  // Show loading while checking auth
+  // Show skeleton while checking auth
   if (authLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
+    return <DashboardSkeleton />;
   }
 
   // Don't render if not authenticated (will redirect)
@@ -168,9 +164,7 @@ export default function Dashboard() {
             </h2>
 
             {isLoading ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
+              <CourseCardsSkeleton />
             ) : error ? (
               <Card>
                 <CardContent className="p-8 text-center">
