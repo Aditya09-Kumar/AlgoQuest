@@ -27,13 +27,13 @@ urlpatterns = [
     path('api/batches', include('batches.urls')),
     path('api/admin/batches', include('batches.admin_urls')),
     # Curriculum routes
-    path('api/curriculum', include('curriculum.urls')),
+    path('api/curriculum/', include('curriculum.urls')),
     path('api/admin/curriculum', include('curriculum.admin_urls')),
     # Payment routes
     path('api/order', payments_views.create_order, name='create-order'),
     path('api/payment/verify', payments_views.verify_payment, name='verify-payment'),
     # Progress & Profile routes
-    path('api/progress', include('progress.urls')),
+    path('api/progress/', include('progress.urls')),
     path('api/profile', progress_views.profile_view, name='profile'),
     # Knowledge Base routes
     path('api/knowledge-base', include('knowledge_base.urls')),

@@ -599,6 +599,59 @@ export const api = {
       body: JSON.stringify(data),
     });
   },
+
+  async getLessonChecklist(lessonId: number): Promise<LessonChecklist> {
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("auth_token")
+      : null;
+
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  return apiFetch<LessonChecklist>(
+    `/api/progress/lesson/${lessonId}/checklist`,
+    {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  );
+},
+
+async updateLessonChecklist(
+  lessonId: number,
+  type: "video" | "notes" | "mcq" | "assignment",
+  completed: boolean,
+): Promise<LessonChecklist> {
+
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("auth_token")
+      : null;
+
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  return apiFetch<LessonChecklist>(
+    `/api/progress/lesson/${lessonId}/checklist`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        type,
+        completed,
+      }),
+    }
+  );
+},
+
+ 
 };
 
 
@@ -705,6 +758,19 @@ export interface KnowledgeBase {
 
 export interface KnowledgeBaseResponse {
   knowledgeBase: KnowledgeBase;
+}
+
+export interface LessonChecklist {
+  lessonId: number;
+  checklist: {
+    videoCompleted:      boolean | null;
+    notesCompleted:      boolean | null;
+    mcqCompleted:        boolean | null;
+    assignmentCompleted: boolean | null;
+  };
+  completedCount: number;
+  totalCount:     number;
+  lessonComplete: boolean;
 }
 
 export interface ProfileUser {

@@ -4,6 +4,7 @@ import { useAuth } from "~/lib/auth";
 import { api, type CurriculumModule, type CurriculumLesson, type CurriculumMCQ, type CurriculumResponse, type CurriculumEmbed } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
+import { LessonChecklist } from "~/components/LessonChecklist";
 import {
   Play,
   FileText,
@@ -27,7 +28,6 @@ import {
 export function meta() {
   return [{ title: "Course — AlgoUniversity" }];
 }
-
 
 
 function LessonIcon({ type, className = "w-4 h-4" }: { type: string; className?: string }) {
@@ -139,14 +139,12 @@ function getYouTubeEmbedUrl(url: string): string | null {
 function VideoPlayer({
   videoUrl,
   thumbnailUrl,
-  userName,
-  userEmail,
 }: {
   videoUrl: string;
   thumbnailUrl?: string;
-  userName: string;
-  userEmail: string;
 }) {
+  const { user } = useAuth();  // get user here directly
+
   const youtubeEmbedUrl = getYouTubeEmbedUrl(videoUrl);
 
   const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
@@ -164,7 +162,8 @@ function VideoPlayer({
           allowFullScreen
           title="Video lesson"
         />
-        <WatermarkOverlay userName={userName} userEmail={userEmail} />
+        <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""}/>
+
       </div>
     );
   }
@@ -183,7 +182,7 @@ function VideoPlayer({
         className="w-full h-full"
         onContextMenu={blockContextMenu}
       />
-      <WatermarkOverlay userName={userName} userEmail={userEmail} />
+      <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""}/>
     </div>
   );
 }
@@ -430,14 +429,14 @@ function MCQQuiz({ mcqs }: { mcqs: CurriculumMCQ[] }) {
 
 
 
+
+
 function LessonContent({
   lesson,
-  userName,
-  userEmail,
+  onLessonComplete,
 }: {
   lesson: CurriculumLesson;
-  userName: string;
-  userEmail: string;
+  onLessonComplete?: () => void;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
@@ -453,13 +452,13 @@ function LessonContent({
         )}
       </div>
 
+      
+
       {showVideo && lesson.video && (
         <div className="space-y-3">
           <VideoPlayer
             videoUrl={lesson.video.videoUrl}
             thumbnailUrl={lesson.video.thumbnailUrl}
-            userName={userName}
-            userEmail={userEmail}
           />
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
             {lesson.video.instructorName && (
@@ -509,6 +508,8 @@ function LessonContent({
           <MCQQuiz mcqs={lesson.mcqs} />
         </div>
       )}
+
+      <LessonChecklist lessonId={lesson.id} onComplete={onLessonComplete} />
     </div>
   );
 }
@@ -727,7 +728,7 @@ export default function CurriculumPage() {
                 <Loader2 className="w-6 h-6 animate-spin text-primary" />
               </div>
             ) : currentLesson ? (
-              <LessonContent lesson={currentLesson} userName={userName} userEmail={userEmail} />
+              <LessonContent lesson={currentLesson} onLessonComplete={() => {}}/>
             ) : (
               <div className="flex flex-col items-center justify-center py-24 text-center">
                 <BookOpen className="w-12 h-12 text-muted mb-4" />

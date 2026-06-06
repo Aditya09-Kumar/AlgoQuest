@@ -7,11 +7,20 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from batches.models import BatchEnrollment
 from curriculum.models import Lesson, Module
+
+from batches.models import BatchEnrollment
+
 from enrollments.models import Enrollment
 
 from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak
+
+VALID_CHECKLIST_TYPES = {
+    'video',
+    'notes',
+    'mcq',
+    'assignment',
+}
 
 
 def _modules_for_user(cohort, user):
@@ -372,3 +381,172 @@ def _update_profile(request):
             'dateJoined': user.date_joined.isoformat(),
         }
     })
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def lesson_checklist(request, lesson_id):
+
+    if request.method == 'GET':
+
+        try:
+            lesson = Lesson.objects.select_related(
+                'module__cohort'
+            ).prefetch_related(
+                'notes',
+                'mcqs'
+            ).get(
+                id=lesson_id,
+                is_published=True
+            )
+
+        except Lesson.DoesNotExist:
+            return Response(
+                {'error': 'Lesson not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        cohort = lesson.module.cohort
+
+        if not Enrollment.objects.filter(
+            user=request.user,
+            cohort=cohort,
+            status='active'
+        ).exists():
+            return Response(
+                {'error': 'Not enrolled'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        progress, _ = LessonProgress.objects.get_or_create(
+            user=request.user,
+            lesson=lesson,
+            defaults={'completed': False}
+        )
+
+        has_video = hasattr(lesson, 'video') and lesson.video is not None
+        has_notes = lesson.notes.exists()
+        has_mcq = lesson.mcqs.exists()
+
+        checklist = {
+            'videoCompleted': progress.video_completed if has_video else None,
+            'notesCompleted': progress.notes_completed if has_notes else None,
+            'mcqCompleted': progress.mcq_completed if has_mcq else None,
+            'assignmentCompleted': progress.assignment_completed,
+        }
+
+        completed_count = sum(
+            1 for v in checklist.values() if v is True
+        )
+
+        total_count = sum(
+            1 for v in checklist.values() if v is not None
+        )
+
+        return Response({
+            'lessonId': lesson_id,
+            'checklist': checklist,
+            'completedCount': completed_count,
+            'totalCount': total_count,
+            'lessonComplete': (
+                total_count > 0 and
+                completed_count == total_count
+            ),
+        })
+
+    elif request.method == 'PATCH':
+
+        item_type = request.data.get('type')
+        completed = request.data.get('completed')
+
+        if item_type not in VALID_CHECKLIST_TYPES:
+            return Response(
+                {
+                    'error': f'type must be one of {sorted(VALID_CHECKLIST_TYPES)}'
+                },
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        if not isinstance(completed, bool):
+            return Response(
+                {'error': 'completed must be a boolean'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
+        try:
+            lesson = Lesson.objects.select_related(
+                'module__cohort'
+            ).prefetch_related(
+                'notes',
+                'mcqs'
+            ).get(
+                id=lesson_id,
+                is_published=True
+            )
+
+        except Lesson.DoesNotExist:
+            return Response(
+                {'error': 'Lesson not found'},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        cohort = lesson.module.cohort
+
+        if not Enrollment.objects.filter(
+            user=request.user,
+            cohort=cohort,
+            status='active'
+        ).exists():
+            return Response(
+                {'error': 'Not enrolled'},
+                status=status.HTTP_403_FORBIDDEN
+            )
+
+        progress, _ = LessonProgress.objects.get_or_create(
+            user=request.user,
+            lesson=lesson,
+            defaults={'completed': False}
+        )
+
+        field_map = {
+            'video': 'video_completed',
+            'notes': 'notes_completed',
+            'mcq': 'mcq_completed',
+            'assignment': 'assignment_completed',
+        }
+
+        setattr(
+            progress,
+            field_map[item_type],
+            completed
+        )
+
+        progress.save()
+
+        has_video = hasattr(lesson, 'video') and lesson.video is not None
+        has_notes = lesson.notes.exists()
+        has_mcq = lesson.mcqs.exists()
+
+        checklist = {
+        'videoCompleted': progress.video_completed if has_video else None,
+        'notesCompleted': progress.notes_completed if has_notes else None,
+        'mcqCompleted': progress.mcq_completed if has_mcq else None,
+        'assignmentCompleted': progress.assignment_completed,
+        }
+
+        completed_count = sum(
+            1 for v in checklist.values() if v is True
+        )
+
+        total_count = sum(
+            1 for v in checklist.values() if v is not None
+        )
+
+        return Response({
+            'lessonId': lesson_id,
+            'checklist': checklist,
+            'completedCount': completed_count,
+            'totalCount': total_count,
+            'lessonComplete': (
+                total_count > 0 and
+                completed_count == total_count
+            ),
+        })
