@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { api } from "~/lib/api";
+import { useToast } from "~/lib/toast";
 
 export function meta() {
   return [
@@ -10,6 +11,7 @@ export function meta() {
 }
 
 export default function ForgotPassword() {
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -24,6 +26,7 @@ export default function ForgotPassword() {
     } finally {
       setIsLoading(false);
       setSubmitted(true);
+      toast.success("Reset link sent! Check your inbox.");
     }
   };
 
