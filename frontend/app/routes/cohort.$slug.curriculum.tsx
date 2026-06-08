@@ -162,8 +162,6 @@ function VideoPlayer({
           allowFullScreen
           title="Video lesson"
         />
-        <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""}/>
-
       </div>
     );
   }
@@ -182,7 +180,6 @@ function VideoPlayer({
         className="w-full h-full"
         onContextMenu={blockContextMenu}
       />
-      <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""}/>
     </div>
   );
 }
