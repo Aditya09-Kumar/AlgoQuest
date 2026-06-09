@@ -5,8 +5,6 @@ import {
   api,
   type Cohort,
   type Enrollment,
-  type KnowledgeBase,
-  type KnowledgeBaseArticle,
   type CalendarEvent,
 } from "~/lib/api";
 import {
@@ -14,22 +12,13 @@ import {
   ArrowLeft,
   Loader2,
   Lock,
-  ChevronRight,
-  FileText,
   PlayCircle,
+  BookOpen,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
 
 export function meta() {
   return [{ title: "Course Hub — AlgoUniversity" }];
-}
-
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-IN", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
 }
 
 export default function CohortHub() {
@@ -39,8 +28,6 @@ export default function CohortHub() {
 
   const [cohort, setCohort] = useState<Cohort | null>(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
-  const [kb, setKb] = useState<KnowledgeBase | null>(null);
-  const [kbLoading, setKbLoading] = useState(false);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -75,14 +62,6 @@ export default function CohortHub() {
             .then((res) => setCalendarEvents(res.events))
             .catch(() => setCalendarEvents([]));
 
-          if (cohortRes.cohort.hasKnowledgeBase) {
-            setKbLoading(true);
-            api
-              .getKnowledgeBase(slug)
-              .then((res) => setKb(res.knowledgeBase))
-              .catch(() => setKb(null))
-              .finally(() => setKbLoading(false));
-          }
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
@@ -242,65 +221,54 @@ export default function CohortHub() {
           </section>
         )}
 
-        {/* ── Knowledge Base ── */}
+        {/* ── Knowledge Base card ── */}
         {cohort.hasKnowledgeBase && (
           <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">
-                {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
-              </h2>
-              {kb && kb.articles.length > 0 && (
-                <span className="text-xs text-muted">
-                  {kb.articles.length}{" "}
-                  {kb.articles.length === 1 ? "article" : "articles"}
+            {isEnrolled ? (
+              <Link
+                to={`/cohort/${slug}/knowledge-base`}
+                className="group block rounded-2xl border border-border bg-surface-1 px-6 py-5 hover:border-violet-500/40 hover:bg-surface-2 transition-all w-full"
+              >
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0 group-hover:bg-violet-500/20 transition-colors">
+                    <BookOpen className="w-5 h-5 text-violet-500" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground text-sm">
+                      {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
+                    </p>
+                    <p className="text-xs text-muted mt-0.5">
+                      {cohort.knowledgeBaseDescription || "Guides and references curated by the mentors."}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-2 text-sm font-semibold text-violet-500 group-hover:gap-3 transition-all">
+                  Browse Articles <ArrowRight className="w-4 h-4" />
                 </span>
-              )}
-            </div>
-
-            {!isEnrolled ? (
-              <div className="rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
-                <p className="text-sm text-muted mb-3">
-                  {cohort.knowledgeBaseDescription ||
-                    "Guides and references curated by the mentors."}
-                </p>
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                  <Lock className="w-3.5 h-3.5" />
-                  Enroll to unlock
-                </span>
-              </div>
-            ) : kbLoading ? (
-              <div className="rounded-2xl border border-border bg-surface-1 px-6 py-8 flex items-center justify-center gap-2 text-muted text-sm">
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Loading articles…
-              </div>
-            ) : kb && kb.articles.length > 0 ? (
-              <div className="rounded-2xl border border-border bg-surface-1 divide-y divide-border overflow-hidden">
-                {kb.articles.map((article: KnowledgeBaseArticle) => (
-                  <Link
-                    key={article.id}
-                    to={`/cohort/${slug}/knowledge-base?article=${article.id}`}
-                    className="flex items-center gap-4 px-6 py-4 hover:bg-surface-2 transition-colors group"
-                  >
-                    <FileText className="w-4 h-4 text-muted shrink-0 group-hover:text-foreground transition-colors" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate group-hover:text-primary transition-colors">
-                        {article.title}
-                      </p>
-                      <p className="text-xs text-muted mt-0.5">
-                        {formatDate(article.updatedAt)}
-                      </p>
-                    </div>
-                    <ChevronRight className="w-4 h-4 text-muted shrink-0 group-hover:text-primary transition-colors" />
-                  </Link>
-                ))}
-              </div>
+              </Link>
             ) : (
-              <div className="rounded-2xl border border-border bg-surface-1 px-6 py-10 text-center text-sm text-muted">
-                No articles yet — check back later.
+              <div className="block rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0">
+                    <BookOpen className="w-5 h-5 text-violet-500" />
+                  </div>
+                  <div>
+                    <p className="font-semibold text-foreground text-sm">
+                      {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
+                    </p>
+                    <p className="text-xs text-muted mt-0.5">
+                      {cohort.knowledgeBaseDescription || "Guides and references curated by the mentors."}
+                    </p>
+                  </div>
+                </div>
+                <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                  <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                </span>
               </div>
             )}
           </section>
         )}
+
       </div>
     </div>
   );
