@@ -4,6 +4,7 @@ import { useAuth } from "~/lib/auth";
 import { api, type CurriculumModule, type CurriculumLesson, type CurriculumMCQ, type CurriculumResponse, type CurriculumEmbed } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
+import { CohortPageNav } from "~/components/CohortPageNav";
 import {
   Play,
   FileText,
@@ -663,26 +664,20 @@ export default function CurriculumPage() {
       )}
 
       {/* Header */}
-      <header className="bg-surface-1 border-b border-border h-14 flex items-center px-4 gap-3 shrink-0 z-10">
-        {/* Mobile sidebar toggle */}
-        <button
-          onClick={() => setMobileSidebarOpen(true)}
-          className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
-          aria-label="Open course content"
-        >
-          <Menu className="w-5 h-5" />
-        </button>
-
-        <Link to="/dashboard" className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Dashboard</span>
-        </Link>
-        <div className="w-px h-5 bg-border" />
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpen className="w-4 h-4 text-primary shrink-0" />
-          <span className="text-sm font-medium text-foreground truncate">{curriculum.cohort.name}</span>
-        </div>
-      </header>
+      <CohortPageNav
+        slug={slug!}
+        cohortName={curriculum.cohort.name}
+        activeTab="curriculum"
+        menuToggle={
+          <button
+            onClick={() => setMobileSidebarOpen(true)}
+            className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+            aria-label="Open course content"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        }
+      />
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
