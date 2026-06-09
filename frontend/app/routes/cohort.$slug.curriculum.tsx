@@ -12,6 +12,7 @@ import {
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 // import { LessonChecklist } from "~/components/LessonChecklist";
+import { CohortPageNav } from "~/components/CohortPageNav";
 import {
   Play,
   FileText,
@@ -795,6 +796,20 @@ export default function CurriculumPage() {
           </span>
         </div>
       </header>
+      <CohortPageNav
+        slug={slug!}
+        cohortName={curriculum.cohort.name}
+        activeTab="curriculum"
+        menuToggle={
+          <button
+            onClick={() => setMobileSidebarOpen(true)}
+            className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+            aria-label="Open course content"
+          >
+            <Menu className="w-5 h-5" />
+          </button>
+        }
+      />
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (

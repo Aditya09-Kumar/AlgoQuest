@@ -1,9 +1,8 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "~/lib/auth";
 import { api, type KnowledgeBase, type KnowledgeBaseArticle } from "~/lib/api";
 import {
-  ArrowLeft,
   BookOpen,
   ChevronRight,
   Loader2,
@@ -12,6 +11,7 @@ import {
   FileText,
   Clock,
 } from "lucide-react";
+import { CohortPageNav } from "~/components/CohortPageNav";
 
 export function meta() {
   return [{ title: "Knowledge Base — AlgoUniversity" }];
@@ -320,33 +320,20 @@ export default function KnowledgeBasePage() {
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
       {/* ── Top bar ── */}
-      <header className="shrink-0 h-14 bg-surface-1 border-b border-border flex items-center px-4 gap-3">
-        {/* Mobile sidebar toggle */}
-        <button
-          className="lg:hidden p-1.5 rounded-md hover:bg-surface-2 transition-colors text-muted"
-          onClick={() => setSidebarOpen((p) => !p)}
-          aria-label="Toggle sidebar"
-        >
-          {sidebarOpen ? <XIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-        </button>
-
-        <Link
-          to={`/cohort/${slug}/hub`}
-          className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Course Hub</span>
-        </Link>
-
-        <span className="text-border hidden sm:inline">·</span>
-
-        <div className="flex items-center gap-2 min-w-0">
-          <BookOpen className="w-4 h-4 text-violet-500 shrink-0" />
-          <span className="text-sm font-semibold text-foreground truncate">
-            {kb.title}
-          </span>
-        </div>
-      </header>
+      <CohortPageNav
+        slug={slug!}
+        cohortName={kb.title}
+        activeTab="knowledge-base"
+        menuToggle={
+          <button
+            className="lg:hidden p-1.5 rounded-md hover:bg-surface-2 transition-colors text-muted"
+            onClick={() => setSidebarOpen((p) => !p)}
+            aria-label="Toggle sidebar"
+          >
+            {sidebarOpen ? <XIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        }
+      />
 
       <div className="flex flex-1 overflow-hidden relative">
         {/* ── Mobile sidebar overlay ── */}
@@ -430,6 +417,33 @@ export default function KnowledgeBasePage() {
 // ---------------------------------------------------------------------------
 function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
   const html = renderMarkdown(article.content);
+  const contentRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const container = contentRef.current;
+    if (!container) return;
+
+    container.querySelectorAll("pre").forEach((pre) => {
+      if (pre.querySelector(".kb-copy-btn")) return;
+
+      const btn = document.createElement("button");
+      btn.className = "kb-copy-btn";
+      btn.textContent = "Copy";
+
+      btn.addEventListener("click", async () => {
+        const text = pre.querySelector("code")?.textContent ?? pre.textContent ?? "";
+        try {
+          await navigator.clipboard.writeText(text);
+          btn.textContent = "Copied!";
+          setTimeout(() => { btn.textContent = "Copy"; }, 2000);
+        } catch {
+          // clipboard API unavailable
+        }
+      });
+
+      pre.appendChild(btn);
+    });
+  }); // no deps — re-runs after every render; guard prevents duplicate buttons
 
   return (
     <article className="max-w-2xl mx-auto px-6 py-12">
@@ -441,6 +455,7 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
 
       {/* Rendered content */}
       <div
+        ref={contentRef}
         className="kb-article-body"
         dangerouslySetInnerHTML={{ __html: html }}
       />
@@ -532,6 +547,29 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
           color: #565f89;
           text-transform: uppercase;
           letter-spacing: .06em;
+        }
+        .kb-copy-btn {
+          position: absolute;
+          top: 10px;
+          right: 14px;
+          padding: 3px 10px;
+          font-size: 11px;
+          font-family: monospace;
+          border-radius: 5px;
+          border: 1px solid rgba(255,255,255,.15);
+          background: rgba(255,255,255,.08);
+          color: #a9b1d6;
+          cursor: pointer;
+          transition: background .15s, color .15s;
+          line-height: 1.6;
+        }
+        .kb-copy-btn:hover {
+          background: rgba(255,255,255,.15);
+          color: #c0caf5;
+        }
+        /* push lang label left when both are present */
+        .kb-article-body pre[data-lang]:not([data-lang=""])::before {
+          right: 70px;
         }
         .kb-article-body pre code {
           background: none;
