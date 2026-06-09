@@ -419,11 +419,7 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
   const html = renderMarkdown(article.content);
   const contentRef = useRef<HTMLDivElement>(null);
 
-<<<<<<< HEAD
-  useEffect(() => {
-=======
   useLayoutEffect(() => {
->>>>>>> 42b3895 (feat: add Knowledge Base as a top-level tab in cohort navigation)
     const container = contentRef.current;
     if (!container) return;
 
@@ -447,11 +443,7 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
 
       pre.appendChild(btn);
     });
-<<<<<<< HEAD
-  }, [html]);
-=======
   }); // no deps — re-runs after every render; guard prevents duplicate buttons
->>>>>>> 42b3895 (feat: add Knowledge Base as a top-level tab in cohort navigation)
 
   return (
     <article className="max-w-2xl mx-auto px-6 py-12">
@@ -575,10 +567,7 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
           background: rgba(255,255,255,.15);
           color: #c0caf5;
         }
-<<<<<<< HEAD
         /* push lang label left when both are present */
-=======
->>>>>>> 42b3895 (feat: add Knowledge Base as a top-level tab in cohort navigation)
         .kb-article-body pre[data-lang]:not([data-lang=""])::before {
           right: 70px;
         }
