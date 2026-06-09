@@ -12,7 +12,9 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import { ThemeProvider } from "~/lib/theme";
 import { AuthProvider } from "~/lib/auth";
+import { ToastProvider } from "~/lib/toast";
 import { MotionProvider } from "~/components/animations";
+import { Toaster } from "~/components/ui";
 
 export const links: Route.LinksFunction = () => [
   { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -53,9 +55,12 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <ThemeProvider>
           <AuthProvider>
-            <MotionProvider>
-              {children}
-            </MotionProvider>
+            <ToastProvider>
+              <MotionProvider>
+                {children}
+              </MotionProvider>
+              <Toaster />
+            </ToastProvider>
           </AuthProvider>
         </ThemeProvider>
         <ScrollRestoration />
