@@ -15,6 +15,7 @@ import { FAQSection, StatsSection, AchievementSection, WhyDifferentSection, Ever
 import { ProblemSection } from "~/components/sections/ProblemSection";
 import { TransformationSection } from "~/components/sections/TransformationSection";
 import { Footer } from "~/components/layout";
+import { ScrollToTop } from "~/components/ScrollToTop";
 import { cn } from "~/lib/utils";
 
 // Default content for cohorts without backend data
@@ -707,6 +708,8 @@ export default function CohortPage() {
           onClose={() => setShowPaymentModal(false)}
         />
       )}
+
+      <ScrollToTop />
     </div>
   );
 }
