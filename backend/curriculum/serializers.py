@@ -83,7 +83,6 @@ class LessonSerializer(serializers.ModelSerializer):
     mcqs = serializers.SerializerMethodField()
     embeds = serializers.SerializerMethodField()
     
-
     class Meta:
         model = Lesson
         fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'completed', 'video', 'notes', 'mcqs', 'embeds')

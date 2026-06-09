@@ -11,11 +11,6 @@ class LessonProgress(models.Model):
     completed_at = models.DateTimeField(null=True, blank=True)
     time_spent_seconds = models.IntegerField(default=0)
 
-    video_completed = models.BooleanField(default=False)
-    notes_completed = models.BooleanField(default=False)
-    mcq_completed = models.BooleanField(default=False)
-    assignment_completed = models.BooleanField(default=False)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

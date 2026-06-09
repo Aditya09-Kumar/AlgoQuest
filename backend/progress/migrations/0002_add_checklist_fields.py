@@ -10,22 +10,7 @@ class Migration(migrations.Migration):
     operations = [
         migrations.AddField(
             model_name='lessonprogress',
-            name='video_completed',
+            name='lesson_completed',
             field=models.BooleanField(default=False),
-        ),
-        migrations.AddField(
-            model_name='lessonprogress',
-            name='notes_completed',
-            field=models.BooleanField(default=False),
-        ),
-        migrations.AddField(
-            model_name='lessonprogress',
-            name='mcq_completed',
-            field=models.BooleanField(default=False),
-        ),
-        migrations.AddField(
-            model_name='lessonprogress',
-            name='assignment_completed',
-            field=models.BooleanField(default=False),
-        ),
+        ),       
     ]

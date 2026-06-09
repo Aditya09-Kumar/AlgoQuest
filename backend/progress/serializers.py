@@ -6,7 +6,7 @@ class LessonProgressSerializer(serializers.ModelSerializer):
         model = LessonProgress
         fields = [
             'id', 'lesson', 'completed', 'completed_at', 'time_spent_seconds',
-            'video_completed', 'notes_completed', 'mcq_completed', 'assignment_completed',
+            'lesson_completed',
         ]
 
 
