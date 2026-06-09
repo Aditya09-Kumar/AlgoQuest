@@ -557,17 +557,32 @@ export const api = {
     });
   },
 
-  async markLessonComplete(lessonId: number): Promise<{ completed: boolean; streakDay: number }> {
-    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
-    if (!token) throw new Error("Not authenticated");
-    return apiFetch<{ completed: boolean; streakDay: number }>(
-      `/api/progress/lesson/${lessonId}/complete`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      }
-    );
-  },
+  async updateLessonCompletion(
+  lessonId: number,
+  completed: boolean
+) {
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("auth_token")
+      : null;
+
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  return apiFetch(
+    `/api/progress/lesson/${lessonId}/complete`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        completed,
+      }),
+    }
+  );
+},
 
   async getCalendarEvents(cohortSlug: string): Promise<CalendarEventsResponse> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
@@ -601,57 +616,57 @@ export const api = {
   },
 
   async getLessonChecklist(lessonId: number): Promise<LessonChecklist> {
-  const token =
-    typeof window !== "undefined"
-      ? localStorage.getItem("auth_token")
-      : null;
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("auth_token")
+        : null;
 
-  if (!token) {
-    throw new Error("Not authenticated");
-  }
-
-  return apiFetch<LessonChecklist>(
-    `/api/progress/lesson/${lessonId}/checklist`,
-    {
-      method: "GET",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+    if (!token) {
+      throw new Error("Not authenticated");
     }
-  );
-},
 
-async updateLessonChecklist(
-  lessonId: number,
-  type: "video" | "notes" | "mcq" | "assignment",
-  completed: boolean,
-): Promise<LessonChecklist> {
+    return apiFetch<LessonChecklist>(
+      `/api/progress/lesson/${lessonId}/checklist`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+  },
 
-  const token =
-    typeof window !== "undefined"
-      ? localStorage.getItem("auth_token")
-      : null;
+  async updateLessonChecklist(
+    lessonId: number,
+    type: "video" | "notes" | "mcq" | "assignment",
+    completed: boolean,
+  ): Promise<LessonChecklist> {
 
-  if (!token) {
-    throw new Error("Not authenticated");
-  }
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("auth_token")
+        : null;
 
-  return apiFetch<LessonChecklist>(
-    `/api/progress/lesson/${lessonId}/checklist`,
-    {
-      method: "PATCH",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
-      body: JSON.stringify({
-        type,
-        completed,
-      }),
+    if (!token) {
+      throw new Error("Not authenticated");
     }
-  );
-},
 
- 
+    return apiFetch<LessonChecklist>(
+      `/api/progress/lesson/${lessonId}/checklist`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          type,
+          completed,
+        }),
+      }
+    );
+  },
+
+
 };
 
 
@@ -702,7 +717,9 @@ export interface CurriculumLesson {
   order: number;
   lessonType: "video" | "notes" | "mcq" | "mixed";
   isFreePreview: boolean;
-  // Content — absent for locked lessons
+
+  completed?: boolean;
+
   video?: CurriculumVideo | null;
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
@@ -763,13 +780,13 @@ export interface KnowledgeBaseResponse {
 export interface LessonChecklist {
   lessonId: number;
   checklist: {
-    videoCompleted:      boolean | null;
-    notesCompleted:      boolean | null;
-    mcqCompleted:        boolean | null;
+    videoCompleted: boolean | null;
+    notesCompleted: boolean | null;
+    mcqCompleted: boolean | null;
     assignmentCompleted: boolean | null;
   };
   completedCount: number;
-  totalCount:     number;
+  totalCount: number;
   lessonComplete: boolean;
 }
 
