@@ -73,7 +73,6 @@ class MCQWithAnswerSerializer(serializers.ModelSerializer):
         model = MCQ
         fields = ('id', 'question', 'options', 'order', 'correctAnswer', 'explanation')
 
-
 class LessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
     isFreePreview = serializers.BooleanField(source='is_free_preview')
@@ -81,8 +80,8 @@ class LessonSerializer(serializers.ModelSerializer):
     video = serializers.SerializerMethodField()
     notes = serializers.SerializerMethodField()
     mcqs = serializers.SerializerMethodField()
-    embeds = serializers.SerializerMethodField()
-    
+    embeds = serializers.SerializerMethodField()  
+     
     class Meta:
         model = Lesson
         fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'completed', 'video', 'notes', 'mcqs', 'embeds')

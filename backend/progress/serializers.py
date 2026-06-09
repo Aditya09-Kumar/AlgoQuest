@@ -5,16 +5,12 @@ class LessonProgressSerializer(serializers.ModelSerializer):
     class Meta:
         model = LessonProgress
         fields = [
-            'id', 'lesson', 'completed', 'completed_at', 'time_spent_seconds',
-            'lesson_completed',
-        ]
-
+            'id', 'lesson', 'completed', 'completed_at', 'time_spent_seconds', 'lesson_completed',]
 
 class MCQAttemptSerializer(serializers.ModelSerializer):
     class Meta:
         model = MCQAttempt
         fields = ['id', 'lesson', 'score', 'total', 'attempted_at']
-
 
 class UserStreakSerializer(serializers.ModelSerializer):
     class Meta:

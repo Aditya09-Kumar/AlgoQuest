@@ -7,10 +7,9 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from curriculum.models import Lesson, Module
 
 from batches.models import BatchEnrollment
-
+from curriculum.models import Lesson, Module
 from enrollments.models import Enrollment
 
 from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak
@@ -41,9 +40,11 @@ def mark_lesson_complete(request, lesson_id):
             id=lesson_id, is_published=True
         )
     except Lesson.DoesNotExist:
-        return Response({'error': 'Lesson not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+    
+    cohort = lesson.module.cohort
+    if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
+        return Response({'error': 'Not enrolled in this course'}, status=status.HTTP_403_FORBIDDEN)
 
     progress, _ = LessonProgress.objects.get_or_create(
         user=request.user,
@@ -58,8 +59,10 @@ def mark_lesson_complete(request, lesson_id):
         progress.completed_at = timezone.now()
         progress.save()
 
-    daily, _ = DailyActivity.objects.get_or_create(
+        daily, _ = DailyActivity.objects.get_or_create(
             user=request.user, date=today, defaults={'lessons_completed': 0})
+        daily.lessons_completed += 1
+        daily.save()
     
     completed = request.data.get('completed')
     if not isinstance(completed, bool):
@@ -68,9 +71,6 @@ def mark_lesson_complete(request, lesson_id):
             status=status.HTTP_400_BAD_REQUEST
         )
     progress.completed = completed
-
-    daily.lessons_completed += 1
-    daily.save()
 
     streak, _ = UserStreak.objects.get_or_create(user=request.user)
     if streak.last_active_date != today:

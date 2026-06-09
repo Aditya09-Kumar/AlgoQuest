@@ -78,8 +78,7 @@ def lesson_detail(request, cohort_slug, lesson_id):
         return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
 
     try:
-        lesson = Lesson.objects.select_related(
-            'module',
+        lesson = Lesson.objects.select_related('module',
             'module__cohort',
             'video'
     ).prefetch_related(
@@ -93,10 +92,7 @@ def lesson_detail(request, cohort_slug, lesson_id):
     )
 
     except Lesson.DoesNotExist:
-        return Response(
-            {'error': 'Lesson not found'},
-            status=status.HTTP_404_NOT_FOUND
-        )
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
 
     enrolled = _is_enrolled(request.user, cohort)
 
