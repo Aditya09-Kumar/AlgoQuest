@@ -78,13 +78,19 @@ def lesson_detail(request, cohort_slug, lesson_id):
         return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
 
     try:
-        lesson = Lesson.objects.select_related(
-            'module', 'module__cohort', 'module__batch', 'video'
-        ).prefetch_related('notes', 'mcqs').get(
-            id=lesson_id,
-            module__cohort=cohort,
-            is_published=True,
-        )
+        lesson = Lesson.objects.select_related('module',
+            'module__cohort',
+            'video'
+    ).prefetch_related(
+        'notes',
+        'mcqs',
+        'module__batches'
+    ).get(
+        id=lesson_id,
+        module__cohort=cohort,
+        is_published=True,
+    )
+
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
 
