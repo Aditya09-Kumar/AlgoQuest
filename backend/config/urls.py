@@ -37,6 +37,8 @@ urlpatterns = [
     path('api/profile', progress_views.profile_view, name='profile'),
     # Knowledge Base routes
     path('api/knowledge-base', include('knowledge_base.urls')),
+    # Project Showcase routes
+    path('api/showcase', include('showcase.urls')),
 ]
 
 if settings.DEBUG:

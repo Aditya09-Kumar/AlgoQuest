@@ -51,6 +51,7 @@ INSTALLED_APPS = [
     'curriculum',
     'progress',
     'knowledge_base',
+    'showcase',
 ]
 
 MIDDLEWARE = [

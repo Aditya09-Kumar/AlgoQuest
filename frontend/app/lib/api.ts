@@ -615,6 +615,52 @@ export const api = {
     });
   },
 
+  // ── Showcase ──────────────────────────────────────────────────────────────
+
+  async getShowcaseProjects(cohortSlug?: string): Promise<{ projects: ShowcaseProject[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    const query = cohortSlug ? `?cohort=${cohortSlug}` : "";
+    return apiFetch<{ projects: ShowcaseProject[] }>(`/api/showcase/${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async getShowcaseProject(id: number): Promise<{ project: ShowcaseProject }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ project: ShowcaseProject }>(`/api/showcase/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async submitShowcaseProject(data: ShowcaseSubmitData): Promise<{ message: string; id: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ message: string; id: number }>("/api/showcase/submit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async getMyShowcaseSubmission(): Promise<{ submission: MyShowcaseSubmission | null }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ submission: MyShowcaseSubmission | null }>("/api/showcase/my-submission", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async addShowcaseFeedback(projectId: number, content: string): Promise<{ feedback: ShowcaseFeedback }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ feedback: ShowcaseFeedback }>(`/api/showcase/${projectId}/feedback`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content }),
+    });
+  },
   async getLessonChecklist(lessonId: number): Promise<LessonChecklist> {
     const token =
       typeof window !== "undefined"
@@ -870,4 +916,49 @@ export type {
   OrderResponse,
   PaymentVerifyResponse,
 };
+
+// ── Showcase types ────────────────────────────────────────────────────────────
+
+export interface ShowcaseFeedback {
+  id: number;
+  author_name: string;
+  author_initials: string;
+  is_mentor: boolean;
+  content: string;
+  created_at: string;
+}
+
+export interface ShowcaseProject {
+  id: number;
+  name: string;
+  github_id: string;
+  project_github_url: string;
+  tech_stack: string[];
+  project_title: string;
+  short_description: string;
+  demo_video_link: string;
+  cohort_name: string | null;
+  cohort_slug: string | null;
+  submitted_at: string;
+  feedback: ShowcaseFeedback[];
+}
+
+export interface ShowcaseSubmitData {
+  name: string;
+  email?: string;
+  github_id: string;
+  project_github_url: string;
+  tech_stack: string[];
+  project_title: string;
+  short_description?: string;
+  demo_video_link?: string;
+  cohort?: number | null;
+}
+
+export interface MyShowcaseSubmission {
+  id: number;
+  project_title: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submitted_at: string;
+}
 
