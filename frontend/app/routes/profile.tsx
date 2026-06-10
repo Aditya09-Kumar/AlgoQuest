@@ -108,24 +108,30 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
 
   return (
     <div className="overflow-x-auto">
-      <div className="inline-block min-w-max">
+      <div className="w-fit mx-auto">
         {/* Month labels */}
         <div className="flex mb-1 ml-8">
           {weeks.map((_, wi) => {
             const ml = monthLabels.find((m) => m.col === wi);
             return (
-              <div key={wi} className="w-[14px] shrink-0 text-[10px] text-gray-500 mr-0.5">
+              <div
+                key={wi}
+                className="w-[24px] shrink-0 text-[10px] text-gray-400 mr-0.5"
+              >
                 {ml?.label ?? ""}
               </div>
             );
           })}
         </div>
 
-        <div className="flex gap-0.5">
+        <div className="flex gap-1">
           {/* Day labels */}
-          <div className="flex flex-col gap-0.5 mr-1">
+          <div className="flex flex-col gap-1 mr-1">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
-              <div key={d} className={`h-3 text-[10px] text-gray-600 flex items-center ${i % 2 !== 0 ? "" : "opacity-0"}`}>
+              <div
+                key={d}
+                className={`h-3 text-xs text-gray-500 flex items-center ${i % 2 !== 0 ? "" : "opacity-0"}`}
+              >
                 {d}
               </div>
             ))}
@@ -133,15 +139,22 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
 
           {/* Cells */}
           {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-0.5">
+            <div key={wi} className="flex flex-col gap-1">
               {week.map((day, di) => {
-                const fmt = day.date.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" });
-                const tip = day.count > 0 ? `${fmt} — ${day.count} lesson${day.count !== 1 ? "s" : ""}` : fmt;
+                const fmt = day.date.toLocaleDateString("en-US", {
+                  weekday: "short",
+                  month: "short",
+                  day: "numeric",
+                });
+                const tip =
+                  day.count > 0
+                    ? `${fmt} — ${day.count} lesson${day.count !== 1 ? "s" : ""}`
+                    : fmt;
                 return (
                   <div
                     key={di}
                     title={tip}
-                    className={`w-3 h-3 rounded-sm transition-colors ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400`}
+                    className={`w-5 h-5 rounded-sm transition-all cursor-pointer ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-110`}
                   />
                 );
               })}
@@ -153,7 +166,7 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
         <div className="flex items-center gap-1.5 mt-3 justify-end">
           <span className="text-[10px] text-gray-500 mr-0.5">Less</span>
           {[0, 1, 2, 4].map((c) => (
-            <div key={c} className={`w-3 h-3 rounded-sm ${cellColor(c)}`} />
+            <div key={c} className={`w-4 h-4 rounded-sm ${cellColor(c)}`} />
           ))}
           <span className="text-[10px] text-gray-500 ml-0.5">More</span>
         </div>
@@ -167,30 +180,37 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
 
   return (
     <Card>
-      <CardContent className="p-6">
+      <CardContent className="p-6 overflow-hidden">
         <div className="flex items-start gap-4">
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-3 mb-3">
               <span className="text-2xl">{enrollment.cohortIcon || "📚"}</span>
               <div className="min-w-0">
-                <h3 className="font-semibold text-white text-base leading-snug">{enrollment.cohortName}</h3>
+                <h3 className="font-semibold text-white text-base leading-snug">
+                  {enrollment.cohortName}
+                </h3>
                 <div className="flex flex-wrap items-center gap-2 mt-1">
                   <Badge
                     variant={
-                      enrollment.status === "active" ? "primary"
-                      : enrollment.status === "completed" ? "success"
-                      : "default"
+                      enrollment.status === "active"
+                        ? "primary"
+                        : enrollment.status === "completed"
+                          ? "success"
+                          : "default"
                     }
                     size="sm"
                   >
-                    {enrollment.status === "active" ? "Active" : enrollment.status === "completed" ? "Completed" : enrollment.status}
+                    {enrollment.status === "active"
+                      ? "Active"
+                      : enrollment.status === "completed"
+                        ? "Completed"
+                        : enrollment.status}
                   </Badge>
                   {enrollment.batchName && (
                     <span className="text-xs text-gray-400">
                       Batch: {enrollment.batchName}
                       {enrollment.batchStartDate &&
-                        ` · Started ${new Date(enrollment.batchStartDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`
-                      }
+                        ` · Started ${new Date(enrollment.batchStartDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
                     </span>
                   )}
                 </div>
@@ -199,13 +219,21 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
 
             <div>
               <div className="flex justify-between text-sm mb-1.5">
-                <span className="text-gray-400">{enrollment.lessonsCompleted} of {enrollment.totalLessons} lessons</span>
-                <span className="text-emerald-400 font-medium">{enrollment.progressPercent}%</span>
+                <span className="text-gray-400">
+                  {enrollment.lessonsCompleted} of {enrollment.totalLessons}{" "}
+                  lessons
+                </span>
+                <span className="text-emerald-400 font-medium">
+                  {enrollment.progressPercent}%
+                </span>
               </div>
               <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
                 <div
                   className="h-full bg-gradient-to-r from-emerald-700 to-emerald-400 rounded-full"
-                  style={{ width: `${enrollment.progressPercent}%`, transition: "width 1s ease-out" }}
+                  style={{
+                    width: `${enrollment.progressPercent}%`,
+                    transition: "width 1s ease-out",
+                  }}
                 />
               </div>
             </div>
@@ -214,7 +242,9 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
           <div className="relative shrink-0">
             <CircularProgress percent={enrollment.progressPercent} />
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-xs font-bold text-white">{Math.round(enrollment.progressPercent)}%</span>
+              <span className="text-xs font-bold text-white">
+                {Math.round(enrollment.progressPercent)}%
+              </span>
             </div>
           </div>
         </div>
@@ -223,7 +253,9 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
           onClick={() => setExpanded((e) => !e)}
           className="flex items-center gap-1 mt-4 text-xs text-gray-400 hover:text-white transition-colors"
         >
-          <ChevronDown className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`} />
+          <ChevronDown
+            className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+          />
           {expanded ? "Hide modules" : "View modules"}
         </button>
 
@@ -239,19 +271,32 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
             >
               <div className="mt-4 space-y-3">
                 {enrollment.modules.map((mod) => {
-                  const pct = mod.totalLessons > 0 ? (mod.lessonsCompleted / mod.totalLessons) * 100 : 0;
+                  const pct =
+                    mod.totalLessons > 0
+                      ? (mod.lessonsCompleted / mod.totalLessons) * 100
+                      : 0;
                   return (
                     <div key={mod.id} className="bg-gray-900 rounded-xl p-4">
                       <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-sm font-medium text-white truncate mr-2">{mod.title}</span>
-                        <span className="text-xs text-gray-400 shrink-0">{mod.lessonsCompleted}/{mod.totalLessons}</span>
+                        <span className="text-sm font-medium text-white truncate mr-2">
+                          {mod.title}
+                        </span>
+                        <span className="text-xs text-gray-400 shrink-0">
+                          {mod.lessonsCompleted}/{mod.totalLessons}
+                        </span>
                       </div>
                       <div className="h-1 bg-gray-800 rounded-full overflow-hidden mb-3">
-                        <div className="h-full bg-emerald-600 rounded-full" style={{ width: `${pct}%` }} />
+                        <div
+                          className="h-full bg-emerald-600 rounded-full"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                       <div className="space-y-1.5">
                         {mod.lessons.map((lesson) => (
-                          <div key={lesson.id} className="flex items-center gap-2 text-xs">
+                          <div
+                            key={lesson.id}
+                            className="flex items-center gap-2 text-xs"
+                          >
                             {lesson.completed ? (
                               <div className="w-3.5 h-3.5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
                                 <Check className="w-2.5 h-2.5 text-emerald-400" />
@@ -259,7 +304,9 @@ function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
                             ) : (
                               <div className="w-3.5 h-3.5 rounded-full border border-gray-600 shrink-0" />
                             )}
-                            <span className={`truncate ${lesson.completed ? "text-gray-300" : "text-gray-500"}`}>
+                            <span
+                              className={`truncate ${lesson.completed ? "text-gray-300" : "text-gray-500"}`}
+                            >
                               {lesson.title}
                             </span>
                             <span className="ml-auto shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400">
