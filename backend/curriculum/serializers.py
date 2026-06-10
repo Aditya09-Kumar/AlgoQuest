@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed
+from progress.models import LessonProgress
 
 
 def _absolute_url(url, context):
@@ -72,18 +73,18 @@ class MCQWithAnswerSerializer(serializers.ModelSerializer):
         model = MCQ
         fields = ('id', 'question', 'options', 'order', 'correctAnswer', 'explanation')
 
-
 class LessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
     isFreePreview = serializers.BooleanField(source='is_free_preview')
+    completed = serializers.SerializerMethodField()
     video = serializers.SerializerMethodField()
     notes = serializers.SerializerMethodField()
     mcqs = serializers.SerializerMethodField()
-    embeds = serializers.SerializerMethodField()
-
+    embeds = serializers.SerializerMethodField()  
+     
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'video', 'notes', 'mcqs', 'embeds')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'completed', 'video', 'notes', 'mcqs', 'embeds')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -98,6 +99,19 @@ class LessonSerializer(serializers.ModelSerializer):
 
     def get_embeds(self, obj):
         return HTMLEmbedSerializer(obj.embeds.all(), many=True, context=self.context).data
+    
+    def get_completed(self, obj):
+        request = self.context.get("request")
+
+        if not request or not request.user.is_authenticated:
+            return False
+
+        progress = LessonProgress.objects.filter(
+            user=request.user,
+            lesson=obj
+        ).first()
+
+        return progress.completed if progress else False
 
 
 class LockedLessonSerializer(serializers.ModelSerializer):

@@ -7,12 +7,12 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
+
 from batches.models import BatchEnrollment
 from curriculum.models import Lesson, Module
 from enrollments.models import Enrollment
 
 from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak
-
 
 def _modules_for_user(cohort, user):
     """Returns visible published modules for a user in a given cohort."""
@@ -32,7 +32,7 @@ def _modules_for_user(cohort, user):
     )
 
 
-@api_view(['POST'])
+@api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def mark_lesson_complete(request, lesson_id):
     try:
@@ -41,7 +41,7 @@ def mark_lesson_complete(request, lesson_id):
         )
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
-
+    
     cohort = lesson.module.cohort
     if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
         return Response({'error': 'Not enrolled in this course'}, status=status.HTTP_403_FORBIDDEN)
@@ -60,13 +60,20 @@ def mark_lesson_complete(request, lesson_id):
         progress.save()
 
         daily, _ = DailyActivity.objects.get_or_create(
-            user=request.user, date=today, defaults={'lessons_completed': 0}
-        )
+            user=request.user, date=today, defaults={'lessons_completed': 0})
         daily.lessons_completed += 1
         daily.save()
+    
+    completed = request.data.get('completed')
+    if not isinstance(completed, bool):
+        return Response(
+            {'error': 'completed must be boolean'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    progress.completed = completed
 
-        streak, _ = UserStreak.objects.get_or_create(user=request.user)
-        if streak.last_active_date != today:
+    streak, _ = UserStreak.objects.get_or_create(user=request.user)
+    if streak.last_active_date != today:
             if streak.last_active_date == today - timedelta(days=1):
                 streak.current_streak += 1
             else:
@@ -75,14 +82,22 @@ def mark_lesson_complete(request, lesson_id):
             streak.last_active_date = today
             streak.total_active_days += 1
             streak.save()
+            try:
+                current_streak = UserStreak.objects.get(user=request.user).current_streak
+            except UserStreak.DoesNotExist:
+                current_streak = 0
+            return Response({'completed': True, 'streakDay': current_streak})
+    
+    if completed:
+        progress.completed_at = timezone.now()
+    else:
+        progress.completed_at = None
 
-    try:
-        current_streak = UserStreak.objects.get(user=request.user).current_streak
-    except UserStreak.DoesNotExist:
-        current_streak = 0
+    progress.save()
 
-    return Response({'completed': True, 'streakDay': current_streak})
-
+    return Response({
+        'completed': progress.completed
+    })
 
 @api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])

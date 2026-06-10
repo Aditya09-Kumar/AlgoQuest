@@ -10,6 +10,7 @@ import {
 } from "lucide-react";
 import { Container, Button, Card, CardContent, Badge, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
+import { useToast } from "~/lib/toast";
 import { api, type ProfileData, type ProfileEnrollment } from "~/lib/api";
 import { SubmitModal } from "~/components/showcase/SubmitModal";
 
@@ -573,6 +574,7 @@ function Settings({
   profile: ProfileData;
   onSaved: (updated: ProfileData["user"]) => void;
 }) {
+  const toast = useToast();
   const [form, setForm] = useState({
     name: profile.user.name,
     phone: profile.user.phone,
@@ -583,21 +585,16 @@ function Settings({
     websiteUrl: profile.user.websiteUrl,
   });
   const [isSaving, setIsSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
-  const [saveError, setSaveError] = useState<string | null>(null);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsSaving(true);
-    setSaveError(null);
-    setSaveSuccess(false);
     try {
       const result = await api.updateProfile(form);
       onSaved(result.user);
-      setSaveSuccess(true);
-      setTimeout(() => setSaveSuccess(false), 3000);
+      toast.success("Profile saved!");
     } catch (err) {
-      setSaveError(err instanceof Error ? err.message : "Failed to save");
+      toast.error(err instanceof Error ? err.message : "Failed to save");
     } finally {
       setIsSaving(false);
     }
@@ -746,28 +743,6 @@ function Settings({
         <Button type="submit" loading={isSaving}>
           {isSaving ? "Saving..." : "Save Changes"}
         </Button>
-        <AnimatePresence>
-          {saveSuccess && (
-            <motion.span
-              initial={{ opacity: 0, x: -8 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0 }}
-              className="flex items-center gap-1.5 text-sm text-emerald-400"
-            >
-              <Check className="w-4 h-4" />
-              Saved!
-            </motion.span>
-          )}
-          {saveError && (
-            <motion.span
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="text-sm text-red-400"
-            >
-              {saveError}
-            </motion.span>
-          )}
-        </AnimatePresence>
       </div>
     </form>
   );

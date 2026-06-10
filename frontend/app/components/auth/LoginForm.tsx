@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
+import { useToast } from "~/lib/toast";
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -13,6 +14,7 @@ interface LoginFormProps {
 
 export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
   const { login } = useAuth();
+  const toast = useToast();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -21,14 +23,14 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    setError("");
     setIsLoading(true);
 
     try {
       await login(email, password);
+      toast.success("Welcome back!");
       onSuccess?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Login failed");
+      toast.error(err instanceof Error ? err.message : "Login failed");
     } finally {
       setIsLoading(false);
     }
@@ -36,11 +38,6 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
-        <div className="p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm">
-          {error}
-        </div>
-      )}
 
       <Input
         type="email"
