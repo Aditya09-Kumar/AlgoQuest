@@ -4,11 +4,31 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BookOpen, Flame, Calendar, Target, MapPin, Globe,
-  LinkedinIcon, GithubIcon, Edit2, Lock, Check, ChevronDown,
-  Loader2, ArrowLeft, Camera, Mail,
+  BookOpen,
+  Flame,
+  Calendar,
+  Target,
+  MapPin,
+  Globe,
+  LinkedinIcon,
+  GithubIcon,
+  Edit2,
+  Lock,
+  Check,
+  ChevronDown,
+  Loader2,
+  ArrowLeft,
+  Camera,
+  Mail,
 } from "lucide-react";
-import { Container, Button, Card, CardContent, Badge, Input } from "~/components/ui";
+import {
+  Container,
+  Button,
+  Card,
+  CardContent,
+  Badge,
+  Input,
+} from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { useToast } from "~/lib/toast";
 import { api, type ProfileData, type ProfileEnrollment } from "~/lib/api";
@@ -25,10 +45,18 @@ function relativeTime(iso: string): string {
 }
 
 function Skeleton({ className = "" }: { className?: string }) {
-  return <div className={`animate-pulse bg-gray-800 rounded-xl ${className}`} />;
+  return (
+    <div className={`animate-pulse bg-gray-800 rounded-xl ${className}`} />
+  );
 }
 
-function CircularProgress({ percent, size = 72 }: { percent: number; size?: number }) {
+function CircularProgress({
+  percent,
+  size = 72,
+}: {
+  percent: number;
+  size?: number;
+}) {
   const strokeWidth = 5;
   const r = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * r;
@@ -36,9 +64,19 @@ function CircularProgress({ percent, size = 72 }: { percent: number; size?: numb
 
   return (
     <svg width={size} height={size} className="-rotate-90">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#1f2937" strokeWidth={strokeWidth} />
       <circle
-        cx={size / 2} cy={size / 2} r={r} fill="none"
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
+        stroke="#1f2937"
+        strokeWidth={strokeWidth}
+      />
+      <circle
+        cx={size / 2}
+        cy={size / 2}
+        r={r}
+        fill="none"
         stroke="#10b981"
         strokeWidth={strokeWidth}
         strokeDasharray={circumference}
@@ -50,14 +88,22 @@ function CircularProgress({ percent, size = 72 }: { percent: number; size?: numb
   );
 }
 function StatCard({
-  icon, label, value, bg,
+  icon,
+  label,
+  value,
+  bg,
 }: {
-  icon: ReactNode; label: string; value: string; bg: string;
+  icon: ReactNode;
+  label: string;
+  value: string;
+  bg: string;
 }) {
   return (
     <Card variant="glass">
       <CardContent className="p-5">
-        <div className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center mb-3`}>
+        <div
+          className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center mb-3`}
+        >
           {icon}
         </div>
         <p className="text-xl font-bold text-white mb-0.5">{value}</p>
@@ -74,22 +120,43 @@ function cellColor(count: number) {
   return "bg-emerald-500";
 }
 
-function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) {
+function ActivityHeatmap({
+  data,
+  range,
+}: {
+  data: { date: string; count: number }[];
+  range: "3m" | "6m" | "1y";
+}) {
   const countMap: Record<string, number> = {};
-  data.forEach((d) => { countMap[d.date] = d.count; });
+  data.forEach((d) => {
+    countMap[d.date] = d.count;
+  });
 
   const today = new Date();
   const start = new Date(today);
-  start.setDate(start.getDate() - 180 - start.getDay()); // align to previous Sunday
+  const rangeDays = {
+    "3m": 90,
+    "6m": 180,
+    "1y": 365,
+  };
+
+  const days = rangeDays[range];
+
+  start.setDate(start.getDate() - days - start.getDay());
 
   const weeks: { date: Date; count: number; future: boolean }[][] = [];
   const cursor = new Date(start);
 
-  while (weeks.length < 27) {
+  const weekCount = Math.ceil(days / 7);
+  while (weeks.length < weekCount) {
     const week: { date: Date; count: number; future: boolean }[] = [];
     for (let d = 0; d < 7; d++) {
       const ds = cursor.toISOString().split("T")[0];
-      week.push({ date: new Date(cursor), count: countMap[ds] || 0, future: cursor > today });
+      week.push({
+        date: new Date(cursor),
+        count: countMap[ds] || 0,
+        future: cursor > today,
+      });
       cursor.setDate(cursor.getDate() + 1);
     }
     weeks.push(week);
@@ -101,7 +168,10 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
   weeks.forEach((week, wi) => {
     const m = week[0].date.getMonth();
     if (m !== lastMonth) {
-      monthLabels.push({ label: week[0].date.toLocaleString("default", { month: "short" }), col: wi });
+      monthLabels.push({
+        label: week[0].date.toLocaleString("default", { month: "short" }),
+        col: wi,
+      });
       lastMonth = m;
     }
   });
@@ -110,13 +180,13 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
     <div className="overflow-x-auto">
       <div className="w-fit mx-auto">
         {/* Month labels */}
-        <div className="flex mb-1 ml-8">
+        <div className="flex gap-0.5 mb-1 ml-10">
           {weeks.map((_, wi) => {
             const ml = monthLabels.find((m) => m.col === wi);
             return (
               <div
                 key={wi}
-                className="w-[24px] shrink-0 text-[10px] text-gray-400 mr-0.5"
+                className="w-3 shrink-0 overflow-visible whitespace-nowrap text-[10px] text-gray-400"
               >
                 {ml?.label ?? ""}
               </div>
@@ -124,13 +194,13 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
           })}
         </div>
 
-        <div className="flex gap-1">
+        <div className="flex gap-0.5">
           {/* Day labels */}
-          <div className="flex flex-col gap-1 mr-1">
+          <div className="flex flex-col gap-1 mr-2 pt-[2px]">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
               <div
                 key={d}
-                className={`h-3 text-xs text-gray-500 flex items-center ${i % 2 !== 0 ? "" : "opacity-0"}`}
+                className={`h-3 w-8 text-[9px] leading-none text-gray-500 flex items-center justify-end ${i % 2 !== 0 ? "" : "opacity-0"}`}
               >
                 {d}
               </div>
@@ -154,7 +224,7 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
                   <div
                     key={di}
                     title={tip}
-                    className={`w-5 h-5 rounded-sm transition-all cursor-pointer ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-110`}
+                    className={`w-3 h-3 rounded-[2px] transition-all cursor-pointer ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-125`}
                   />
                 );
               })}
@@ -166,7 +236,7 @@ function ActivityHeatmap({ data }: { data: { date: string; count: number }[] }) 
         <div className="flex items-center gap-1.5 mt-3 justify-end">
           <span className="text-[10px] text-gray-500 mr-0.5">Less</span>
           {[0, 1, 2, 4].map((c) => (
-            <div key={c} className={`w-4 h-4 rounded-sm ${cellColor(c)}`} />
+            <div key={c} className={`w-3 h-3 rounded-sm ${cellColor(c)}`} />
           ))}
           <span className="text-[10px] text-gray-500 ml-0.5">More</span>
         </div>
@@ -333,19 +403,29 @@ function Overview({
   profile: ProfileData;
   onEditProfile: () => void;
 }) {
-  const { user, stats, enrollments, activityHeatmap, recentActivity, badges } = profile;
+  const { user, stats, enrollments, activityHeatmap, recentActivity, badges } =
+    profile;
+  const [range, setRange] = useState<"3m" | "6m" | "1y">("1y");
 
   const joinDate = new Date(user.dateJoined).toLocaleDateString("en-US", {
     month: "long",
     year: "numeric",
   });
 
-  const fadeUp = { hidden: { opacity: 0, y: 16 }, visible: { opacity: 1, y: 0 } };
+  const fadeUp = {
+    hidden: { opacity: 0, y: 16 },
+    visible: { opacity: 1, y: 0 },
+  };
 
   return (
     <div className="space-y-8">
       {/* Hero */}
-      <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ duration: 0.35 }}>
+      <motion.div
+        variants={fadeUp}
+        initial="hidden"
+        animate="visible"
+        transition={{ duration: 0.35 }}
+      >
         <Card>
           <CardContent className="p-6 sm:p-8">
             <div className="flex flex-col sm:flex-row items-start gap-6">
@@ -370,17 +450,26 @@ function Overview({
               <div className="flex-1 min-w-0 w-full">
                 <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
                   <div>
-                    <h2 className="text-2xl font-bold text-white">{user.name}</h2>
+                    <h2 className="text-2xl font-bold text-white">
+                      {user.name}
+                    </h2>
                     <p className="text-gray-400 text-sm mt-0.5">{user.email}</p>
                   </div>
-                  <Button variant="outline" size="sm" onClick={onEditProfile} className="gap-2 shrink-0">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={onEditProfile}
+                    className="gap-2 shrink-0"
+                  >
                     <Edit2 className="w-3.5 h-3.5" />
                     Edit Profile
                   </Button>
                 </div>
 
                 {user.bio && (
-                  <p className="text-gray-300 text-sm mt-3 leading-relaxed max-w-xl">{user.bio}</p>
+                  <p className="text-gray-300 text-sm mt-3 leading-relaxed max-w-xl">
+                    {user.bio}
+                  </p>
                 )}
 
                 <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-sm text-gray-400">
@@ -476,7 +565,9 @@ function Overview({
           animate="visible"
           transition={{ duration: 0.35, delay: 0.14 }}
         >
-          <h2 className="text-xl font-semibold text-white mb-4">My Learning Journey</h2>
+          <h2 className="text-xl font-semibold text-white mb-4">
+            My Learning Journey
+          </h2>
           <div className="space-y-4">
             {enrollments.map((e) => (
               <CourseProgressCard key={e.cohortSlug} enrollment={e} />
@@ -496,9 +587,17 @@ function Overview({
           <CardContent className="p-6">
             <div className="flex items-baseline justify-between mb-5">
               <h2 className="text-xl font-semibold text-white">Activity</h2>
-              <span className="text-sm text-gray-400">Last 6 months</span>
+              <select
+                value={range}
+                onChange={(e) => setRange(e.target.value as "3m" | "6m" | "1y")}
+                className="w-36 px-3 py-2 rounded-xl bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+              >
+                <option value="3m">Last 3 Months</option>
+                <option value="6m">Last 6 Months</option>
+                <option value="1y">Last 1 Year</option>
+              </select>
             </div>
-            <ActivityHeatmap data={activityHeatmap} />
+            <ActivityHeatmap data={activityHeatmap} range={range} />
           </CardContent>
         </Card>
       </motion.div>
@@ -510,10 +609,15 @@ function Overview({
         animate="visible"
         transition={{ duration: 0.35, delay: 0.28 }}
       >
-        <h2 className="text-xl font-semibold text-white mb-4">Badges &amp; Achievements</h2>
+        <h2 className="text-xl font-semibold text-white mb-4">
+          Badges &amp; Achievements
+        </h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
           {badges.map((badge) => (
-            <Card key={badge.id} className={!badge.unlocked ? "opacity-40" : ""}>
+            <Card
+              key={badge.id}
+              className={!badge.unlocked ? "opacity-40" : ""}
+            >
               <CardContent className="p-4 flex flex-col items-center text-center relative">
                 {!badge.unlocked && (
                   <div className="absolute top-2 right-2">
@@ -521,11 +625,17 @@ function Overview({
                   </div>
                 )}
                 <div className="text-3xl mb-2">{badge.icon}</div>
-                <p className="font-semibold text-sm text-white leading-snug">{badge.name}</p>
-                <p className="text-[11px] text-gray-400 mt-1 leading-snug">{badge.description}</p>
+                <p className="font-semibold text-sm text-white leading-snug">
+                  {badge.name}
+                </p>
+                <p className="text-[11px] text-gray-400 mt-1 leading-snug">
+                  {badge.description}
+                </p>
                 {badge.unlocked && (
                   <p className="text-[10px] text-emerald-400 mt-1.5">
-                    {badge.unlockedAt ? `Unlocked ${relativeTime(badge.unlockedAt)}` : "Unlocked"}
+                    {badge.unlockedAt
+                      ? `Unlocked ${relativeTime(badge.unlockedAt)}`
+                      : "Unlocked"}
                   </p>
                 )}
               </CardContent>
@@ -542,7 +652,9 @@ function Overview({
           animate="visible"
           transition={{ duration: 0.35, delay: 0.35 }}
         >
-          <h2 className="text-xl font-semibold text-white mb-4">Recent Activity</h2>
+          <h2 className="text-xl font-semibold text-white mb-4">
+            Recent Activity
+          </h2>
           <Card>
             <CardContent className="p-6">
               <div className="space-y-4">
@@ -550,12 +662,20 @@ function Overview({
                   <div key={i} className="flex items-start gap-3">
                     <div className="mt-1.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white font-medium truncate">{item.lessonTitle}</p>
+                      <p className="text-sm text-white font-medium truncate">
+                        {item.lessonTitle}
+                      </p>
                       <div className="flex items-center gap-2 mt-0.5">
-                        <Badge variant="default" size="sm" className="text-[10px] max-w-[140px] truncate">
+                        <Badge
+                          variant="default"
+                          size="sm"
+                          className="text-[10px] max-w-[140px] truncate"
+                        >
                           {item.cohortName}
                         </Badge>
-                        <span className="text-xs text-gray-500">{relativeTime(item.completedAt)}</span>
+                        <span className="text-xs text-gray-500">
+                          {relativeTime(item.completedAt)}
+                        </span>
                       </div>
                     </div>
                   </div>
@@ -571,7 +691,9 @@ function Overview({
           <CardContent className="p-10 text-center">
             <p className="text-4xl mb-3">📚</p>
             <p className="text-white font-semibold mb-1">No activity yet</p>
-            <p className="text-gray-400 text-sm mb-5">Enroll in a course to start tracking your progress here.</p>
+            <p className="text-gray-400 text-sm mb-5">
+              Enroll in a course to start tracking your progress here.
+            </p>
             <Link to="/#cohorts">
               <Button size="sm">Explore Courses</Button>
             </Link>
@@ -646,7 +768,9 @@ function Settings({
                 <Camera className="w-4 h-4" />
                 Upload Photo (Coming Soon)
               </Button>
-              <p className="text-xs text-gray-500 mt-2">Avatar upload will be available soon</p>
+              <p className="text-xs text-gray-500 mt-2">
+                Avatar upload will be available soon
+              </p>
             </div>
           </div>
         </CardContent>
@@ -655,7 +779,9 @@ function Settings({
       {/* Personal Info */}
       <Card>
         <CardContent className="p-6">
-          <h3 className="text-base font-semibold text-white mb-4">Personal Info</h3>
+          <h3 className="text-base font-semibold text-white mb-4">
+            Personal Info
+          </h3>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Input
               label="Full Name"
@@ -666,10 +792,14 @@ function Settings({
               required
             />
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">Email</label>
+              <label className="block text-sm font-medium text-foreground mb-1.5">
+                Email
+              </label>
               <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-border opacity-50">
                 <Mail className="w-4 h-4 text-muted shrink-0" />
-                <span className="text-sm text-foreground truncate">{profile.user.email}</span>
+                <span className="text-sm text-foreground truncate">
+                  {profile.user.email}
+                </span>
               </div>
               <p className="mt-1 text-xs text-muted">Email cannot be changed</p>
             </div>
@@ -677,14 +807,18 @@ function Settings({
               label="Phone"
               name="phone"
               value={form.phone}
-              onChange={(e) => setForm((f) => ({ ...f, phone: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, phone: e.target.value }))
+              }
               placeholder="+91 98765 43210"
             />
             <Input
               label="Location"
               name="location"
               value={form.location}
-              onChange={(e) => setForm((f) => ({ ...f, location: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, location: e.target.value }))
+              }
               placeholder="City, Country"
             />
           </div>
@@ -700,7 +834,9 @@ function Settings({
           </div>
           <textarea
             value={form.bio}
-            onChange={(e) => setForm((f) => ({ ...f, bio: e.target.value.slice(0, 200) }))}
+            onChange={(e) =>
+              setForm((f) => ({ ...f, bio: e.target.value.slice(0, 200) }))
+            }
             placeholder="Tell others about yourself..."
             rows={3}
             className="w-full px-4 py-3 rounded-xl bg-surface-2 border border-border text-foreground text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted"
@@ -711,7 +847,9 @@ function Settings({
       {/* Social Links */}
       <Card>
         <CardContent className="p-6">
-          <h3 className="text-base font-semibold text-white mb-4">Social Links</h3>
+          <h3 className="text-base font-semibold text-white mb-4">
+            Social Links
+          </h3>
           <div className="space-y-3">
             <div className="flex items-center gap-3">
               <div className="w-9 h-9 rounded-lg bg-blue-600/20 flex items-center justify-center shrink-0">
@@ -720,7 +858,9 @@ function Settings({
               <Input
                 name="linkedin"
                 value={form.linkedinUrl}
-                onChange={(e) => setForm((f) => ({ ...f, linkedinUrl: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, linkedinUrl: e.target.value }))
+                }
                 placeholder="https://linkedin.com/in/username"
                 className="flex-1"
               />
@@ -732,7 +872,9 @@ function Settings({
               <Input
                 name="github"
                 value={form.githubUrl}
-                onChange={(e) => setForm((f) => ({ ...f, githubUrl: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, githubUrl: e.target.value }))
+                }
                 placeholder="https://github.com/username"
                 className="flex-1"
               />
@@ -744,7 +886,9 @@ function Settings({
               <Input
                 name="website"
                 value={form.websiteUrl}
-                onChange={(e) => setForm((f) => ({ ...f, websiteUrl: e.target.value }))}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, websiteUrl: e.target.value }))
+                }
                 placeholder="https://yourwebsite.com"
                 className="flex-1"
               />
@@ -763,7 +907,6 @@ function Settings({
   );
 }
 
-
 export function meta() {
   return [
     { title: "Profile - AlgoUniversity" },
@@ -777,7 +920,9 @@ export default function Profile() {
   const [profile, setProfile] = useState<ProfileData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<"overview" | "settings">("overview");
+  const [activeTab, setActiveTab] = useState<"overview" | "settings">(
+    "overview",
+  );
 
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
@@ -790,7 +935,9 @@ export default function Profile() {
     api
       .fetchProfile()
       .then(setProfile)
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load profile"))
+      .catch((err) =>
+        setError(err instanceof Error ? err.message : "Failed to load profile"),
+      )
       .finally(() => setIsLoading(false));
   }, [isAuthenticated]);
 
@@ -811,7 +958,11 @@ export default function Profile() {
         <Container>
           <div className="py-4 flex items-center justify-between">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+              <img
+                src="/AlgoU_yc_white.png"
+                alt="AlgoUniversity"
+                className="h-8"
+              />
             </Link>
             <Link to="/dashboard">
               <Button variant="ghost" size="sm" className="gap-2">
@@ -857,9 +1008,13 @@ export default function Profile() {
           <Card>
             <CardContent className="p-12 text-center">
               <p className="text-4xl mb-4">⚠️</p>
-              <p className="text-white font-semibold mb-2">Couldn't load your profile</p>
+              <p className="text-white font-semibold mb-2">
+                Couldn't load your profile
+              </p>
               <p className="text-gray-400 text-sm mb-6">{error}</p>
-              <Button onClick={() => window.location.reload()}>Try Again</Button>
+              <Button onClick={() => window.location.reload()}>
+                Try Again
+              </Button>
             </CardContent>
           </Card>
         ) : profile ? (
@@ -872,7 +1027,10 @@ export default function Profile() {
                 exit={{ opacity: 0 }}
                 transition={{ duration: 0.15 }}
               >
-                <Overview profile={profile} onEditProfile={() => setActiveTab("settings")} />
+                <Overview
+                  profile={profile}
+                  onEditProfile={() => setActiveTab("settings")}
+                />
               </motion.div>
             ) : (
               <motion.div
@@ -884,7 +1042,9 @@ export default function Profile() {
               >
                 <Settings
                   profile={profile}
-                  onSaved={(updated) => setProfile((p) => (p ? { ...p, user: updated } : p))}
+                  onSaved={(updated) =>
+                    setProfile((p) => (p ? { ...p, user: updated } : p))
+                  }
                 />
               </motion.div>
             )}
