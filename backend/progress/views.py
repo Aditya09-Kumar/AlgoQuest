@@ -39,6 +39,14 @@ def _modules_for_user(cohort, user):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def mark_lesson_complete(request, lesson_id):
+    # 1. Validate the request body first
+    completed = request.data.get('completed')
+    if not isinstance(completed, bool):
+        return Response(
+            {'error': 'completed must be boolean'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    # 2. Fetch the lesson
     try:
         lesson = Lesson.objects.select_related('module__cohort').get(
             id=lesson_id, is_published=True
@@ -46,10 +54,13 @@ def mark_lesson_complete(request, lesson_id):
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
     
+    
+    # 3. Check enrollment
     cohort = lesson.module.cohort
     if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
         return Response({'error': 'Not enrolled in this course'}, status=status.HTTP_403_FORBIDDEN)
 
+    # 4. Get or create progress record
     progress, _ = LessonProgress.objects.get_or_create(
         user=request.user,
         lesson=lesson,
@@ -58,26 +69,26 @@ def mark_lesson_complete(request, lesson_id):
 
     today = timezone.now().date()
 
-    if not progress.completed:
-        progress.completed = True
+    # 5. Update completion state
+    progress.completed = completed
+    if completed:
         progress.completed_at = timezone.now()
-        progress.save()
-
+        
+        # Track daily activity only when marking as complete (not uncomplete)
         daily, _ = DailyActivity.objects.get_or_create(
             user=request.user, date=today, defaults={'lessons_completed': 0})
         daily.lessons_completed += 1
         daily.save()
     
-    completed = request.data.get('completed')
-    if not isinstance(completed, bool):
-        return Response(
-            {'error': 'completed must be boolean'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    progress.completed = completed
+    else:
+        progress.completed_at = None
 
-    streak, _ = UserStreak.objects.get_or_create(user=request.user)
-    if streak.last_active_date != today:
+    progress.save()
+    # 6. Update streak (only when marking as complete)
+    current_streak = 0
+    if completed:
+        streak, _ = UserStreak.objects.get_or_create(user=request.user)
+        if streak.last_active_date != today:
             if streak.last_active_date == today - timedelta(days=1):
                 streak.current_streak += 1
             else:
@@ -86,22 +97,124 @@ def mark_lesson_complete(request, lesson_id):
             streak.last_active_date = today
             streak.total_active_days += 1
             streak.save()
-            try:
-                current_streak = UserStreak.objects.get(user=request.user).current_streak
-            except UserStreak.DoesNotExist:
-                current_streak = 0
-            return Response({'completed': True, 'streakDay': current_streak})
-    
-    if completed:
-        progress.completed_at = timezone.now()
-    else:
-        progress.completed_at = None
+            current_streak = streak.current_streak
+    return Response({
+        'completed': progress.completed,
+        'streakDay': current_streak,
+    })
 
-    progress.save()
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def security_log(request):
+    """POST /api/security/log — silently log security events."""
+    import logging
+    logger = logging.getLogger('security')
+    logger.info(
+        'Security event | user=%s type=%s lesson=%s cohort=%s',
+        request.user.email,
+        request.data.get('event_type', 'unknown'),
+        request.data.get('lesson_id'),
+        request.data.get('cohort_slug'),
+    )
+    return Response({'logged': True})
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def security_log(request):
+    """POST /api/security/log — silently log security events."""
+    import logging
+    logger = logging.getLogger('security')
+    logger.info(
+        'Security event | user=%s type=%s lesson=%s cohort=%s',
+        request.user.email,
+        request.data.get('event_type', 'unknown'),
+        request.data.get('lesson_id'),
+        request.data.get('cohort_slug'),
+    )
+    return Response({'logged': True})
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def lesson_checklist(request, lesson_id):
+    """
+    GET  /api/progress/lesson/<id>/checklist  — fetch checklist state
+    PATCH /api/progress/lesson/<id>/checklist  — mark one item done/undone
+      body: { "type": "video"|"notes"|"mcq"|"assignment", "completed": bool }
+    """
+    try:
+        lesson = Lesson.objects.select_related('module__cohort').prefetch_related(
+            'video', 'notes', 'mcqs'
+        ).get(id=lesson_id, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    cohort = lesson.module.cohort
+    if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
+        return Response({'error': 'Not enrolled'}, status=status.HTTP_403_FORBIDDEN)
+
+    # Determine which items are applicable for this lesson
+    try:
+        has_video = lesson.video is not None
+    except Exception:
+        has_video = False
+    has_notes      = lesson.notes.exists()
+    has_mcq        = lesson.mcqs.exists()
+    has_assignment = False  # No assignment model yet
+
+    # Get or create the progress row — model now has all four fields with default=False
+    progress, _ = LessonProgress.objects.get_or_create(
+        user=request.user,
+        lesson=lesson,
+        defaults={
+            'completed':           False,
+            'video_completed':      False,
+            'notes_completed':      False,
+            'mcq_completed':        False,
+            'assignment_completed': False,
+        }
+    )
+
+    if request.method == 'PATCH':
+        type_to_field = {
+            'video':      'video_completed',
+            'notes':      'notes_completed',
+            'mcq':        'mcq_completed',
+            'assignment': 'assignment_completed',
+        }
+        item_type      = request.data.get('type')
+        item_completed = request.data.get('completed')
+
+        if item_type not in type_to_field:
+            return Response({'error': 'Invalid type'}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(item_completed, bool):
+            return Response({'error': 'completed must be boolean'}, status=status.HTTP_400_BAD_REQUEST)
+
+        field = type_to_field[item_type]
+        setattr(progress, field, item_completed)
+        progress.save(update_fields=[field])
+
+    # Build the checklist dict — null means "not applicable for this lesson"
+    checklist = {
+        'videoCompleted':      progress.video_completed      if has_video      else None,
+        'notesCompleted':      progress.notes_completed      if has_notes      else None,
+        'mcqCompleted':        progress.mcq_completed        if has_mcq        else None,
+        'assignmentCompleted': progress.assignment_completed if has_assignment else None,
+    }
+
+    applicable      = {k: v for k, v in checklist.items() if v is not None}
+    completed_count = sum(1 for v in applicable.values() if v)
+    total_count     = len(applicable)
+    lesson_complete = (total_count > 0 and completed_count == total_count)
 
     return Response({
-        'completed': progress.completed
+        'lessonId':       lesson_id,
+        'checklist':      checklist,
+        'completedCount': completed_count,
+        'totalCount':     total_count,
+        'lessonComplete': lesson_complete,
     })
+
 
 @api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
