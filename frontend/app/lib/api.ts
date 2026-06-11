@@ -712,7 +712,42 @@ export const api = {
     );
   },
 
+  // ── Video Notes ──────────────────────────────────────────────────────────
 
+  async getLessonNotes(cohortSlug: string, lessonId: number): Promise<{ notes: VideoNote[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ notes: VideoNote[] }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async createLessonNote(cohortSlug: string, lessonId: number, content: string, timestamp: number): Promise<{ note: VideoNote }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ note: VideoNote }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content, timestamp }),
+    });
+  },
+
+  async deleteLessonNote(cohortSlug: string, lessonId: number, noteId: number): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    await apiFetch<void>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes/${noteId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async getNotesDiary(cohortSlug: string): Promise<{ notes: VideoNote[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ notes: VideoNote[] }>(`/api/curriculum/${cohortSlug}/notes`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };
 
 
@@ -788,6 +823,15 @@ export interface CurriculumResponse {
   modules: CurriculumModule[];
 }
 
+
+export interface VideoNote {
+  id: number;
+  lessonId: number;
+  lessonTitle: string;
+  content: string;
+  timestamp: number;
+  createdAt: string;
+}
 
 // Calendar types
 export interface CalendarEvent {
