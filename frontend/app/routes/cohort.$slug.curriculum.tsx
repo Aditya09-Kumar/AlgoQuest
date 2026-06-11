@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
 import {
@@ -8,8 +8,10 @@ import {
   type CurriculumMCQ,
   type CurriculumResponse,
   type CurriculumEmbed,
+  type VideoNote,
 } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
+import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 
 import {
   Play,
@@ -30,6 +32,9 @@ import {
   ExternalLink,
   Menu,
   X as XIcon,
+  PenLine,
+  Trash2,
+  StickyNote,
 } from "lucide-react";
 
 export function meta() {
@@ -164,8 +169,8 @@ function Sidebar({
   );
 }
 
-function getYouTubeEmbedUrl(url: string): string | null {
-  // Matches: youtube.com/watch?v=ID, youtu.be/ID, youtube.com/embed/ID
+
+function extractYouTubeId(url: string): string | null {
   const patterns = [
     /[?&]v=([^&#]+)/,
     /youtu\.be\/([^?&#]+)/,
@@ -173,37 +178,88 @@ function getYouTubeEmbedUrl(url: string): string | null {
   ];
   for (const pattern of patterns) {
     const match = url.match(pattern);
-    if (match) return `https://www.youtube.com/embed/${match[1]}`;
+    if (match) return match[1];
   }
   return null;
 }
 
-function VideoPlayer({
-  videoUrl,
-  thumbnailUrl,
-}: {
+function formatTimestamp(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = Math.floor(seconds % 60);
+  if (h > 0) return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// Singleton promise so the YT API script is only injected once
+let ytApiPromise: Promise<void> | null = null;
+function loadYouTubeAPI(): Promise<void> {
+  if (ytApiPromise) return ytApiPromise;
+  ytApiPromise = new Promise((resolve) => {
+    if ((window as any).YT?.Player) { resolve(); return; }
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    document.head.appendChild(script);
+    (window as any).onYouTubeIframeAPIReady = resolve;
+  });
+  return ytApiPromise;
+}
+
+export interface VideoPlayerRef {
+  getCurrentTime: () => number;
+  seekTo: (seconds: number) => void;
+}
+
+const VideoPlayer = forwardRef<VideoPlayerRef, {
   videoUrl: string;
   thumbnailUrl?: string;
-}) {
-  const { user } = useAuth(); // get user here directly
+}>(function VideoPlayer({ videoUrl, thumbnailUrl }, ref) {
+  const { user } = useAuth();
+  const youtubeVideoId = extractYouTubeId(videoUrl);
+  const ytContainerRef = useRef<HTMLDivElement>(null);
+  const ytPlayerRef = useRef<any>(null);
+  const nativeVideoRef = useRef<HTMLVideoElement>(null);
 
-  const youtubeEmbedUrl = getYouTubeEmbedUrl(videoUrl);
+  useImperativeHandle(ref, () => ({
+    getCurrentTime: () => {
+      if (youtubeVideoId) return ytPlayerRef.current?.getCurrentTime?.() ?? 0;
+      return nativeVideoRef.current?.currentTime ?? 0;
+    },
+    seekTo: (seconds: number) => {
+      if (youtubeVideoId) ytPlayerRef.current?.seekTo?.(seconds, true);
+      else if (nativeVideoRef.current) nativeVideoRef.current.currentTime = seconds;
+    },
+  }));
+
+  useEffect(() => {
+    if (!youtubeVideoId || !ytContainerRef.current) return;
+    let destroyed = false;
+    loadYouTubeAPI().then(() => {
+      if (destroyed || !ytContainerRef.current) return;
+      ytPlayerRef.current = new (window as any).YT.Player(ytContainerRef.current, {
+        videoId: youtubeVideoId,
+        width: "100%",
+        height: "100%",
+        playerVars: { rel: 0, modestbranding: 1 },
+      });
+    });
+    return () => {
+      destroyed = true;
+      ytPlayerRef.current?.destroy?.();
+      ytPlayerRef.current = null;
+    };
+  }, [youtubeVideoId]);
 
   const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
 
-  if (youtubeEmbedUrl) {
+  if (youtubeVideoId) {
     return (
       <div
         className="relative aspect-video w-full rounded-lg overflow-hidden bg-black"
         onContextMenu={blockContextMenu}
       >
-        <iframe
-          src={youtubeEmbedUrl}
-          className="w-full h-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          title="Video lesson"
-        />
+        <div ref={ytContainerRef} className="w-full h-full" />
+        <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""} />
       </div>
     );
   }
@@ -214,6 +270,7 @@ function VideoPlayer({
       onContextMenu={blockContextMenu}
     >
       <video
+        ref={nativeVideoRef}
         src={videoUrl}
         poster={thumbnailUrl || undefined}
         controls
@@ -224,7 +281,7 @@ function VideoPlayer({
       />
     </div>
   );
-}
+});
 
 function getGoogleDocsViewerUrl(fileUrl: string): string {
   return `https://docs.google.com/viewer?url=${encodeURIComponent(fileUrl)}&embedded=true`;
@@ -501,15 +558,60 @@ function MCQQuiz({ mcqs }: { mcqs: CurriculumMCQ[] }) {
 
 function LessonContent({
   lesson,
+  cohortSlug,
   onLessonComplete,
 }: {
   lesson: CurriculumLesson;
+  cohortSlug: string;
   onLessonComplete?: () => void;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
   const showMCQ = !!(lesson.mcqs && lesson.mcqs.length > 0);
   const showEmbeds = !!(lesson.embeds && lesson.embeds.length > 0);
+
+  const playerRef = useRef<VideoPlayerRef>(null);
+  const [videoNotes, setVideoNotes] = useState<VideoNote[]>([]);
+  const [addingNote, setAddingNote] = useState(false);
+  const [noteTimestamp, setNoteTimestamp] = useState(0);
+  const [noteContent, setNoteContent] = useState("");
+  const [noteSaving, setNoteSaving] = useState(false);
+
+  useEffect(() => {
+    if (!showVideo) return;
+    api.getLessonNotes(cohortSlug, lesson.id)
+      .then((r) => setVideoNotes(r.notes))
+      .catch(() => {});
+  }, [lesson.id, cohortSlug, showVideo]);
+
+  const handleAddNote = () => {
+    const t = playerRef.current?.getCurrentTime() ?? 0;
+    setNoteTimestamp(t);
+    setNoteContent("");
+    setAddingNote(true);
+  };
+
+  const handleSaveNote = async () => {
+    if (!noteContent.trim()) return;
+    setNoteSaving(true);
+    try {
+      const { note } = await api.createLessonNote(cohortSlug, lesson.id, noteContent.trim(), noteTimestamp);
+      setVideoNotes((prev) => [...prev, note].sort((a, b) => a.timestamp - b.timestamp));
+      setAddingNote(false);
+      setNoteContent("");
+    } finally {
+      setNoteSaving(false);
+    }
+  };
+
+  const handleDeleteNote = async (noteId: number) => {
+    await api.deleteLessonNote(cohortSlug, lesson.id, noteId);
+    setVideoNotes((prev) => prev.filter((n) => n.id !== noteId));
+  };
+
+  const handleSeekToNote = (timestamp: number) => {
+    playerRef.current?.seekTo(timestamp);
+  };
 
   return (
     <div className="space-y-8 select-none">
@@ -524,34 +626,113 @@ function LessonContent({
 
       {showVideo && lesson.video && (
         <div className="space-y-3">
+          {/* Video at full width */}
           <VideoPlayer
+            ref={playerRef}
             videoUrl={lesson.video.videoUrl}
             thumbnailUrl={lesson.video.thumbnailUrl}
           />
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
-            {lesson.video.instructorName && (
-              <span>
-                <span className="font-medium text-foreground">Instructor:</span>{" "}
-                {lesson.video.instructorName}
-              </span>
-            )}
-            {lesson.video.createdAt && (
-              <span>
-                <span className="font-medium text-foreground">Uploaded:</span>{" "}
-                {new Date(lesson.video.createdAt).toLocaleDateString("en-IN", {
-                  day: "2-digit",
-                  month: "short",
-                  year: "numeric",
-                })}{" "}
-                at{" "}
-                {new Date(lesson.video.createdAt).toLocaleTimeString("en-IN", {
-                  hour: "2-digit",
-                  minute: "2-digit",
-                  hour12: true,
-                })}
-              </span>
+
+          {/* Meta row + Add Note button */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted">
+              {lesson.video.instructorName && (
+                <span>
+                  <span className="font-medium text-foreground">Instructor:</span>{" "}
+                  {lesson.video.instructorName}
+                </span>
+              )}
+              {lesson.video.createdAt && (
+                <span>
+                  <span className="font-medium text-foreground">Uploaded:</span>{" "}
+                  {new Date(lesson.video.createdAt).toLocaleDateString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                  })}
+                </span>
+              )}
+            </div>
+            {!addingNote && (
+              <button
+                onClick={handleAddNote}
+                className="flex items-center gap-1.5 text-xs font-medium text-primary hover:underline shrink-0"
+              >
+                <PenLine className="w-3.5 h-3.5" />
+                Add Note
+              </button>
             )}
           </div>
+
+          {/* Inline note form */}
+          {addingNote && (
+            <div className="rounded-lg border border-primary/40 bg-surface-1 p-3 space-y-2">
+              <p className="text-xs text-muted">
+                Note at{" "}
+                <span className="font-semibold text-primary">{formatTimestamp(noteTimestamp)}</span>
+              </p>
+              <textarea
+                autoFocus
+                value={noteContent}
+                onChange={(e) => setNoteContent(e.target.value)}
+                placeholder="Type your note…"
+                rows={3}
+                className="w-full text-sm bg-background border border-border rounded-md px-3 py-2 text-foreground placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+              />
+              <div className="flex gap-2 justify-end">
+                <button
+                  onClick={() => setAddingNote(false)}
+                  className="text-xs text-muted hover:text-foreground px-3 py-1.5 rounded-md border border-border"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSaveNote}
+                  disabled={!noteContent.trim() || noteSaving}
+                  className="text-xs font-medium bg-primary text-white px-3 py-1.5 rounded-md disabled:opacity-50 flex items-center gap-1"
+                >
+                  {noteSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                  Save
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Notes panel */}
+          {videoNotes.length > 0 && (
+            <div className="rounded-lg border border-border bg-surface-1">
+              <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                  <StickyNote className="w-4 h-4 text-primary" />
+                  My Notes
+                </h3>
+                <span className="text-xs text-muted">{videoNotes.length}</span>
+              </div>
+              <ul className="divide-y divide-border">
+                {videoNotes.map((note) => (
+                  <li key={note.id} className="px-4 py-3 group hover:bg-surface-2 transition-colors">
+                    <div className="flex items-start gap-2">
+                      <button
+                        onClick={() => handleSeekToNote(note.timestamp)}
+                        className="shrink-0 text-[11px] font-mono font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded px-1.5 py-0.5 transition-colors mt-0.5"
+                        title="Jump to this moment"
+                      >
+                        {formatTimestamp(note.timestamp)}
+                      </button>
+                      <p className="flex-1 text-sm text-foreground leading-snug break-words">{note.content}</p>
+                      <button
+                        onClick={() => handleDeleteNote(note.id)}
+                        className="shrink-0 opacity-0 group-hover:opacity-100 text-muted hover:text-red-500 transition-all"
+                        title="Delete note"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
         </div>
       )}
 
@@ -850,6 +1031,7 @@ export default function CurriculumPage() {
             ) : currentLesson ? (
               <LessonContent
                 lesson={currentLesson}
+                cohortSlug={slug!}
                 onLessonComplete={() => {}}
               />
             ) : (

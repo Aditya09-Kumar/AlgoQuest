@@ -1,14 +1,14 @@
 from django.db.models import Q
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import AllowAny, IsAdminUser
+from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
 from cohorts.models import Cohort
 from enrollments.models import Enrollment
 from batches.models import BatchEnrollment
-from .models import Module, Lesson, ContentEvent
-from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer
+from .models import Module, Lesson, ContentEvent, VideoNote
+from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer
 
 
 def _is_enrolled(user, cohort):
@@ -144,6 +144,81 @@ def calendar_events(request, cohort_slug):
         for e in events
     ]
     return Response({'events': data})
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def lesson_notes(request, cohort_slug, lesson_id):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, module__cohort=cohort, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        notes = VideoNote.objects.filter(user=request.user, lesson=lesson)
+        return Response({'notes': VideoNoteSerializer(notes, many=True).data})
+
+    # POST — create a new note
+    content = request.data.get('content', '').strip()
+    timestamp = request.data.get('timestamp')
+
+    if not content:
+        return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
+    if timestamp is None:
+        return Response({'error': 'timestamp is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    try:
+        timestamp = float(timestamp)
+    except (TypeError, ValueError):
+        return Response({'error': 'timestamp must be a number'}, status=status.HTTP_400_BAD_REQUEST)
+
+    note = VideoNote.objects.create(
+        user=request.user,
+        lesson=lesson,
+        cohort=cohort,
+        content=content,
+        timestamp=timestamp,
+    )
+    return Response({'note': VideoNoteSerializer(note).data}, status=status.HTTP_201_CREATED)
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_lesson_note(request, cohort_slug, lesson_id, note_id):
+    try:
+        note = VideoNote.objects.get(id=note_id, user=request.user, lesson_id=lesson_id)
+    except VideoNote.DoesNotExist:
+        return Response({'error': 'Note not found'}, status=status.HTTP_404_NOT_FOUND)
+    note.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def notes_diary(request, cohort_slug):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    notes = (
+        VideoNote.objects
+        .filter(user=request.user, cohort=cohort)
+        .select_related('lesson')
+        .order_by('lesson__module__order', 'lesson__order', 'timestamp')
+    )
+    return Response({'notes': VideoNoteSerializer(notes, many=True).data})
 
 
 @api_view(['GET'])
