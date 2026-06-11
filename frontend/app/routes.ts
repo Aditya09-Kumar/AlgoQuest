@@ -14,6 +14,9 @@ export default [
   route("signup", "routes/signup.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
+  // Showcase
+  route("showcase", "routes/showcase.tsx"),
+  route("showcase/:id", "routes/showcase.$id.tsx"),
   // Legal pages
   route("privacy", "routes/privacy.tsx"),
   route("faq", "routes/faq.tsx"),

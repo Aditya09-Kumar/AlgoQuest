@@ -4,22 +4,9 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BookOpen,
-  Flame,
-  Calendar,
-  Target,
-  MapPin,
-  Globe,
-  LinkedinIcon,
-  GithubIcon,
-  Edit2,
-  Lock,
-  Check,
-  ChevronDown,
-  Loader2,
-  ArrowLeft,
-  Camera,
-  Mail,
+  BookOpen, Flame, Calendar, Target, MapPin, Globe,
+  LinkedinIcon, GithubIcon, Edit2, Lock, Check, ChevronDown,
+  Loader2, ArrowLeft, Camera, Mail, Layers,
 } from "lucide-react";
 import {
   Container,
@@ -32,6 +19,7 @@ import {
 import { useAuth } from "~/lib/auth";
 import { useToast } from "~/lib/toast";
 import { api, type ProfileData, type ProfileEnrollment } from "~/lib/api";
+import { SubmitModal } from "~/components/showcase/SubmitModal";
 
 function relativeTime(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
@@ -403,9 +391,8 @@ function Overview({
   profile: ProfileData;
   onEditProfile: () => void;
 }) {
-  const { user, stats, enrollments, activityHeatmap, recentActivity, badges } =
-    profile;
-  const [range, setRange] = useState<"3m" | "6m" | "1y">("1y");
+  const { user, stats, enrollments, activityHeatmap, recentActivity, badges } = profile;
+  const [showSubmitModal, setShowSubmitModal] = useState(false);
 
   const joinDate = new Date(user.dateJoined).toLocaleDateString("en-US", {
     month: "long",
@@ -700,6 +687,36 @@ function Overview({
           </CardContent>
         </Card>
       )}
+
+      {/* Project Showcase CTA */}
+      <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ duration: 0.35, delay: 0.25 }}>
+        <Card>
+          <CardContent className="p-6">
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
+              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
+                <Layers className="w-5 h-5 text-emerald-400" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <h3 className="text-white font-semibold mb-0.5">Project Showcase</h3>
+                <p className="text-gray-400 text-sm">Share your projects with the community on the project wall.</p>
+              </div>
+              <Button size="sm" className="gap-2 shrink-0" onClick={() => setShowSubmitModal(true)}>
+                <Layers className="w-3.5 h-3.5" />
+                Add Project
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      <AnimatePresence>
+        {showSubmitModal && (
+          <SubmitModal
+            onClose={() => setShowSubmitModal(false)}
+            onSuccess={() => setShowSubmitModal(false)}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 }
