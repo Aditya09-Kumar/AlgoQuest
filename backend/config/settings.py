@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'progress',
     'knowledge_base',
     'security',
+    'showcase',
 ]
 
 MIDDLEWARE = [

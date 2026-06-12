@@ -557,16 +557,39 @@ export const api = {
     });
   },
 
-  async markLessonComplete(lessonId: number): Promise<{ completed: boolean; streakDay: number }> {
+  async updateLessonCompletion(
+  lessonId: number,
+  completed: boolean
+) {
+  const token =
+    typeof window !== "undefined"
+      ? localStorage.getItem("auth_token")
+      : null;
+
+  if (!token) {
+    throw new Error("Not authenticated");
+  }
+
+  return apiFetch(
+    `/api/progress/lesson/${lessonId}/complete`,
+    {
+      method: "PATCH",
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        completed,
+      }),
+    }
+  );
+},
+
+  async getCalendarEvents(cohortSlug: string): Promise<CalendarEventsResponse> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) throw new Error("Not authenticated");
-    return apiFetch<{ completed: boolean; streakDay: number }>(
-      `/api/progress/lesson/${lessonId}/complete`,
-      {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
-      }
-    );
+    return apiFetch<CalendarEventsResponse>(`/api/curriculum/${cohortSlug}/calendar`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
   },
 
   async getKnowledgeBase(cohortSlug: string): Promise<KnowledgeBaseResponse> {
@@ -589,6 +612,140 @@ export const api = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify(data),
+    });
+  },
+
+  // ── Showcase ──────────────────────────────────────────────────────────────
+
+  async getShowcaseProjects(cohortSlug?: string): Promise<{ projects: ShowcaseProject[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    const query = cohortSlug ? `?cohort=${cohortSlug}` : "";
+    return apiFetch<{ projects: ShowcaseProject[] }>(`/api/showcase/${query}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async getShowcaseProject(id: number): Promise<{ project: ShowcaseProject }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ project: ShowcaseProject }>(`/api/showcase/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async submitShowcaseProject(data: ShowcaseSubmitData): Promise<{ message: string; id: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ message: string; id: number }>("/api/showcase/submit", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify(data),
+    });
+  },
+
+  async getMyShowcaseSubmission(): Promise<{ submission: MyShowcaseSubmission | null }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ submission: MyShowcaseSubmission | null }>("/api/showcase/my-submission", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async addShowcaseFeedback(projectId: number, content: string): Promise<{ feedback: ShowcaseFeedback }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ feedback: ShowcaseFeedback }>(`/api/showcase/${projectId}/feedback`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content }),
+    });
+  },
+  async getLessonChecklist(lessonId: number): Promise<LessonChecklist> {
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("auth_token")
+        : null;
+
+    if (!token) {
+      throw new Error("Not authenticated");
+    }
+
+    return apiFetch<LessonChecklist>(
+      `/api/progress/lesson/${lessonId}/checklist`,
+      {
+        method: "GET",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+      }
+    );
+  },
+
+  async updateLessonChecklist(
+    lessonId: number,
+    type: "video" | "notes" | "mcq" | "assignment",
+    completed: boolean,
+  ): Promise<LessonChecklist> {
+
+    const token =
+      typeof window !== "undefined"
+        ? localStorage.getItem("auth_token")
+        : null;
+
+    if (!token) {
+      throw new Error("Not authenticated");
+    }
+
+    return apiFetch<LessonChecklist>(
+      `/api/progress/lesson/${lessonId}/checklist`,
+      {
+        method: "PATCH",
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          type,
+          completed,
+        }),
+      }
+    );
+  },
+
+  // ── Video Notes ──────────────────────────────────────────────────────────
+
+  async getLessonNotes(cohortSlug: string, lessonId: number): Promise<{ notes: VideoNote[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ notes: VideoNote[] }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async createLessonNote(cohortSlug: string, lessonId: number, content: string, timestamp: number): Promise<{ note: VideoNote }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ note: VideoNote }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content, timestamp }),
+    });
+  },
+
+  async deleteLessonNote(cohortSlug: string, lessonId: number, noteId: number): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    await apiFetch<void>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/notes/${noteId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async getNotesDiary(cohortSlug: string): Promise<{ notes: VideoNote[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ notes: VideoNote[] }>(`/api/curriculum/${cohortSlug}/notes`, {
+      headers: { Authorization: `Bearer ${token}` },
     });
   },
 };
@@ -641,7 +798,9 @@ export interface CurriculumLesson {
   order: number;
   lessonType: "video" | "notes" | "mcq" | "mixed";
   isFreePreview: boolean;
-  // Content — absent for locked lessons
+
+  completed?: boolean;
+
   video?: CurriculumVideo | null;
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
@@ -665,6 +824,28 @@ export interface CurriculumResponse {
 }
 
 
+export interface VideoNote {
+  id: number;
+  lessonId: number;
+  lessonTitle: string;
+  content: string;
+  timestamp: number;
+  createdAt: string;
+}
+
+// Calendar types
+export interface CalendarEvent {
+  id: number;
+  date: string; // YYYY-MM-DD
+  event_type: "video" | "notes" | "quiz";
+  title: string;
+  lesson_id: number;
+}
+
+export interface CalendarEventsResponse {
+  events: CalendarEvent[];
+}
+
 // Knowledge Base types
 export interface KnowledgeBaseArticle {
   id: number;
@@ -684,6 +865,19 @@ export interface KnowledgeBase {
 
 export interface KnowledgeBaseResponse {
   knowledgeBase: KnowledgeBase;
+}
+
+export interface LessonChecklist {
+  lessonId: number;
+  checklist: {
+    videoCompleted: boolean | null;
+    notesCompleted: boolean | null;
+    mcqCompleted: boolean | null;
+    assignmentCompleted: boolean | null;
+  };
+  completedCount: number;
+  totalCount: number;
+  lessonComplete: boolean;
 }
 
 export interface ProfileUser {
@@ -766,4 +960,49 @@ export type {
   OrderResponse,
   PaymentVerifyResponse,
 };
+
+// ── Showcase types ────────────────────────────────────────────────────────────
+
+export interface ShowcaseFeedback {
+  id: number;
+  author_name: string;
+  author_initials: string;
+  is_mentor: boolean;
+  content: string;
+  created_at: string;
+}
+
+export interface ShowcaseProject {
+  id: number;
+  name: string;
+  github_id: string;
+  project_github_url: string;
+  tech_stack: string[];
+  project_title: string;
+  short_description: string;
+  demo_video_link: string;
+  cohort_name: string | null;
+  cohort_slug: string | null;
+  submitted_at: string;
+  feedback: ShowcaseFeedback[];
+}
+
+export interface ShowcaseSubmitData {
+  name: string;
+  email?: string;
+  github_id: string;
+  project_github_url: string;
+  tech_stack: string[];
+  project_title: string;
+  short_description?: string;
+  demo_video_link?: string;
+  cohort?: number | null;
+}
+
+export interface MyShowcaseSubmission {
+  id: number;
+  project_title: string;
+  status: 'pending' | 'approved' | 'rejected';
+  submitted_at: string;
+}
 

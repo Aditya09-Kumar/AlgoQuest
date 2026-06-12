@@ -39,6 +39,8 @@ urlpatterns = [
     path('api/knowledge-base', include('knowledge_base.urls')),
     # Security / content-protection event logging
     path('api/security', include('security.urls')),
+    # Project Showcase routes
+    path('api/showcase', include('showcase.urls')),
 ]
 
 if settings.DEBUG:

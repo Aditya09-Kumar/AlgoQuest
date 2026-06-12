@@ -1,3 +1,5 @@
+import datetime
+from django.conf import settings
 from django.db import models
 
 
@@ -233,3 +235,64 @@ class HTMLEmbed(models.Model):
     def __str__(self):
         label = self.title or f"Embed #{self.pk}"
         return f"{label} — {self.lesson.title}"
+
+
+class ContentEvent(models.Model):
+    EVENT_TYPE_CHOICES = [
+        ('video', 'Video'),
+        ('notes', 'Notes'),
+        ('quiz', 'Quiz'),
+    ]
+
+    cohort = models.ForeignKey(
+        'cohorts.Cohort',
+        on_delete=models.CASCADE,
+        related_name='content_events',
+    )
+    batch = models.ForeignKey(
+        'batches.Batch',
+        on_delete=models.CASCADE,
+        null=True,
+        blank=True,
+        related_name='content_events',
+        help_text='Null = cohort-wide event visible to all enrolled students.',
+    )
+    lesson = models.ForeignKey(
+        Lesson,
+        on_delete=models.CASCADE,
+        related_name='content_events',
+    )
+    event_type = models.CharField(max_length=10, choices=EVENT_TYPE_CHOICES)
+    title = models.CharField(max_length=400)
+    date = models.DateField(default=datetime.date.today)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-date', '-created_at']
+        unique_together = ('lesson', 'event_type')
+
+    def __str__(self):
+        return f"{self.get_event_type_display()} — {self.title} ({self.date})"
+
+
+class VideoNote(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='video_notes'
+    )
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='video_notes')
+    cohort = models.ForeignKey(
+        'cohorts.Cohort',
+        on_delete=models.CASCADE,
+        related_name='video_notes'
+    )
+    content = models.TextField()
+    timestamp = models.FloatField(help_text="Video position in seconds, e.g. 142.3")
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['timestamp']
+
+    def __str__(self):
+        return f"Note by {self.user} at {self.timestamp:.0f}s on {self.lesson.title}"

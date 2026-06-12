@@ -6,6 +6,7 @@ export default [
   route("cohort/:slug/curriculum", "routes/cohort.$slug.curriculum.tsx"),
   route("cohort/:slug/hub", "routes/cohort.$slug.hub.tsx"),
   route("cohort/:slug/knowledge-base", "routes/cohort.$slug.knowledge-base.tsx"),
+  route("cohort/:slug/notes", "routes/cohort.$slug.notes.tsx"),
   // User pages
   route("dashboard", "routes/dashboard.tsx"),
   route("profile", "routes/profile.tsx"),
@@ -14,6 +15,10 @@ export default [
   route("signup", "routes/signup.tsx"),
   route("forgot-password", "routes/forgot-password.tsx"),
   route("reset-password", "routes/reset-password.tsx"),
+  // Showcase
+  route("showcase", "routes/showcase.tsx"),
+  route("showcase/:id", "routes/showcase.$id.tsx"),
   // Legal pages
   route("privacy", "routes/privacy.tsx"),
+  route("faq", "routes/faq.tsx"),
 ] satisfies RouteConfig;
