@@ -200,8 +200,8 @@ function VideoPlayer({
         <iframe
           src={youtubeEmbedUrl}
           className="w-full h-full"
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture;"
+          allowFullScreen 
           title="Video lesson"
         />
       </div>

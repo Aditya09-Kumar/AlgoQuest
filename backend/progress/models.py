@@ -17,12 +17,6 @@ class LessonProgress(models.Model):
     mcq_completed        = models.BooleanField(default=False)
     assignment_completed = models.BooleanField(default=False)
 
-    # Per-task checklist fields (already present in the DB schema)
-    video_completed      = models.BooleanField(default=False)
-    notes_completed      = models.BooleanField(default=False)
-    mcq_completed        = models.BooleanField(default=False)
-    assignment_completed = models.BooleanField(default=False)
-
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
