@@ -35,6 +35,9 @@ import {
   PenLine,
   Trash2,
   StickyNote,
+  Maximize,
+  Minimize,
+  RefreshCw,
 } from "lucide-react";
 
 export function meta() {
@@ -216,9 +219,16 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
 }>(function VideoPlayer({ videoUrl, thumbnailUrl }, ref) {
   const { user } = useAuth();
   const youtubeVideoId = extractYouTubeId(videoUrl);
-  const ytContainerRef = useRef<HTMLDivElement>(null);
-  const ytPlayerRef = useRef<any>(null);
-  const nativeVideoRef = useRef<HTMLVideoElement>(null);
+  const ytContainerRef  = useRef<HTMLDivElement>(null);
+  const ytPlayerRef     = useRef<any>(null);
+  const nativeVideoRef  = useRef<HTMLVideoElement>(null);
+  // Ref for the outermost wrapper — used by our custom fullscreen button
+  const videoWrapperRef = useRef<HTMLDivElement>(null);
+
+  // Whether the YouTube video has ended (used to block end-screen suggestions)
+  const [ytEnded, setYtEnded] = useState(false);
+  // Whether we are currently in fullscreen
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useImperativeHandle(ref, () => ({
     getCurrentTime: () => {
@@ -231,6 +241,17 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
     },
   }));
 
+  // Track browser fullscreen state
+  useEffect(() => {
+    const onChange = () => setIsFullscreen(!!document.fullscreenElement);
+    document.addEventListener("fullscreenchange",       onChange);
+    document.addEventListener("webkitfullscreenchange", onChange);
+    return () => {
+      document.removeEventListener("fullscreenchange",       onChange);
+      document.removeEventListener("webkitfullscreenchange", onChange);
+    };
+  }, []);
+
   useEffect(() => {
     if (!youtubeVideoId || !ytContainerRef.current) return;
     let destroyed = false;
@@ -240,7 +261,22 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         videoId: youtubeVideoId,
         width: "100%",
         height: "100%",
-        playerVars: { rel: 0, modestbranding: 1 },
+        playerVars: {
+          rel:           0, // limit related videos to same channel
+          modestbranding: 1, // reduced YouTube branding
+          iv_load_policy: 3, // hide annotations
+          fs:            0, // disable YouTube's own fullscreen button
+                            // → we provide our own button that fullscreens
+                            //   the OUTER container so the canvas watermark
+                            //   stays visible in fullscreen
+        },
+        events: {
+          onStateChange: (event: any) => {
+            // YT.PlayerState.ENDED === 0
+            if (event.data === 0) setYtEnded(true);
+            else                  setYtEnded(false);
+          },
+        },
       });
     });
     return () => {
@@ -252,20 +288,84 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
 
   const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
 
+  /** Toggle fullscreen on our outer container (not on the YouTube iframe). */
+  const handleFullscreen = () => {
+    const wrapper = videoWrapperRef.current;
+    if (!wrapper) return;
+    if (document.fullscreenElement) {
+      document.exitFullscreen().catch(() => {});
+    } else {
+      wrapper.requestFullscreen().catch(() => {});
+    }
+  };
+
+  /** Replay button used in the end-screen blocker overlay. */
+  const handleReplay = () => {
+    ytPlayerRef.current?.seekTo?.(0, true);
+    ytPlayerRef.current?.playVideo?.();
+    setYtEnded(false);
+  };
+
   if (youtubeVideoId) {
     return (
       <div
+        ref={videoWrapperRef}
         className="relative aspect-video w-full rounded-lg overflow-hidden bg-black"
         onContextMenu={blockContextMenu}
       >
+        {/* YouTube iframe injected here by the IFrame API */}
         <div ref={ytContainerRef} className="w-full h-full" />
-        <WatermarkOverlay userName={user?.name ?? ""} userEmail={user?.email ?? ""} />
+
+        {/*
+          End-screen suggestion blocker.
+          When the video ends, YouTube shows "More videos" cards and a
+          "Watch on YouTube" prompt over the iframe. Because the iframe is
+          cross-origin we cannot CSS-target those elements, so we place an
+          opaque overlay over the centre of the player (leaving the thin
+          controls bar at the bottom untouched via pointer-events on children).
+        */}
+        {ytEnded && (
+          <div
+            className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center gap-4 z-30"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <p className="text-white/70 text-sm">Video complete</p>
+            <button
+              onClick={handleReplay}
+              className="flex items-center gap-2 bg-white text-black font-semibold text-sm px-5 py-2.5 rounded-full hover:bg-white/90 transition-colors"
+            >
+              <RefreshCw className="w-4 h-4" />
+              Watch again
+            </button>
+          </div>
+        )}
+
+        {/* Canvas watermark — CSS-proof, re-inserted by MutationObserver */}
+        <WatermarkOverlay
+          userName={user?.name ?? ""}
+          userEmail={user?.email ?? ""}
+          userPhone={user?.phone}
+        />
+
+        {/* Custom fullscreen button (replaces YouTube's disabled fs button) */}
+        <button
+          onClick={handleFullscreen}
+          title={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          aria-label={isFullscreen ? "Exit fullscreen" : "Enter fullscreen"}
+          className="absolute bottom-2.5 right-2.5 z-40 p-1.5 rounded bg-black/60 text-white hover:bg-black/85 transition-colors"
+        >
+          {isFullscreen
+            ? <Minimize className="w-4 h-4" />
+            : <Maximize className="w-4 h-4" />}
+        </button>
       </div>
     );
   }
 
+  // ── Native <video> branch ──────────────────────────────────────────────────
   return (
     <div
+      ref={videoWrapperRef}
       className="relative aspect-video w-full bg-black rounded-lg overflow-hidden"
       onContextMenu={blockContextMenu}
     >
@@ -278,6 +378,12 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         disablePictureInPicture
         className="w-full h-full"
         onContextMenu={blockContextMenu}
+      />
+      {/* Canvas watermark — survives CSS hiding & DOM removal */}
+      <WatermarkOverlay
+        userName={user?.name ?? ""}
+        userEmail={user?.email ?? ""}
+        userPhone={user?.phone}
       />
     </div>
   );
