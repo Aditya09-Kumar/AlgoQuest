@@ -1,10 +1,11 @@
 import { Link } from "react-router";
-import { ArrowLeft, BookOpen, GraduationCap, Trophy } from "lucide-react";
+import { ArrowLeft, BookOpen, GraduationCap, StickyNote, Trophy } from "lucide-react";
 
 interface CohortPageNavProps {
   slug: string;
   cohortName: string;
-  activeTab: "curriculum" | "knowledge-base" | "leaderboard";
+  activeTab: "curriculum" | "knowledge-base" | "leaderboard" | "notes";
+ 
   /** Mobile sidebar toggle button rendered on the left */
   menuToggle?: React.ReactNode;
 }
@@ -61,6 +62,13 @@ export function CohortPageNav({
         >
           <Trophy className="w-4 h-4 shrink-0" />
           <span className="hidden xs:inline sm:inline">Leaderboard</span>
+
+         <Link 
+           to={`/cohort/${slug}/notes`}
+           className={`${tabBase} ${activeTab === "notes" ? tabActive : tabInactive}`}
+        >
+          <StickyNote className="w-4 h-4 shrink-0" />
+          <span className="hidden xs:inline sm:inline">My Notes</span>
         </Link>
       </nav>
     </header>

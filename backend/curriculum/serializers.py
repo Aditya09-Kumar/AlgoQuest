@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote
 from progress.models import LessonProgress
 
 
@@ -150,6 +150,17 @@ class ModuleSerializer(serializers.ModelSerializer):
             else:
                 result.append(LockedLessonSerializer(lesson, context=self.context).data)
         return result
+
+
+class VideoNoteSerializer(serializers.ModelSerializer):
+    lessonId = serializers.IntegerField(source='lesson_id', read_only=True)
+    lessonTitle = serializers.CharField(source='lesson.title', read_only=True)
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+
+    class Meta:
+        model = VideoNote
+        fields = ('id', 'lessonId', 'lessonTitle', 'content', 'timestamp', 'createdAt')
+        read_only_fields = ('id', 'lessonId', 'lessonTitle', 'createdAt')
 
 
 class ModuleAdminSerializer(serializers.ModelSerializer):
