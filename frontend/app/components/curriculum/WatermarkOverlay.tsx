@@ -1,35 +1,30 @@
+import { useCanvasWatermark } from "~/hooks/useCanvasWatermark";
 interface WatermarkOverlayProps {
   userName: string;
   userEmail: string;
+  userPhone?: string;
 }
-
-export function WatermarkOverlay({ userName, userEmail }: WatermarkOverlayProps) {
-  const date = new Date().toISOString().slice(0, 10);
-  const text = `${userName}  ·  ${userEmail}  ·  AlgoQuest  ·  ${date}`;
-
-  // Repeat the text enough times to tile the whole area
-  const tiles = Array.from({ length: 24 });
-
+/**
+ * WatermarkOverlay — canvas-based, security-hardened watermark.
+ *
+ * - CSS `display:none` / `visibility:hidden` has NO effect on drawn canvas pixels.
+ * - MutationObserver re-inserts the canvas if deleted via DevTools.
+ * - Canvas re-attaches to the fullscreen element on fullscreen API events.
+ * - Per-session cryptographic fingerprint + phone number for forensic tracing.
+ */
+export function WatermarkOverlay({ userName, userEmail, userPhone }: WatermarkOverlayProps) {
+  const { containerRef } = useCanvasWatermark({
+    userName,
+    userEmail,
+    userPhone,
+    opacity: 0.33,
+  });
   return (
     <div
-      className="absolute inset-0 pointer-events-none overflow-hidden select-none"
+      ref={containerRef}
+      className="absolute inset-0 pointer-events-none overflow-hidden"
       style={{ zIndex: 10 }}
       aria-hidden="true"
-    >
-      <div
-        className="absolute inset-[-50%] flex flex-wrap content-start gap-x-12 gap-y-10 p-4"
-        style={{ transform: "rotate(-25deg)" }}
-      >
-        {tiles.map((_, i) => (
-          <span
-            key={i}
-            className="text-white/[0.18] dark:text-white/[0.22] text-[11px] font-medium tracking-wide whitespace-nowrap"
-            style={{ userSelect: "none", WebkitUserSelect: "none" }}
-          >
-            {text}
-          </span>
-        ))}
-      </div>
-    </div>
+    />
   );
 }
