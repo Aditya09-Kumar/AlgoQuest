@@ -14,6 +14,7 @@ import {
   Lock,
   PlayCircle,
   BookOpen,
+  Trophy,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
 
@@ -268,6 +269,44 @@ export default function CohortHub() {
             )}
           </section>
         )}
+
+         {/* ── Leaderboard card ── */}
+        <section>
+          {isEnrolled ? (
+            <Link
+              to={`/cohort/${slug}/leaderboard`}
+              className="group block rounded-2xl border border-border bg-surface-1 px-6 py-5 hover:border-yellow-500/40 hover:bg-surface-2 transition-all w-full"
+            >
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0 group-hover:bg-yellow-500/20 transition-colors">
+                  <Trophy className="w-5 h-5 text-yellow-500" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground text-sm">Cohort Leaderboard</p>
+                  <p className="text-xs text-muted mt-0.5">See how you rank against your peers</p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-500 group-hover:gap-3 transition-all">
+                View Leaderboard <ArrowRight className="w-4 h-4" />
+              </span>
+            </Link>
+          ) : (
+            <div className="block rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-9 h-9 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0">
+                  <Trophy className="w-5 h-5 text-yellow-500" />
+                </div>
+                <div>
+                  <p className="font-semibold text-foreground text-sm">Cohort Leaderboard</p>
+                  <p className="text-xs text-muted mt-0.5">See how you rank against your peers</p>
+                </div>
+              </div>
+              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+              </span>
+            </div>
+          )}
+        </section>
 
       </div>
     </div>

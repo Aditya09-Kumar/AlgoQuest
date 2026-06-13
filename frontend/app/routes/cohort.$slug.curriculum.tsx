@@ -972,8 +972,24 @@ export default function CurriculumPage() {
   };
 
   const handleCompleteLesson = async (lessonId: number, completed: boolean) => {
+        // Optimistic update — toggle immediately so the circle responds on click
+    setCurriculum((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        modules: prev.modules.map((m) => ({
+          ...m,
+          lessons: m.lessons.map((l) =>
+            l.id === lessonId ? { ...l, completed } : l,
+          ),
+        })),
+      };
+    });
     try {
       await api.updateLessonCompletion(lessonId, completed);
+    } catch (err) {
+      console.error(err);
+      // Rollback on error
 
       setCurriculum((prev) => {
         if (!prev) return prev;
@@ -983,14 +999,13 @@ export default function CurriculumPage() {
           modules: prev.modules.map((m) => ({
             ...m,
             lessons: m.lessons.map((l) =>
-              l.id === lessonId ? { ...l, completed } : l,
+              l.id === lessonId ? { ...l, completed: !completed } : l,
             ),
           })),
         };
       });
-    } catch (err) {
-      console.error(err);
     }
+  
   };
 
   if (authLoading || isLoading) {
@@ -1067,11 +1082,11 @@ export default function CurriculumPage() {
         </button>
 
         <Link
-          to="/dashboard"
+          to={`/cohort/${curriculum.cohort.slug}/hub`}
           className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
         >
           <ArrowLeft className="w-4 h-4" />
-          <span className="hidden sm:inline">Dashboard</span>
+          <span className="hidden sm:inline">Back</span>
         </Link>
         <div className="w-px h-5 bg-border" />
         <div className="flex items-center gap-2 min-w-0">

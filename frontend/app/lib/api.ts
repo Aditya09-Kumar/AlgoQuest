@@ -712,6 +712,21 @@ export const api = {
     );
   },
 
+  /**
+   * Fetch the leaderboard for a cohort.
+   */
+  async getLeaderboard(
+    cohortSlug: string,
+    page = 1,
+    perPage = 20
+  ): Promise<LeaderboardResponse> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<LeaderboardResponse>(
+      `/api/cohorts/${cohortSlug}/leaderboard?page=${page}&per_page=${perPage}`,
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+  },
   // ── Video Notes ──────────────────────────────────────────────────────────
 
   async getLessonNotes(cohortSlug: string, lessonId: number): Promise<{ notes: VideoNote[] }> {
@@ -1006,3 +1021,34 @@ export interface MyShowcaseSubmission {
   submitted_at: string;
 }
 
+// ── Leaderboard types ────────────────────────────────────────────────────────
+export interface LeaderboardEntry {
+  userId: number;
+  name: string;
+  avatar: string;
+  rank: number;
+  score: number;
+  lessonsCompleted: number;
+  currentStreak: number;
+  longestStreak: number;
+  totalActiveDays: number;
+  mcqScore: number;
+  mcqAccuracy: number;
+  isCurrentUser: boolean;
+  percentile: number | null;
+}
+export interface LeaderboardResponse {
+  cohort: {
+    id: number;
+    name: string;
+    slug: string;
+    icon: string;
+  };
+  totalMembers: number;
+  currentUserEntry: LeaderboardEntry | null;
+  podium: LeaderboardEntry[];
+  entries: LeaderboardEntry[];
+  page: number;
+  totalPages: number;
+  hasNextPage: boolean;
+}
