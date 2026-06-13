@@ -1,6 +1,9 @@
 from datetime import date, timedelta
 
-from django.db.models import Q
+from django.db.models import (
+    Count, Q, Sum, FloatField, IntegerField, Value, Case, When
+)
+from django.db.models.functions import Coalesce
 from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
@@ -9,6 +12,7 @@ from rest_framework.response import Response
 
 
 from batches.models import BatchEnrollment
+from cohorts.models import Cohort
 from curriculum.models import Lesson, Module
 from enrollments.models import Enrollment
 
@@ -35,6 +39,14 @@ def _modules_for_user(cohort, user):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def mark_lesson_complete(request, lesson_id):
+    # 1. Validate the request body first
+    completed = request.data.get('completed')
+    if not isinstance(completed, bool):
+        return Response(
+            {'error': 'completed must be boolean'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    # 2. Fetch the lesson
     try:
         lesson = Lesson.objects.select_related('module__cohort').get(
             id=lesson_id, is_published=True
@@ -42,10 +54,13 @@ def mark_lesson_complete(request, lesson_id):
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
     
+    
+    # 3. Check enrollment
     cohort = lesson.module.cohort
     if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
         return Response({'error': 'Not enrolled in this course'}, status=status.HTTP_403_FORBIDDEN)
 
+    # 4. Get or create progress record
     progress, _ = LessonProgress.objects.get_or_create(
         user=request.user,
         lesson=lesson,
@@ -54,26 +69,26 @@ def mark_lesson_complete(request, lesson_id):
 
     today = timezone.now().date()
 
-    if not progress.completed:
-        progress.completed = True
+    # 5. Update completion state
+    progress.completed = completed
+    if completed:
         progress.completed_at = timezone.now()
-        progress.save()
-
+        
+        # Track daily activity only when marking as complete (not uncomplete)
         daily, _ = DailyActivity.objects.get_or_create(
             user=request.user, date=today, defaults={'lessons_completed': 0})
         daily.lessons_completed += 1
         daily.save()
     
-    completed = request.data.get('completed')
-    if not isinstance(completed, bool):
-        return Response(
-            {'error': 'completed must be boolean'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
-    progress.completed = completed
+    else:
+        progress.completed_at = None
 
-    streak, _ = UserStreak.objects.get_or_create(user=request.user)
-    if streak.last_active_date != today:
+    progress.save()
+    # 6. Update streak (only when marking as complete)
+    current_streak = 0
+    if completed:
+        streak, _ = UserStreak.objects.get_or_create(user=request.user)
+        if streak.last_active_date != today:
             if streak.last_active_date == today - timedelta(days=1):
                 streak.current_streak += 1
             else:
@@ -82,22 +97,124 @@ def mark_lesson_complete(request, lesson_id):
             streak.last_active_date = today
             streak.total_active_days += 1
             streak.save()
-            try:
-                current_streak = UserStreak.objects.get(user=request.user).current_streak
-            except UserStreak.DoesNotExist:
-                current_streak = 0
-            return Response({'completed': True, 'streakDay': current_streak})
-    
-    if completed:
-        progress.completed_at = timezone.now()
-    else:
-        progress.completed_at = None
+            current_streak = streak.current_streak
+    return Response({
+        'completed': progress.completed,
+        'streakDay': current_streak,
+    })
 
-    progress.save()
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def security_log(request):
+    """POST /api/security/log — silently log security events."""
+    import logging
+    logger = logging.getLogger('security')
+    logger.info(
+        'Security event | user=%s type=%s lesson=%s cohort=%s',
+        request.user.email,
+        request.data.get('event_type', 'unknown'),
+        request.data.get('lesson_id'),
+        request.data.get('cohort_slug'),
+    )
+    return Response({'logged': True})
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def security_log(request):
+    """POST /api/security/log — silently log security events."""
+    import logging
+    logger = logging.getLogger('security')
+    logger.info(
+        'Security event | user=%s type=%s lesson=%s cohort=%s',
+        request.user.email,
+        request.data.get('event_type', 'unknown'),
+        request.data.get('lesson_id'),
+        request.data.get('cohort_slug'),
+    )
+    return Response({'logged': True})
+
+
+@api_view(['GET', 'PATCH'])
+@permission_classes([IsAuthenticated])
+def lesson_checklist(request, lesson_id):
+    """
+    GET  /api/progress/lesson/<id>/checklist  — fetch checklist state
+    PATCH /api/progress/lesson/<id>/checklist  — mark one item done/undone
+      body: { "type": "video"|"notes"|"mcq"|"assignment", "completed": bool }
+    """
+    try:
+        lesson = Lesson.objects.select_related('module__cohort').prefetch_related(
+            'video', 'notes', 'mcqs'
+        ).get(id=lesson_id, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    cohort = lesson.module.cohort
+    if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
+        return Response({'error': 'Not enrolled'}, status=status.HTTP_403_FORBIDDEN)
+
+    # Determine which items are applicable for this lesson
+    try:
+        has_video = lesson.video is not None
+    except Exception:
+        has_video = False
+    has_notes      = lesson.notes.exists()
+    has_mcq        = lesson.mcqs.exists()
+    has_assignment = False  # No assignment model yet
+
+    # Get or create the progress row — model now has all four fields with default=False
+    progress, _ = LessonProgress.objects.get_or_create(
+        user=request.user,
+        lesson=lesson,
+        defaults={
+            'completed':           False,
+            'video_completed':      False,
+            'notes_completed':      False,
+            'mcq_completed':        False,
+            'assignment_completed': False,
+        }
+    )
+
+    if request.method == 'PATCH':
+        type_to_field = {
+            'video':      'video_completed',
+            'notes':      'notes_completed',
+            'mcq':        'mcq_completed',
+            'assignment': 'assignment_completed',
+        }
+        item_type      = request.data.get('type')
+        item_completed = request.data.get('completed')
+
+        if item_type not in type_to_field:
+            return Response({'error': 'Invalid type'}, status=status.HTTP_400_BAD_REQUEST)
+        if not isinstance(item_completed, bool):
+            return Response({'error': 'completed must be boolean'}, status=status.HTTP_400_BAD_REQUEST)
+
+        field = type_to_field[item_type]
+        setattr(progress, field, item_completed)
+        progress.save(update_fields=[field])
+
+    # Build the checklist dict — null means "not applicable for this lesson"
+    checklist = {
+        'videoCompleted':      progress.video_completed      if has_video      else None,
+        'notesCompleted':      progress.notes_completed      if has_notes      else None,
+        'mcqCompleted':        progress.mcq_completed        if has_mcq        else None,
+        'assignmentCompleted': progress.assignment_completed if has_assignment else None,
+    }
+
+    applicable      = {k: v for k, v in checklist.items() if v is not None}
+    completed_count = sum(1 for v in applicable.values() if v)
+    total_count     = len(applicable)
+    lesson_complete = (total_count > 0 and completed_count == total_count)
 
     return Response({
-        'completed': progress.completed
+        'lessonId':       lesson_id,
+        'checklist':      checklist,
+        'completedCount': completed_count,
+        'totalCount':     total_count,
+        'lessonComplete': lesson_complete,
     })
+
 
 @api_view(['GET', 'PATCH'])
 @permission_classes([IsAuthenticated])
@@ -386,4 +503,205 @@ def _update_profile(request):
             'websiteUrl': user.website_url or '',
             'dateJoined': user.date_joined.isoformat(),
         }
+    })
+
+# ---------------------------------------------------------------------------
+# COHORT LEADERBOARD
+# ---------------------------------------------------------------------------
+def _compute_leaderboard_for_cohort(cohort, current_user):
+    """
+    Returns a sorted list of leaderboard entries for all ACTIVE enrollments
+    in a given cohort.
+    Score formula (intentionally simple, tunable):
+      - 10 pts  per completed lesson
+      - 5  pts  per correct MCQ answer (score field on MCQAttempt)
+      - 3  pts  per current streak day
+      - 1  pt   per total active day
+    """
+    # 1. Fetch all active-enrolled user IDs for this cohort
+    active_enrollments = (
+        Enrollment.objects
+        .filter(cohort=cohort, status='active')
+        .select_related('user')
+    )
+    user_ids = [e.user_id for e in active_enrollments]
+    users_by_id = {e.user_id: e.user for e in active_enrollments}
+    if not user_ids:
+        return [], 0
+    # 2. Lesson completions per user (only lessons belonging to this cohort)
+    lesson_counts = (
+        LessonProgress.objects
+        .filter(
+            user_id__in=user_ids,
+            completed=True,
+            lesson__module__cohort=cohort,
+        )
+        .values('user_id')
+        .annotate(lessons_done=Count('id'))
+    )
+    lessons_map = {row['user_id']: row['lessons_done'] for row in lesson_counts}
+    # 3. MCQ correct answers per user (lessons in this cohort only)
+    mcq_scores = (
+        MCQAttempt.objects
+        .filter(
+            user_id__in=user_ids,
+            lesson__module__cohort=cohort,
+        )
+        .values('user_id')
+        .annotate(total_correct=Coalesce(Sum('score'), Value(0)))
+    )
+    mcq_map = {row['user_id']: row['total_correct'] for row in mcq_scores}
+    # 4. Streaks per user
+    streaks = (
+        UserStreak.objects
+        .filter(user_id__in=user_ids)
+        .values('user_id', 'current_streak', 'total_active_days', 'longest_streak')
+    )
+    streak_map = {
+        row['user_id']: {
+            'current': row['current_streak'],
+            'total': row['total_active_days'],
+            'longest': row['longest_streak'],
+        }
+        for row in streaks
+    }
+    # 5. MCQ total attempts per user (for accuracy display)
+    mcq_attempts_count = (
+        MCQAttempt.objects
+        .filter(user_id__in=user_ids, lesson__module__cohort=cohort)
+        .values('user_id')
+        .annotate(total_q=Coalesce(Sum('total'), Value(0)))
+    )
+    mcq_total_map = {row['user_id']: row['total_q'] for row in mcq_attempts_count}
+    # 6. Compute scores and build entries
+    entries = []
+    for uid in user_ids:
+        user = users_by_id[uid]
+        lessons_done = lessons_map.get(uid, 0)
+        correct_mcq = mcq_map.get(uid, 0)
+        total_mcq_q = mcq_total_map.get(uid, 0)
+        streak_info = streak_map.get(uid, {'current': 0, 'total': 0, 'longest': 0})
+        current_streak = streak_info['current']
+        total_active_days = streak_info['total']
+        score = (
+            lessons_done * 10
+            + correct_mcq * 5
+            + current_streak * 3
+            + total_active_days * 1
+        )
+        mcq_accuracy = (
+            round(correct_mcq / total_mcq_q * 100, 1) if total_mcq_q > 0 else 0.0
+        )
+        entries.append({
+            'userId': uid,
+            'name': user.first_name or user.username,
+            'avatar': user.avatar or '',
+            'score': score,
+            'lessonsCompleted': lessons_done,
+            'currentStreak': current_streak,
+            'longestStreak': streak_info['longest'],
+            'totalActiveDays': total_active_days,
+            'mcqScore': correct_mcq,
+            'mcqAccuracy': mcq_accuracy,
+            'isCurrentUser': (current_user is not None and uid == current_user.id),
+        })
+    # Sort by score descending, then lessons desc as tiebreaker
+    entries.sort(key=lambda e: (-e['score'], -e['lessonsCompleted']))
+    # Assign ranks (handle ties: same score → same rank)
+    rank = 1
+    for i, entry in enumerate(entries):
+        if i > 0 and entry['score'] < entries[i - 1]['score']:
+            rank = i + 1
+        entry['rank'] = rank
+    total_members = len(entries)
+    # Compute current user's percentile
+    if current_user:
+        for entry in entries:
+            if entry['isCurrentUser']:
+                users_below = sum(
+                    1 for e in entries if e['score'] < entry['score']
+                )
+                entry['percentile'] = (
+                    round(users_below / total_members * 100, 1)
+                    if total_members > 1
+                    else 100.0
+                )
+            else:
+                entry['percentile'] = None
+    else:
+        for entry in entries:
+            entry['percentile'] = None
+    return entries, total_members
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def cohort_leaderboard(request, slug):
+    """
+    GET /api/cohorts/<slug>/leaderboard
+    Returns a ranked list of all actively-enrolled users in the cohort.
+    Only accessible to enrolled users (or staff).
+    Query params:
+      page     (int, default 1)  - page number (rows 4+ are paginated)
+      per_page (int, default 20, max 100)
+    Response:
+    {
+      "cohort": { "id": 1, "name": "...", "slug": "..." },
+      "totalMembers": 42,
+      "currentUserEntry": { ...rank, score, percentile... } | null,
+      "podium": [ top-3 entries ],
+      "entries": [ paginated entries starting from rank 4 ],
+      "page": 1,
+      "totalPages": 3,
+      "hasNextPage": true
+    }
+    """
+    try:
+        cohort = Cohort.objects.get(slug=slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+    # Must be enrolled or staff
+    is_enrolled = Enrollment.objects.filter(
+        user=request.user, cohort=cohort, status='active'
+    ).exists()
+    if not (is_enrolled or request.user.is_staff):
+        return Response(
+            {'error': 'You must be enrolled in this cohort to view its leaderboard.'},
+            status=status.HTTP_403_FORBIDDEN,
+        )
+    # Pagination params
+    try:
+        page = max(1, int(request.query_params.get('page', 1)))
+    except (ValueError, TypeError):
+        page = 1
+    try:
+        per_page = min(100, max(5, int(request.query_params.get('per_page', 20))))
+    except (ValueError, TypeError):
+        per_page = 20
+    all_entries, total_members = _compute_leaderboard_for_cohort(cohort, request.user)
+    # Podium = top 3
+    podium = all_entries[:3]
+    # Table entries = rank 4 onwards, paginated
+    table_entries = all_entries[3:]
+    total_table = len(table_entries)
+    total_pages = max(1, -(-total_table // per_page))  # ceiling division
+    start = (page - 1) * per_page
+    end = start + per_page
+    paginated = table_entries[start:end]
+    # Current user's entry (could be in podium or table)
+    current_user_entry = next(
+        (e for e in all_entries if e['isCurrentUser']), None
+    )
+    return Response({
+        'cohort': {
+            'id': cohort.id,
+            'name': cohort.name,
+            'slug': cohort.slug,
+            'icon': cohort.icon,
+        },
+        'totalMembers': total_members,
+        'currentUserEntry': current_user_entry,
+        'podium': podium,
+        'entries': paginated,
+        'page': page,
+        'totalPages': total_pages,
+        'hasNextPage': page < total_pages,
     })
