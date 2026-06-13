@@ -950,6 +950,14 @@ export interface ProfileBadge {
   unlockedAt: string | null;
 }
 
+export interface ActivityDayData {
+  date: string;
+  count: number;
+  lessonsWatched?: number;
+  mcqAnswered?: number;
+  notesTaken?: number;
+}
+
 export interface ProfileData {
   user: ProfileUser;
   stats: {
@@ -963,7 +971,7 @@ export interface ProfileData {
     totalMcqAttempts: number;
   };
   enrollments: ProfileEnrollment[];
-  activityHeatmap: { date: string; count: number }[];
+  activityHeatmap: ActivityDayData[];
   recentActivity: { lessonTitle: string; cohortName: string; completedAt: string }[];
   badges: ProfileBadge[];
 }
