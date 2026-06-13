@@ -101,7 +101,6 @@ class LessonSerializer(serializers.ModelSerializer):
         return HTMLEmbedSerializer(obj.embeds.all(), many=True, context=self.context).data
     
     def get_completed(self, obj):
-        return False
         request = self.context.get("request")
 
         if not request or not request.user.is_authenticated:
