@@ -522,13 +522,18 @@ export const api = {
   },
 
   async submitMCQ(
-    _cohortSlug: string,
-    _lessonId: number,
-    _mcqId: number,
-    _selectedAnswer: number
-  ): Promise<{ correct: boolean; correctAnswer: number; explanation: string }> {
-
-    throw new Error("MCQ submission not yet implemented");
+    lessonId: number,
+    answers: Record<number, number>
+  ): Promise<{ score: number; total: number; results: { id: number; correct: boolean; correctAnswer: number; explanation: string }[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    const stringifiedAnswers: Record<string, number> = {};
+    Object.entries(answers).forEach(([k, v]) => { stringifiedAnswers[k] = v; });
+    return apiFetch(`/api/progress/lesson/${lessonId}/mcq/submit`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ answers: stringifiedAnswers }),
+    });
   },
 
   async fetchProfile(): Promise<ProfileData> {
@@ -763,6 +768,63 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     });
   },
+
+  // ── Discussion / Lecture Thread ───────────────────────────────────────────
+
+  async getDiscussion(cohortSlug: string, lessonId: number): Promise<{ posts: LessonPost[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ posts: LessonPost[] }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async createPost(cohortSlug: string, lessonId: number, content: string): Promise<{ post: LessonPost }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ post: LessonPost }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async deletePost(cohortSlug: string, lessonId: number, postId: number): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    await apiFetch<void>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async createReply(cohortSlug: string, lessonId: number, postId: number, content: string): Promise<{ reply: LessonReply }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ reply: LessonReply }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}/reply`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ content }),
+    });
+  },
+
+  async deleteReply(cohortSlug: string, lessonId: number, postId: number, replyId: number): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    await apiFetch<void>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}/reply/${replyId}`, {
+      method: "DELETE",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async upvotePost(cohortSlug: string, lessonId: number, postId: number): Promise<{ upvoted: boolean; upvoteCount: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ upvoted: boolean; upvoteCount: number }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}/upvote`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };
 
 
@@ -971,7 +1033,7 @@ export interface ProfileData {
     totalMcqAttempts: number;
   };
   enrollments: ProfileEnrollment[];
-  activityHeatmap: ActivityDayData[];
+  activityHeatmap: { date: string; count: number; events: { type: 'lesson' | 'quiz' | 'note' | 'project'; label: string }[] }[];
   recentActivity: { lessonTitle: string; cohortName: string; completedAt: string }[];
   badges: ProfileBadge[];
 }
@@ -1027,6 +1089,31 @@ export interface MyShowcaseSubmission {
   project_title: string;
   status: 'pending' | 'approved' | 'rejected';
   submitted_at: string;
+}
+
+// ── Discussion / Lecture Thread types ─────────────────────────────────────────
+
+export interface LessonReply {
+  id: number;
+  content: string;
+  authorName: string;
+  authorInitials: string;
+  isOwn: boolean;
+  createdAt: string;
+}
+
+export interface LessonPost {
+  id: number;
+  content: string;
+  authorName: string;
+  authorInitials: string;
+  isOwn: boolean;
+  isPinned: boolean;
+  upvoteCount: number;
+  hasUpvoted: boolean;
+  replyCount: number;
+  replies: LessonReply[];
+  createdAt: string;
 }
 
 // ── Leaderboard types ────────────────────────────────────────────────────────

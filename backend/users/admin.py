@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from import_export import resources
 from import_export.admin import ImportExportMixin
-from .models import User
+from .models import User, LoginAttempt
 
 
 class UserResource(resources.ModelResource):
@@ -24,3 +24,24 @@ class UserAdmin(ImportExportMixin, BaseUserAdmin):
     fieldsets = BaseUserAdmin.fieldsets + (
         ('Additional Info', {'fields': ('phone', 'avatar')}),
     )
+
+
+@admin.register(LoginAttempt)
+class LoginAttemptAdmin(admin.ModelAdmin):
+    list_display = ('email', 'attempts', 'last_attempt_at', 'locked_until', 'account_locked')
+    list_filter = ('locked_until',)
+    search_fields = ('email',)
+    readonly_fields = ('email', 'attempts', 'last_attempt_at', 'locked_until')
+    actions = ('unlock_accounts',)
+    ordering = ('-last_attempt_at',)
+
+    @admin.display(boolean=True, description='Locked?')
+    def account_locked(self, obj):
+        return obj.is_locked()
+
+    @admin.action(description='Unlock selected accounts (reset attempts & lockout)')
+    def unlock_accounts(self, request, queryset):
+        count = queryset.count()
+        for record in queryset:
+            record.reset()
+        self.message_user(request, f'Unlocked {count} account(s) successfully.')

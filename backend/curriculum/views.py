@@ -1,4 +1,5 @@
 from django.db.models import Q
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
@@ -7,8 +8,9 @@ from rest_framework.response import Response
 from cohorts.models import Cohort
 from enrollments.models import Enrollment
 from batches.models import BatchEnrollment
-from .models import Module, Lesson, ContentEvent, VideoNote
-from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer
+from progress.models import ActivityEvent, DailyActivity
+from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply
+from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer
 
 
 def _is_enrolled(user, cohort):
@@ -187,6 +189,19 @@ def lesson_notes(request, cohort_slug, lesson_id):
         content=content,
         timestamp=timestamp,
     )
+
+    today = timezone.now().date()
+    ActivityEvent.objects.create(
+        user=request.user, date=today,
+        event_type=ActivityEvent.TYPE_NOTE,
+        label=lesson.title,
+    )
+    daily, _ = DailyActivity.objects.get_or_create(
+        user=request.user, date=today, defaults={'lessons_completed': 0}
+    )
+    daily.lessons_completed += 1
+    daily.save()
+
     return Response({'note': VideoNoteSerializer(note).data}, status=status.HTTP_201_CREATED)
 
 
@@ -219,6 +234,117 @@ def notes_diary(request, cohort_slug):
         .order_by('lesson__module__order', 'lesson__order', 'timestamp')
     )
     return Response({'notes': VideoNoteSerializer(notes, many=True).data})
+
+
+@api_view(['GET', 'POST'])
+@permission_classes([IsAuthenticated])
+def lesson_discussion(request, cohort_slug, lesson_id):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, module__cohort=cohort, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'GET':
+        posts = (
+            LessonPost.objects
+            .filter(lesson=lesson)
+            .prefetch_related('replies', 'replies__user', 'upvoted_by')
+            .select_related('user')
+        )
+        return Response({'posts': LessonPostSerializer(posts, many=True, context={'request': request}).data})
+
+    content = request.data.get('content', '').strip()
+    if not content:
+        return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    post = LessonPost.objects.create(user=request.user, lesson=lesson, content=content)
+    return Response(
+        {'post': LessonPostSerializer(post, context={'request': request}).data},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_lesson_post(request, cohort_slug, lesson_id, post_id):
+    try:
+        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
+    except LessonPost.DoesNotExist:
+        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+    post.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def lesson_post_reply(request, cohort_slug, lesson_id, post_id):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    try:
+        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, lesson__module__cohort=cohort)
+    except LessonPost.DoesNotExist:
+        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    content = request.data.get('content', '').strip()
+    if not content:
+        return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
+
+    reply = LessonReply.objects.create(user=request.user, post=post, content=content)
+    return Response(
+        {'reply': LessonReplySerializer(reply, context={'request': request}).data},
+        status=status.HTTP_201_CREATED,
+    )
+
+
+@api_view(['DELETE'])
+@permission_classes([IsAuthenticated])
+def delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_id):
+    try:
+        reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
+    except LessonReply.DoesNotExist:
+        return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+    reply.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def upvote_lesson_post(request, cohort_slug, lesson_id, post_id):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    try:
+        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, lesson__module__cohort=cohort)
+    except LessonPost.DoesNotExist:
+        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if post.upvoted_by.filter(pk=request.user.pk).exists():
+        post.upvoted_by.remove(request.user)
+        upvoted = False
+    else:
+        post.upvoted_by.add(request.user)
+        upvoted = True
+
+    return Response({'upvoted': upvoted, 'upvoteCount': post.upvoted_by.count()})
 
 
 @api_view(['GET'])

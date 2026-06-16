@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply
 from progress.models import LessonProgress
 
 
@@ -161,6 +161,76 @@ class VideoNoteSerializer(serializers.ModelSerializer):
         model = VideoNote
         fields = ('id', 'lessonId', 'lessonTitle', 'content', 'timestamp', 'createdAt')
         read_only_fields = ('id', 'lessonId', 'lessonTitle', 'createdAt')
+
+
+def _user_initials(user):
+    name = user.get_full_name().strip() or user.username
+    parts = name.split()
+    if len(parts) >= 2:
+        return (parts[0][0] + parts[-1][0]).upper()
+    return name[:2].upper()
+
+
+class LessonReplySerializer(serializers.ModelSerializer):
+    authorName = serializers.SerializerMethodField()
+    authorInitials = serializers.SerializerMethodField()
+    isOwn = serializers.SerializerMethodField()
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+
+    class Meta:
+        model = LessonReply
+        fields = ('id', 'content', 'authorName', 'authorInitials', 'isOwn', 'createdAt')
+
+    def get_authorName(self, obj):
+        return obj.user.get_full_name().strip() or obj.user.username
+
+    def get_authorInitials(self, obj):
+        return _user_initials(obj.user)
+
+    def get_isOwn(self, obj):
+        request = self.context.get('request')
+        return bool(request and request.user.is_authenticated and obj.user_id == request.user.pk)
+
+
+class LessonPostSerializer(serializers.ModelSerializer):
+    authorName = serializers.SerializerMethodField()
+    authorInitials = serializers.SerializerMethodField()
+    isOwn = serializers.SerializerMethodField()
+    isPinned = serializers.BooleanField(source='is_pinned', read_only=True)
+    upvoteCount = serializers.SerializerMethodField()
+    hasUpvoted = serializers.SerializerMethodField()
+    replyCount = serializers.SerializerMethodField()
+    replies = LessonReplySerializer(many=True, read_only=True)
+    createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+
+    class Meta:
+        model = LessonPost
+        fields = (
+            'id', 'content', 'authorName', 'authorInitials', 'isOwn',
+            'isPinned', 'upvoteCount', 'hasUpvoted', 'replyCount', 'replies', 'createdAt',
+        )
+
+    def get_authorName(self, obj):
+        return obj.user.get_full_name().strip() or obj.user.username
+
+    def get_authorInitials(self, obj):
+        return _user_initials(obj.user)
+
+    def get_isOwn(self, obj):
+        request = self.context.get('request')
+        return bool(request and request.user.is_authenticated and obj.user_id == request.user.pk)
+
+    def get_upvoteCount(self, obj):
+        return obj.upvoted_by.count()
+
+    def get_hasUpvoted(self, obj):
+        request = self.context.get('request')
+        if request and request.user.is_authenticated:
+            return obj.upvoted_by.filter(pk=request.user.pk).exists()
+        return False
+
+    def get_replyCount(self, obj):
+        return obj.replies.count()
 
 
 class ModuleAdminSerializer(serializers.ModelSerializer):
