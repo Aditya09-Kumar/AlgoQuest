@@ -13,7 +13,7 @@ from rest_framework.response import Response
 
 from batches.models import BatchEnrollment
 from cohorts.models import Cohort
-from curriculum.models import Lesson, Module
+from curriculum.models import Lesson, Module, VideoNote
 from enrollments.models import Enrollment
 
 from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak
@@ -376,13 +376,34 @@ def _get_profile(request):
         user=user, date__gte=start_date
     ).order_by('date')
     activity_map = {da.date: da.lessons_completed for da in daily_activities}
-    heatmap = [
-        {
-            'date': (start_date + timedelta(days=i)).isoformat(),
-            'count': activity_map.get(start_date + timedelta(days=i), 0),
-        }
-        for i in range(180)
-    ]
+
+    # Get MCQ attempts by date
+    mcq_attempts_by_date = {}
+    for attempt in MCQAttempt.objects.filter(user=user, attempted_at__date__gte=start_date):
+        attempt_date = attempt.attempted_at.date()
+        mcq_attempts_by_date[attempt_date] = mcq_attempts_by_date.get(attempt_date, 0) + 1
+
+    # Get video notes by date
+    notes_by_date = {}
+    for note in VideoNote.objects.filter(user=user, created_at__date__gte=start_date):
+        note_date = note.created_at.date()
+        notes_by_date[note_date] = notes_by_date.get(note_date, 0) + 1
+
+    heatmap = []
+    for i in range(180):
+        current_date = start_date + timedelta(days=i)
+        lessons_watched = activity_map.get(current_date, 0)
+        mcq_answered = mcq_attempts_by_date.get(current_date, 0)
+        notes_taken = notes_by_date.get(current_date, 0)
+        total_count = lessons_watched + mcq_answered + notes_taken
+
+        heatmap.append({
+            'date': current_date.isoformat(),
+            'count': total_count,
+            'lessonsWatched': lessons_watched if lessons_watched > 0 else None,
+            'mcqAnswered': mcq_answered if mcq_answered > 0 else None,
+            'notesTaken': notes_taken if notes_taken > 0 else None,
+        })
 
     # Recent activity — last 10 completed lessons
     recent_progress = sorted(
