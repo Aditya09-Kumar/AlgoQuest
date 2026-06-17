@@ -281,6 +281,31 @@ export default function Home() {
         />
       )} */}
 
+      {/* Cohorts Section - temporarily disabled */}
+      {/* <Section id="cohorts" variant="default" padding="lg">
+        <Container>
+          <ScrollReveal>
+            <div className="text-center mb-16">
+              <h2 className="text-3xl md:text-4xl font-bold mb-4">Choose Your Path</h2>
+              <p className="text-muted max-w-2xl mx-auto">
+                Select the program that aligns with your career goals and start your transformation journey.
+              </p>
+            </div>
+          </ScrollReveal>
+          <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8 pt-4">
+            {allCohorts.map((cohort) => {
+              const maxEnrolled = Math.max(...allCohorts.map((c) => c.enrolledCount));
+              const isPopular = cohort.enrolledCount === maxEnrolled;
+              return (
+                <StaggerItem key={cohort.id}>
+                  <OldCohortCard cohort={cohort} isPopular={isPopular} />
+                </StaggerItem>
+              );
+            })}
+          </StaggerContainer>
+        </Container>
+      </Section> */}
+
       {/* Salary Transformations */}
       {/* {salaryReveals.length > 0 && (
         <SalaryRevealGrid reveals={salaryReveals} title="Real Salary Transformations" />
