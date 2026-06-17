@@ -79,12 +79,7 @@ function TopNav({
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
         {/* Logo */}
         <Link to="/" className="flex flex-col leading-none mr-4 shrink-0">
-          <span className="text-base font-bold text-foreground tracking-tight">
-            AlgoUniversity
-          </span>
-          <span className="text-[10px] font-semibold text-primary uppercase tracking-widest">
-            Elevate
-          </span>
+          
         </Link>
 
         {/* Center nav */}
