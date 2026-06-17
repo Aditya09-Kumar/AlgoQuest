@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useState, useRef, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
@@ -120,6 +120,9 @@ function ActivityHeatmap({
     countMap[d.date] = d.count;
   });
 
+  const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const tooltipRef = useRef<HTMLDivElement>(null);
+
   const today = new Date();
   const start = new Date(today);
   const rangeDays = {
@@ -135,7 +138,7 @@ function ActivityHeatmap({
   const weeks: { date: Date; count: number; future: boolean }[][] = [];
   const cursor = new Date(start);
 
-  const weekCount = Math.ceil(days / 7);
+  const weekCount = Math.ceil((days + 6) / 7);
   while (weeks.length < weekCount) {
     const week: { date: Date; count: number; future: boolean }[] = [];
     for (let d = 0; d < 7; d++) {
@@ -148,7 +151,6 @@ function ActivityHeatmap({
       cursor.setDate(cursor.getDate() + 1);
     }
     weeks.push(week);
-    if (cursor > today && weeks.length >= 26) break;
   }
 
   const monthLabels: { label: string; col: number }[] = [];
@@ -165,16 +167,16 @@ function ActivityHeatmap({
   });
 
   return (
-    <div className="overflow-x-auto">
-      <div className="w-fit mx-auto">
+    <>
+      <div className="w-full">
         {/* Month labels */}
-        <div className="flex gap-0.5 mb-1 ml-10">
+        <div className="flex gap-0.5 mb-1 pl-10">
           {weeks.map((_, wi) => {
             const ml = monthLabels.find((m) => m.col === wi);
             return (
               <div
                 key={wi}
-                className="w-3 shrink-0 overflow-visible whitespace-nowrap text-[10px] text-gray-400"
+                className="flex-1 overflow-visible whitespace-nowrap text-[10px] text-gray-400"
               >
                 {ml?.label ?? ""}
               </div>
@@ -184,40 +186,71 @@ function ActivityHeatmap({
 
         <div className="flex gap-0.5">
           {/* Day labels */}
-          <div className="flex flex-col gap-1 mr-2 pt-[2px]">
+          <div className="flex flex-col gap-1 w-10 pt-[2px] shrink-0">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
               <div
                 key={d}
-                className={`h-3 w-8 text-[9px] leading-none text-gray-500 flex items-center justify-end ${i % 2 !== 0 ? "" : "opacity-0"}`}
+                className={`h-3 text-[9px] leading-none text-gray-500 flex items-center justify-end pr-2 ${i % 2 !== 0 ? "" : "opacity-0"}`}
               >
                 {d}
               </div>
             ))}
           </div>
 
-          {/* Cells */}
-          {weeks.map((week, wi) => (
-            <div key={wi} className="flex flex-col gap-1">
-              {week.map((day, di) => {
-                const fmt = day.date.toLocaleDateString("en-US", {
-                  weekday: "short",
-                  month: "short",
-                  day: "numeric",
-                });
-                const tip =
-                  day.count > 0
-                    ? `${fmt} — ${day.count} lesson${day.count !== 1 ? "s" : ""}`
-                    : fmt;
-                return (
-                  <div
-                    key={di}
-                    title={tip}
-                    className={`w-3 h-3 rounded-[2px] transition-all cursor-pointer ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-125`}
-                  />
-                );
-              })}
-            </div>
-          ))}
+          {/* Cells - fill remaining width */}
+          <div className="flex gap-0.5 flex-1">
+            {weeks.map((week, wi) => (
+              <div key={wi} className="flex flex-col gap-1 flex-1">
+                {week.map((day, di) => {
+                  const fmt = day.date.toLocaleDateString("en-US", {
+                    weekday: "short",
+                    month: "short",
+                    day: "numeric",
+                  });
+                  const tip =
+                    day.count > 0
+                      ? `${fmt} — ${day.count} activit${day.count !== 1 ? "ies" : "y"}`
+                      : fmt;
+                  const dateStr = day.date.toISOString().split("T")[0];
+                  return (
+                    <div
+                      key={di}
+                      onMouseEnter={(e) => {
+                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                        const dayData = data.find(d => d.date === dateStr);
+
+                        let tooltipLines = [fmt];
+
+                        if (dayData && dayData.count > 0) {
+                          if (dayData.lessonsWatched) {
+                            tooltipLines.push(`${dayData.lessonsWatched} lesson${dayData.lessonsWatched !== 1 ? 's' : ''} watched`);
+                          }
+                          if (dayData.mcqAnswered) {
+                            tooltipLines.push(`${dayData.mcqAnswered} quiz${dayData.mcqAnswered !== 1 ? 'zes' : ''} done`);
+                          }
+                          if (dayData.notesTaken) {
+                            tooltipLines.push(`${dayData.notesTaken} note${dayData.notesTaken !== 1 ? 's' : ''}`);
+                          }
+
+                          if (tooltipLines.length === 1) {
+                            tooltipLines.push(`${dayData.count} activit${dayData.count !== 1 ? "ies" : "y"}`);
+                          }
+                        }
+
+                        setTooltip({
+                          x: rect.left + rect.width / 2,
+                          y: rect.bottom + 8,
+                          text: tooltipLines.join('\n'),
+                        });
+                      }}
+                      onMouseLeave={() => setTooltip(null)}
+                      className={`h-3 rounded-[2px] transition-all cursor-pointer flex-1 min-w-0 ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-125`}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* Legend */}
@@ -229,7 +262,26 @@ function ActivityHeatmap({
           <span className="text-[10px] text-gray-500 ml-0.5">More</span>
         </div>
       </div>
-    </div>
+
+      {/* Fixed tooltip */}
+      {tooltip && (
+        <div
+          ref={tooltipRef}
+          className="fixed bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-xs z-50 shadow-2xl pointer-events-none"
+          style={{
+            left: `${tooltip.x}px`,
+            top: `${tooltip.y}px`,
+            transform: "translateX(-50%)",
+          }}
+        >
+          {tooltip.text.split('\n').map((line, i) => (
+            <div key={i} className={i === 0 ? "font-semibold text-white" : "text-gray-300 mt-1"}>
+              {line}
+            </div>
+          ))}
+        </div>
+      )}
+    </>
   );
 }
 
@@ -570,10 +622,11 @@ function Overview({
         initial="hidden"
         animate="visible"
         transition={{ duration: 0.35, delay: 0.21 }}
+        className="relative"
       >
         <Card>
-          <CardContent className="p-6">
-            <div className="flex items-baseline justify-between mb-5">
+          <CardContent className="p-6 pb-4 overflow-visible">
+            <div className="flex items-center justify-between mb-4">
               <h2 className="text-xl font-semibold text-white">Activity</h2>
               <select
                 value={range}
@@ -585,7 +638,9 @@ function Overview({
                 <option value="1y">Last 1 Year</option>
               </select>
             </div>
-            <ActivityHeatmap data={activityHeatmap} range={range} />
+            <div className="relative overflow-visible">
+              <ActivityHeatmap data={activityHeatmap} range={range} />
+            </div>
           </CardContent>
         </Card>
       </motion.div>

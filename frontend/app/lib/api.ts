@@ -1012,6 +1012,14 @@ export interface ProfileBadge {
   unlockedAt: string | null;
 }
 
+export interface ActivityDayData {
+  date: string;
+  count: number;
+  lessonsWatched?: number;
+  mcqAnswered?: number;
+  notesTaken?: number;
+}
+
 export interface ProfileData {
   user: ProfileUser;
   stats: {
