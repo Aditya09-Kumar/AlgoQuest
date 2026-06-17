@@ -2,10 +2,26 @@
 
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router";
-import { Container, Section, Button, Card, CardContent, Badge } from "~/components/ui";
-import { DashboardSkeleton, CourseCardsSkeleton } from "~/components/DashboardSkeleton";
+import {
+  Container,
+  Section,
+  Button,
+  Card,
+  CardContent,
+  Badge,
+} from "~/components/ui";
+import {
+  DashboardSkeleton,
+  CourseCardsSkeleton,
+} from "~/components/DashboardSkeleton";
 import { useAuth } from "~/lib/auth";
-import { api, type Enrollment, type Cohort, type BatchEnrollment } from "~/lib/api";
+import {
+  api,
+  type Enrollment,
+  type Cohort,
+  type BatchEnrollment,
+  type ProfileData,
+} from "~/lib/api";
 import { StickyHeader } from "~/components/vsl";
 import {
   BookOpen,
@@ -18,9 +34,18 @@ import {
 export function meta() {
   return [
     { title: "Dashboard - AlgoUniversity" },
-    { name: "description", content: "View your enrolled courses and track your progress." },
+    {
+      name: "description",
+      content: "View your enrolled courses and track your progress.",
+    },
   ];
 }
+
+type ProgressInfo = {
+  progressPercent: number;
+  lessonsCompleted: number;
+  totalLessons: number;
+};
 
 export default function Dashboard() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
@@ -28,6 +53,9 @@ export default function Dashboard() {
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [batches, setBatches] = useState<BatchEnrollment[]>([]);
+  const [progressMap, setProgressMap] = useState<Record<string, ProgressInfo>>(
+    {},
+  );
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -44,14 +72,48 @@ export default function Dashboard() {
       if (!isAuthenticated) return;
 
       try {
-        const [enrollmentsResponse, cohortsResponse, batchesResponse] = await Promise.all([
+        const [
+          enrollmentsResponse,
+          cohortsResponse,
+          batchesResponse,
+          profileData,
+        ] = await Promise.all([
           api.getEnrollments(),
           api.getCohorts(),
           api.getMyBatches(),
+          api.fetchProfile().catch(() => null),
         ]);
         setEnrollments(enrollmentsResponse.enrollments);
         setCohorts(cohortsResponse.cohorts);
         setBatches(batchesResponse);
+
+        if (profileData) {
+          // Index by BOTH cohortSlug and cohortId, since the two endpoints
+          // (getEnrollments vs fetchProfile) may not key on the same field.
+          // This avoids a silent lookup miss if the identifiers differ.
+          const map: Record<string, ProgressInfo> = {};
+          profileData.enrollments.forEach((e) => {
+            const info: ProgressInfo = {
+              progressPercent: e.progressPercent ?? 0,
+              lessonsCompleted: e.lessonsCompleted ?? 0,
+              totalLessons: e.totalLessons ?? 0,
+            };
+            if (e.cohortSlug) map[e.cohortSlug] = info;
+            if ((e as { cohortId?: string }).cohortId) {
+              map[(e as { cohortId?: string }).cohortId as string] = info;
+            }
+          });
+          setProgressMap(map);
+
+          if (
+            process.env.NODE_ENV !== "production" &&
+            profileData.enrollments.length === 0
+          ) {
+            console.warn(
+              "[Dashboard] fetchProfile() returned no enrollments — progress bars will be empty.",
+            );
+          }
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load data");
       } finally {
@@ -77,13 +139,14 @@ export default function Dashboard() {
   // Get cohort details and batch info for enrolled courses
   const enrolledCohorts = enrollments.map((enrollment) => {
     const cohort = cohorts.find((c) => c.id === enrollment.cohortId);
-    const batch = batches.find((b) => b.cohort.id === enrollment.cohortId) ?? null;
+    const batch =
+      batches.find((b) => b.cohort.id === enrollment.cohortId) ?? null;
     return { enrollment, cohort, batch };
   });
 
   return (
     <div className="min-h-screen bg-background">
-       {/* Sticky Header — same as landing page, includes UserMenu */}
+      {/* Sticky Header — same as landing page, includes UserMenu */}
       <StickyHeader alwaysVisible urgencyText="" />
 
       {/* Dashboard Content */}
@@ -125,7 +188,10 @@ export default function Dashboard() {
                   </div>
                   <div>
                     <p className="text-2xl font-bold text-foreground">
-                      {enrollments.filter((e) => e.status === "completed").length}
+                      {
+                        enrollments.filter((e) => e.status === "completed")
+                          .length
+                      }
                     </p>
                     <p className="text-sm text-muted">Completed</p>
                   </div>
@@ -189,82 +255,122 @@ export default function Dashboard() {
                 </CardContent>
               </Card>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {enrolledCohorts.map(({ enrollment, cohort, batch }) => (
-                  <Card key={enrollment.id} className="overflow-hidden">
-                    {/* Course Banner */}
-                    <div className="relative h-28 overflow-hidden">
-                      {cohort?.image ? (
-                        <img
-                          src={cohort.image}
-                          alt={cohort.name}
-                          className="w-full h-full object-cover"
-                        />
-                      ) : (
-                        <div className={`h-full bg-gradient-to-r ${cohort?.color || "from-primary to-primary"}`} />
-                      )}
-                      <div className="absolute inset-0 bg-black/40" />
-                      <div className="absolute inset-0 flex items-end justify-between p-3">
-                        <span className="text-2xl">{cohort?.icon || "📚"}</span>
-                        <Badge
-                          variant={
-                            enrollment.status === "active"
-                              ? "primary"
-                              : enrollment.status === "completed"
-                              ? "success"
-                              : "default"
-                          }
-                          className="bg-white/20 text-white border-0"
-                        >
-                          {enrollment.status === "active"
-                            ? "In Progress"
-                            : enrollment.status === "completed"
-                            ? "Completed"
-                            : enrollment.status}
-                        </Badge>
-                      </div>
-                    </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                {enrolledCohorts.map(({ enrollment, cohort, batch }) => {
+                  const joinedDate = new Date(
+                    enrollment.enrolledAt,
+                  ).toLocaleDateString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    year: "numeric",
+                  });
 
-                    <CardContent className="p-5">
-                      <h3 className="text-lg font-semibold text-foreground mb-1">
-                        {cohort?.name || "Course"}
-                      </h3>
+                  // Look up by slug first, then fall back to cohortId — guards
+                  // against the two endpoints keying enrollments differently.
+                  const progress =
+                    progressMap[enrollment.cohortSlug] ??
+                    progressMap[enrollment.cohortId];
+                  const hasProgress = !!progress && progress.totalLessons > 0;
 
-                      {/* Batch info */}
-                      {batch ? (
-                        <div className="flex items-center gap-2 mb-3">
-                          <Badge variant="default" className="text-xs px-2 py-0.5">
-                            {batch.name}
-                          </Badge>
-                          {batch.startDate && (
-                            <span className="text-xs text-muted">
-                              starts {new Date(batch.startDate).toLocaleDateString()}
+                  const statusLabel =
+                    enrollment.status === "active"
+                      ? "In Progress"
+                      : enrollment.status === "completed"
+                        ? "Completed"
+                        : enrollment.status;
+                  const statusColor =
+                    enrollment.status === "completed"
+                      ? "text-green-500"
+                      : enrollment.status === "active"
+                        ? "text-primary"
+                        : "text-muted";
+
+                  return (
+                    <Card key={enrollment.id}>
+                      <CardContent className="p-5">
+                        {/* Top row: icon tile, title block, batch pill */}
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex items-start gap-4 min-w-0">
+                            {/* Icon tile */}
+                            <div className="w-14 h-14 rounded-xl bg-surface-2 flex items-center justify-center text-2xl shrink-0">
+                              {cohort?.icon || "📚"}
+                            </div>
+
+                            {/* Title + description */}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <h3 className="text-lg font-bold text-foreground">
+                                  {cohort?.name || "Course"}
+                                </h3>
+                                <span
+                                  className={`text-xs font-medium ${statusColor}`}
+                                >
+                                  {statusLabel}
+                                </span>
+                              </div>
+                              <p className="text-sm text-muted mt-0.5">
+                                {cohort?.description || "Course description"}
+                              </p>
+                            </div>
+                          </div>
+
+                          {/* Batch pill */}
+                          <div className="shrink-0">
+                            {batch ? (
+                              <Badge
+                                variant="default"
+                                className="text-xs px-2 py-0.5"
+                              >
+                                {batch.name}
+                              </Badge>
+                            ) : (
+                              <span className="text-xs text-muted whitespace-nowrap">
+                                No batch assigned
+                              </span>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Divider */}
+                        <div className="border-t border-border/50 mt-4 mb-4" />
+
+                        {/* Joined date + progress */}
+                        <div className="flex items-center justify-between mb-2">
+                          <span className="text-sm text-muted">
+                            Joined {joinedDate}
+                          </span>
+                          {hasProgress && (
+                            <span className="text-sm font-semibold text-primary tabular-nums">
+                              {Math.round(progress.progressPercent)}% Complete
                             </span>
                           )}
                         </div>
-                      ) : (
-                        <p className="text-xs text-muted mb-3">Batch not yet assigned</p>
-                      )}
 
-                      <p className="text-sm text-muted mb-4 line-clamp-2">
-                        {cohort?.description || "Course description"}
-                      </p>
+                        {hasProgress && (
+                          <div className="w-full bg-surface-2 rounded-full h-2 mb-4">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all duration-500"
+                              style={{
+                                width: `${Math.min(progress.progressPercent, 100)}%`,
+                              }}
+                            />
+                          </div>
+                        )}
 
-                      <div className="flex items-center justify-between">
-                        <span className="text-xs text-muted">
-                          Enrolled{" "}
-                          {new Date(enrollment.enrolledAt).toLocaleDateString()}
-                        </span>
-                        <Link to={`/cohort/${enrollment.cohortSlug}/hub`}>
-                          <Button size="sm" className="gap-1">
+                        {/* Full-width button */}
+                        <Link
+                          to={`/cohort/${enrollment.cohortSlug}/hub`}
+                          className="block w-full"
+                        >
+                          <Button className="w-full gap-1">
                             Go to Course
                             <ArrowRight className="w-3 h-3" />
                           </Button>
                         </Link>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             )}
           </div>
