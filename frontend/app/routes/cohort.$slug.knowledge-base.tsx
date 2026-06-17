@@ -10,8 +10,9 @@ import {
   X as XIcon,
   FileText,
   Clock,
+  Search,
+  ArrowLeft,
 } from "lucide-react";
-import { CohortPageNav } from "~/components/CohortPageNav";
 
 export function meta() {
   return [{ title: "Knowledge Base — AlgoUniversity" }];
@@ -228,12 +229,13 @@ export default function KnowledgeBasePage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
   const [kb, setKb] = useState<KnowledgeBase | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [search, setSearch] = useState("");
 
   const articleId = searchParams.get("article")
     ? Number(searchParams.get("article"))
@@ -268,6 +270,12 @@ export default function KnowledgeBasePage() {
     },
     [setSearchParams]
   );
+
+  const filteredArticles = kb
+    ? kb.articles.filter((a) =>
+        a.title.toLowerCase().includes(search.toLowerCase())
+      )
+    : [];
 
   if (authLoading || isLoading) {
     return (
@@ -319,21 +327,55 @@ export default function KnowledgeBasePage() {
 
   return (
     <div className="h-screen flex flex-col bg-background overflow-hidden">
-      {/* ── Top bar ── */}
-      <CohortPageNav
-        slug={slug!}
-        cohortName={kb.title}
-        activeTab="knowledge-base"
-        menuToggle={
+      {/* ── Header ── */}
+      <header className="bg-surface-1 border-b border-border h-14 flex items-center justify-between px-4 shrink-0 z-10">
+        <div className="flex items-center gap-3">
           <button
-            className="lg:hidden p-1.5 rounded-md hover:bg-surface-2 transition-colors text-muted"
             onClick={() => setSidebarOpen((p) => !p)}
+            className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
             aria-label="Toggle sidebar"
           >
-            {sidebarOpen ? <XIcon className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <Menu className="w-5 h-5" />
           </button>
-        }
-      />
+          <Link to="/" className="text-sm font-bold text-foreground tracking-tight">
+            AlgoUniversity
+          </Link>
+        </div>
+        {user && (
+          <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-bold shrink-0">
+            {(user.name?.charAt(0) ?? user.email?.charAt(0) ?? "U").toUpperCase()}
+          </div>
+        )}
+      </header>
+
+      {/* ── Secondary Nav ── */}
+      <div className="bg-surface-1/80 border-b border-border shrink-0">
+        <div className="flex items-center gap-1 px-4 h-10">
+          <Link
+            to={`/cohort/${slug}/hub`}
+            className="hidden sm:flex items-center gap-1 text-sm text-muted hover:text-foreground transition-colors mr-2"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Back to Hub
+          </Link>
+          <div className="hidden sm:block w-px h-4 bg-border mx-1" />
+          <Link
+            to={`/cohort/${slug}/curriculum`}
+            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
+          >
+            Course
+          </Link>
+          <button className="px-3 py-1 text-sm font-medium bg-surface-2 text-foreground rounded-md border border-border">
+            Knowledge Base
+          </button>
+          <button
+            onClick={() => (window.location.href = `/cohort/${slug}/leaderboard`)}
+            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
+          >
+            Leaderboard
+          </button>
+        </div>
+      </div>
 
       <div className="flex flex-1 overflow-hidden relative">
         {/* ── Mobile sidebar overlay ── */}
@@ -348,7 +390,7 @@ export default function KnowledgeBasePage() {
         <aside
           className={`
             fixed lg:relative z-30 lg:z-auto
-            top-14 lg:top-auto bottom-0 lg:bottom-auto
+            top-[96px] lg:top-auto bottom-0 lg:bottom-auto
             w-72 shrink-0
             bg-surface-1 border-r border-border
             flex flex-col
@@ -356,44 +398,48 @@ export default function KnowledgeBasePage() {
             ${sidebarOpen ? "translate-x-0" : "-translate-x-full lg:translate-x-0"}
           `}
         >
-          <div className="p-4 border-b border-border">
-            <p className="text-[11px] font-semibold text-muted uppercase tracking-wider">
-              {kb.articles.length} {kb.articles.length === 1 ? "article" : "articles"}
-            </p>
+          {/* Search */}
+          <div className="p-3 border-b border-border">
+            <div className="relative">
+              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted pointer-events-none" />
+              <input
+                type="text"
+                placeholder="Search articles..."
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="w-full bg-surface-2 border border-border rounded-lg pl-8 pr-3 py-2 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-primary/50 transition-colors"
+              />
+            </div>
           </div>
 
           <nav className="flex-1 overflow-y-auto py-2">
-            {kb.articles.map((article, idx) => {
-              const isActive = currentArticle?.id === article.id;
-              return (
-                <button
-                  key={article.id}
-                  onClick={() => selectArticle(article.id)}
-                  className={`
-                    w-full text-left px-4 py-3 flex items-start gap-3
-                    transition-colors hover:bg-surface-2
-                    ${isActive ? "bg-violet-500/10 border-l-2 border-violet-500" : "border-l-2 border-transparent"}
-                  `}
-                >
-                  <span
-                    className={`mt-0.5 text-xs font-bold shrink-0 w-5 h-5 rounded-full flex items-center justify-center
-                      ${isActive ? "bg-violet-500 text-white" : "bg-surface-2 text-muted"}`}
-                  >
-                    {idx + 1}
-                  </span>
-                  <span
-                    className={`text-sm leading-snug ${
-                      isActive ? "font-semibold text-foreground" : "text-muted"
+            {filteredArticles.length === 0 ? (
+              <p className="text-xs text-muted px-4 py-3">No articles found.</p>
+            ) : (
+              filteredArticles.map((article) => {
+                const isActive = currentArticle?.id === article.id;
+                return (
+                  <button
+                    key={article.id}
+                    onClick={() => selectArticle(article.id)}
+                    className={`w-full text-left px-4 py-2.5 flex items-start gap-2.5 transition-colors hover:bg-surface-2 border-l-2 ${
+                      isActive ? "bg-primary/10 border-primary" : "border-transparent"
                     }`}
                   >
-                    {article.title}
-                  </span>
-                  {isActive && (
-                    <ChevronRight className="w-3.5 h-3.5 text-violet-500 ml-auto shrink-0 mt-0.5" />
-                  )}
-                </button>
-              );
-            })}
+                    <FileText
+                      className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${isActive ? "text-primary" : "text-muted"}`}
+                    />
+                    <span
+                      className={`text-sm leading-snug ${
+                        isActive ? "text-primary font-medium" : "text-muted"
+                      }`}
+                    >
+                      {article.title}
+                    </span>
+                  </button>
+                );
+              })
+            )}
           </nav>
         </aside>
 
@@ -415,9 +461,15 @@ export default function KnowledgeBasePage() {
 // ---------------------------------------------------------------------------
 // Article view — Medium-style
 // ---------------------------------------------------------------------------
+function estimateReadTime(content: string): number {
+  const words = content.trim().split(/\s+/).length;
+  return Math.max(1, Math.ceil(words / 200));
+}
+
 function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
   const html = renderMarkdown(article.content);
   const contentRef = useRef<HTMLDivElement>(null);
+  const readTime = estimateReadTime(article.content);
 
   useLayoutEffect(() => {
     const container = contentRef.current;
@@ -446,12 +498,21 @@ function ArticleView({ article }: { article: KnowledgeBaseArticle }) {
   }); // no deps — re-runs after every render; guard prevents duplicate buttons
 
   return (
-    <article className="max-w-2xl mx-auto px-6 py-12">
-      {/* Meta */}
-      <div className="flex items-center gap-2 text-xs text-muted mb-6">
+    <article className="max-w-3xl mx-auto px-6 sm:px-10 py-10">
+      {/* Title */}
+      <h1 className="text-3xl sm:text-4xl font-bold text-foreground leading-tight mb-4">
+        {article.title}
+      </h1>
+
+      {/* Meta row */}
+      <div className="flex items-center gap-2 text-sm text-muted mb-6">
+        <span>Updated: {formatDate(article.updatedAt)}</span>
+        <span className="text-border">•</span>
         <Clock className="w-3.5 h-3.5" />
-        <span>Updated {formatDate(article.updatedAt)}</span>
+        <span>{readTime} min read</span>
       </div>
+
+      <hr className="border-border mb-8" />
 
       {/* Rendered content */}
       <div
