@@ -69,17 +69,10 @@ export default function CohortHub() {
             .then((res) => setCalendarEvents(res.events))
             .catch(() => setCalendarEvents([]));
 
-          // NOTE: confirm this method name matches your actual ~/lib/api —
-          // assumed to follow the same pattern as getCohortBySlug / getCalendarEvents.
-          // Returns LeaderboardResponse; currentUserEntry can be null if unranked.
           api
             .getLeaderboard(slug)
             .then((res) => setCurrentUserEntry(res.currentUserEntry))
             .catch(() => setCurrentUserEntry(null));
-
-          // NOTE: wire this to your real progress source (e.g. fetchProfile())
-          // if you want "Overall Progress" to reflect actual completion.
-          // Left null-safe so the bar simply doesn't render until wired.
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
