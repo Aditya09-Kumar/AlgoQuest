@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { useAuth } from "~/lib/auth";
 import { api, type LeaderboardEntry, type LeaderboardResponse } from "~/lib/api";
@@ -13,14 +13,175 @@ import {
   Loader2,
   Users,
   Star,
-  TrendingUp,
   Crown,
   Zap,
+  LayoutDashboard,
+  Layers,
+  User,
+  LogOut,
+  Target,
 } from "lucide-react";
+
 export function meta() {
   return [{ title: "Leaderboard — AlgoUniversity" }];
 }
-// ─── Avatar helper ───────────────────────────────────────────────────────────
+
+// ─── User initials helper ─────────────────────────────────────────────────────
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+}
+
+// ─── Top Navigation Bar ───────────────────────────────────────────────────────
+function TopNav({
+  slug,
+  cohortName,
+}: {
+  slug: string;
+  cohortName: string;
+}) {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, []);
+
+  const handleLogout = async () => {
+    setDropdownOpen(false);
+    await logout();
+    navigate("/");
+  };
+
+  const userInitials = user ? getInitials(user.name || user.email) : "?";
+
+  const tabBase =
+    "text-sm font-medium transition-colors duration-150 hover:text-foreground";
+  const tabInactive = "text-muted";
+  const tabActive =
+    "text-foreground bg-secondary rounded-md px-3 py-1.5";
+
+  return (
+    <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
+      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
+        {/* Logo */}
+        <Link to="/" className="flex flex-col leading-none mr-4 shrink-0">
+          
+        </Link>
+
+        {/* Center nav */}
+        <nav className="flex items-center gap-1 flex-1">
+          {/* Back to Hub — hidden on mobile */}
+          <Link
+            to={`/cohort/${slug}/hub`}
+            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            Back to Hub
+          </Link>
+
+          {/* Divider */}
+          <span className="hidden sm:block text-border mx-1">|</span>
+
+          <Link
+            to={`/cohort/${slug}/knowledge-base`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Knowledge Base
+          </Link>
+
+          {/* Active: Leaderboard */}
+          <span className={`${tabBase} ${tabActive}`}>
+            Leaderboard
+          </span>
+        </nav>
+
+        {/* Right: user avatar + dropdown */}
+        <div className="relative shrink-0" ref={dropdownRef}>
+          <button
+            id="user-menu-btn"
+            onClick={() => setDropdownOpen((o) => !o)}
+            className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background"
+            aria-label="User menu"
+            aria-haspopup="true"
+            aria-expanded={dropdownOpen}
+          >
+            {userInitials}
+          </button>
+
+          {/* Dropdown */}
+          {dropdownOpen && (
+            <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-border bg-surface-1 shadow-xl shadow-black/40 overflow-hidden z-50">
+              {/* User info */}
+              <div className="px-4 py-3 border-b border-border/50">
+                <p className="text-sm font-semibold text-foreground truncate">
+                  {user?.name || "User"}
+                </p>
+                <p className="text-xs text-muted truncate mt-0.5">
+                  {user?.email || ""}
+                </p>
+              </div>
+
+              {/* Menu items */}
+              <div className="py-1.5">
+                <Link
+                  to="/dashboard"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <LayoutDashboard className="w-4 h-4 text-muted" />
+                  Dashboard
+                </Link>
+                <Link
+                  to="/showcase"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <Layers className="w-4 h-4 text-muted" />
+                  Showcase
+                </Link>
+                <Link
+                  to="/profile"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <User className="w-4 h-4 text-muted" />
+                  Profile
+                </Link>
+              </div>
+
+              {/* Sign out */}
+              <div className="border-t border-border/50 py-1.5">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-primary/5 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </header>
+  );
+}
+
+// ─── Avatar ───────────────────────────────────────────────────────────────────
 function Avatar({
   src,
   name,
@@ -29,48 +190,50 @@ function Avatar({
 }: {
   src: string;
   name: string;
-  size?: "sm" | "md" | "lg" | "xl";
+  size?: "sm" | "md" | "lg" | "xl" | "2xl";
   ring?: "gold" | "silver" | "bronze";
 }) {
-  const sizes = { sm: "w-8 h-8 text-xs", md: "w-10 h-10 text-sm", lg: "w-14 h-14 text-base", xl: "w-20 h-20 text-2xl" };
-  const rings = {
-    gold: "ring-2 ring-yellow-400 ring-offset-2 ring-offset-background",
-    silver: "ring-2 ring-slate-400 ring-offset-2 ring-offset-background",
-    bronze: "ring-2 ring-amber-600 ring-offset-2 ring-offset-background",
+  const sizes: Record<string, string> = {
+    sm: "w-8 h-8 text-[11px]",
+    md: "w-10 h-10 text-sm",
+    lg: "w-14 h-14 text-base",
+    xl: "w-20 h-20 text-xl",
+    "2xl": "w-24 h-24 text-2xl",
   };
-  const initials = name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase();
+  const rings: Record<string, string> = {
+    gold: "ring-[3px] ring-yellow-400 ring-offset-2 ring-offset-background shadow-[0_0_24px_rgba(250,204,21,0.45)]",
+    silver: "ring-[3px] ring-slate-400 ring-offset-2 ring-offset-background shadow-[0_0_18px_rgba(148,163,184,0.35)]",
+    bronze: "ring-[3px] ring-amber-500 ring-offset-2 ring-offset-background shadow-[0_0_18px_rgba(217,119,6,0.35)]",
+  };
+  const gradients: Record<string, string> = {
+    gold: "from-yellow-500 to-yellow-700",
+    silver: "from-slate-400 to-slate-600",
+    bronze: "from-amber-500 to-amber-700",
+    default: "from-primary/70 to-primary",
+  };
+  const initials = getInitials(name);
+
   if (src) {
     return (
       <img
         src={src}
         alt={name}
-        className={`${sizes[size]} rounded-full object-cover ${ring ? rings[ring] : ""}`}
+        className={`${sizes[size]} rounded-full object-cover shrink-0 ${ring ? rings[ring] : ""}`}
       />
     );
   }
   return (
     <div
-      className={`${sizes[size]} rounded-full bg-gradient-to-br from-primary/60 to-primary flex items-center justify-center font-bold text-white ${ring ? rings[ring] : ""}`}
+      className={`${sizes[size]} rounded-full bg-gradient-to-br ${
+        ring ? gradients[ring] : gradients.default
+      } flex items-center justify-center font-bold text-white shrink-0 ${ring ? rings[ring] : ""}`}
     >
       {initials || "?"}
     </div>
   );
 }
-// ─── Medal badge ─────────────────────────────────────────────────────────────
-function RankBadge({ rank }: { rank: number }) {
-  if (rank === 1)
-    return <span className="text-xl" title="1st Place">🥇</span>;
-  if (rank === 2)
-    return <span className="text-xl" title="2nd Place">🥈</span>;
-  if (rank === 3)
-    return <span className="text-xl" title="3rd Place">🥉</span>;
-  return (
-    <span className="text-sm font-bold text-muted w-6 text-center">
-      #{rank}
-    </span>
-  );
-}
-// ─── Podium card (top 3) ──────────────────────────────────────────────────────
+
+// ─── Podium Card ──────────────────────────────────────────────────────────────
 function PodiumCard({
   entry,
   position,
@@ -78,225 +241,270 @@ function PodiumCard({
   entry: LeaderboardEntry;
   position: "first" | "second" | "third";
 }) {
-  const configs = {
+  const cfg = {
     first: {
-      order: "order-2",
-      height: "h-28",
-      gradient: "from-yellow-500/20 to-yellow-600/5",
-      border: "border-yellow-500/40",
-      glow: "shadow-yellow-500/20",
+      liftClass: "-mt-10 z-10",
+      pedestalH: "h-32",
+      avatarSize: "2xl" as const,
       ring: "gold" as const,
-      medal: "🥇",
-      label: "1st",
-      avatarSize: "xl" as const,
-      textAccent: "text-yellow-400",
+      rankNum: 1,
+      rankBg: "bg-yellow-400 text-black",
+      nameSize: "text-base font-bold",
+      ptsColor: "text-yellow-400",
+      pedestalGrad: "from-yellow-500/20 via-yellow-600/8 to-transparent",
+      pedestalBorder: "border-t-2 border-yellow-500/50 border-x border-yellow-500/20",
+      shadow: "shadow-[0_-4px_32px_rgba(250,204,21,0.12)]",
+      watermark: "text-yellow-400/8",
     },
     second: {
-      order: "order-3",
-      height: "h-20",
-      gradient: "from-slate-400/20 to-slate-500/5",
-      border: "border-slate-400/40",
-      glow: "shadow-slate-400/20",
+      liftClass: "",
+      pedestalH: "h-20",
+      avatarSize: "xl" as const,
       ring: "silver" as const,
-      medal: "🥈",
-      label: "2nd",
-      avatarSize: "lg" as const,
-      textAccent: "text-slate-400",
+      rankNum: 2,
+      rankBg: "bg-slate-300 text-black",
+      nameSize: "text-sm font-semibold",
+      ptsColor: "text-slate-300",
+      pedestalGrad: "from-slate-400/20 via-slate-500/8 to-transparent",
+      pedestalBorder: "border-t-2 border-slate-400/50 border-x border-slate-400/20",
+      shadow: "shadow-[0_-4px_24px_rgba(148,163,184,0.10)]",
+      watermark: "text-slate-400/8",
     },
     third: {
-      order: "order-1",
-      height: "h-14",
-      gradient: "from-amber-600/20 to-amber-700/5",
-      border: "border-amber-600/40",
-      glow: "shadow-amber-600/20",
+      liftClass: "",
+      pedestalH: "h-14",
+      avatarSize: "xl" as const,
       ring: "bronze" as const,
-      medal: "🥉",
-      label: "3rd",
-      avatarSize: "lg" as const,
-      textAccent: "text-amber-500",
+      rankNum: 3,
+      rankBg: "bg-amber-500 text-black",
+      nameSize: "text-sm font-semibold",
+      ptsColor: "text-amber-500",
+      pedestalGrad: "from-amber-600/20 via-amber-700/8 to-transparent",
+      pedestalBorder: "border-t-2 border-amber-500/50 border-x border-amber-500/20",
+      shadow: "shadow-[0_-4px_20px_rgba(217,119,6,0.10)]",
+      watermark: "text-amber-500/8",
     },
-  };
-  const c = configs[position];
+  } as const;
+
+  const c = cfg[position];
+
   return (
-    <div className={`${c.order} flex flex-col items-center gap-2 flex-1 max-w-[180px]`}>
-      {/* Avatar + crown for 1st */}
+    <div className={`flex flex-col items-center gap-2.5 flex-1 max-w-[160px] ${c.liftClass}`}>
+      {position === "first" && (
+        <Crown className="w-6 h-6 text-yellow-400 drop-shadow-[0_0_10px_rgba(250,204,21,0.9)]" />
+      )}
+
       <div className="relative">
-        {position === "first" && (
-          <Crown className="absolute -top-5 left-1/2 -translate-x-1/2 w-5 h-5 text-yellow-400 drop-shadow-md" />
-        )}
-        <Avatar
-          src={entry.avatar}
-          name={entry.name}
-          size={c.avatarSize}
-          ring={c.ring}
-        />
+        <Avatar src={entry.avatar} name={entry.name} size={c.avatarSize} ring={c.ring} />
+        <span
+          className={`absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full flex items-center justify-center text-xs font-black shadow-md ${c.rankBg}`}
+        >
+          {c.rankNum}
+        </span>
         {entry.isCurrentUser && (
-          <span className="absolute -top-1 -right-1 text-[9px] font-bold bg-primary text-white rounded-full px-1 leading-tight">
+          <span className="absolute -top-1 -left-1 text-[8px] font-black bg-primary text-white rounded-full px-1 leading-tight shadow">
             YOU
           </span>
         )}
       </div>
-      {/* Name + score */}
+
       <div className="text-center">
-        <p className="text-sm font-semibold text-foreground truncate max-w-[120px]">
+        <p className={`${c.nameSize} text-foreground truncate max-w-[130px]`}>
           {entry.name}
         </p>
-        <p className={`text-xs font-bold ${c.textAccent}`}>{entry.score} pts</p>
+        <p className={`text-xs font-bold ${c.ptsColor}`}>
+          {entry.score.toLocaleString()} pts
+        </p>
       </div>
-      {/* Podium stand */}
+
       <div
-        className={`w-full ${c.height} rounded-t-xl border ${c.border} bg-gradient-to-b ${c.gradient} shadow-lg ${c.glow} flex items-center justify-center`}
+        className={`w-full ${c.pedestalH} rounded-t-2xl ${c.pedestalBorder} bg-gradient-to-b ${c.pedestalGrad} ${c.shadow} backdrop-blur-sm flex items-start justify-center pt-3 overflow-hidden`}
       >
-        <span className="text-2xl">{c.medal}</span>
+        <span className={`text-7xl font-black ${c.watermark} select-none`}>
+          {c.rankNum}
+        </span>
       </div>
     </div>
   );
 }
-// ─── Table row (rank 4+) ──────────────────────────────────────────────────────
-function LeaderboardRow({ entry }: { entry: LeaderboardEntry }) {
+
+// ─── Your Performance Card ────────────────────────────────────────────────────
+function PerformanceCard({
+  entry,
+  totalMembers,
+}: {
+  entry: LeaderboardEntry;
+  totalMembers: number;
+}) {
+  const topPercent =
+    entry.percentile !== null ? (100 - entry.percentile).toFixed(0) : null;
+
+  // Points breakdown (derived from score components)
+  const lessonPts = entry.lessonsCompleted * 10;
+  const mcqPts = entry.mcqScore * 5;
+  const streakPts = entry.totalActiveDays * 3;
+
+  return (
+    <div className="relative overflow-hidden rounded-xl border border-border bg-surface-1 p-6">
+      {/* Decorative glow */}
+      <div className="absolute top-0 right-0 w-64 h-64 bg-primary/5 rounded-full blur-3xl pointer-events-none -mr-20 -mt-20" />
+
+      <p className="text-xs font-bold text-muted uppercase tracking-widest mb-5">
+        Your Performance
+      </p>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-0 divide-y md:divide-y-0 md:divide-x divide-border">
+        {/* Rank */}
+        <div className="pb-5 md:pb-0 md:pr-6">
+          <p className="text-[10px] font-bold text-muted uppercase tracking-widest mb-1">
+            Rank
+          </p>
+          <p className="text-4xl font-black text-foreground tabular-nums leading-none mb-1.5">
+            #{entry.rank}
+          </p>
+          <p className="text-xs text-green-500 font-medium flex items-center gap-1">
+            <span>↑</span>
+            <span>3 places this week</span>
+          </p>
+        </div>
+
+        {/* Total Points */}
+        <div className="pb-5 md:pb-0 md:px-6">
+          <p className="text-[10px] font-bold text-muted uppercase tracking-widest mb-1">
+            Total Points
+          </p>
+          <p className="text-4xl font-black text-primary tabular-nums leading-none mb-1.5">
+            {entry.score.toLocaleString()}
+          </p>
+          {topPercent !== null && (
+            <p className="text-xs text-muted">Top {topPercent}% of cohort</p>
+          )}
+        </div>
+
+        {/* Points Breakdown — spans 2 cols on md */}
+        <div className="pt-5 md:pt-0 md:pl-6 col-span-2">
+          <p className="text-[10px] font-bold text-muted uppercase tracking-widest mb-3">
+            Points Breakdown
+          </p>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sm text-muted">
+                <BookOpen className="w-3.5 h-3.5 text-blue-400" />
+                Lessons
+              </span>
+              <span className="text-sm font-semibold text-foreground tabular-nums">
+                {lessonPts}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sm text-muted">
+                <Target className="w-3.5 h-3.5 text-green-400" />
+                MCQ Accuracy
+              </span>
+              <span className="text-sm font-semibold text-foreground tabular-nums">
+                {mcqPts}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-sm text-muted">
+                <Flame className="w-3.5 h-3.5 text-orange-400" />
+                Streaks
+              </span>
+              <span className="text-sm font-semibold text-foreground tabular-nums">
+                {streakPts}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ─── Rankings Row ─────────────────────────────────────────────────────────────
+function RankingRow({ entry }: { entry: LeaderboardEntry }) {
+  const isMe = entry.isCurrentUser;
   return (
     <div
-      className={`
-        flex items-center gap-3 px-4 py-3 rounded-xl border transition-all
-        ${
-          entry.isCurrentUser
-            ? "border-primary/50 bg-primary/5 shadow-sm shadow-primary/10 ring-1 ring-primary/20"
-            : "border-border bg-surface-1 hover:border-border/80 hover:bg-surface-2"
-        }
-      `}
+      className={`grid grid-cols-12 items-center px-4 py-3.5 transition-colors duration-150 ${
+        isMe
+          ? "bg-primary/5 border-l-2 border-primary"
+          : "hover:bg-surface-2/60"
+      }`}
     >
       {/* Rank */}
-      <div className="w-8 flex justify-center shrink-0">
-        <RankBadge rank={entry.rank} />
+      <div className="col-span-1">
+        <span className={`text-sm font-bold tabular-nums ${isMe ? "text-primary" : "text-muted"}`}>
+          #{entry.rank}
+        </span>
       </div>
-      {/* Avatar */}
-      <div className="relative shrink-0">
-        <Avatar src={entry.avatar} name={entry.name} size="sm" />
-        {entry.isCurrentUser && (
-          <span className="absolute -top-1 -right-1 text-[8px] font-bold bg-primary text-white rounded-full px-0.5 leading-tight">
-            YOU
-          </span>
-        )}
-      </div>
-      {/* Name */}
-      <div className="flex-1 min-w-0">
-        <p
-          className={`text-sm font-semibold truncate ${
-            entry.isCurrentUser ? "text-primary" : "text-foreground"
-          }`}
-        >
-          {entry.name}
-        </p>
-        {entry.isCurrentUser && (
-          <p className="text-[11px] text-muted">
-            Top {entry.percentile !== null ? (100 - entry.percentile).toFixed(0) : "—"}%
-          </p>
-        )}
-      </div>
-      {/* Stats grid */}
-      <div className="hidden sm:flex items-center gap-4 text-xs text-muted shrink-0">
-        <div className="flex items-center gap-1" title="Lessons completed">
-          <BookOpen className="w-3.5 h-3.5" />
-          <span>{entry.lessonsCompleted}</span>
-        </div>
-        <div className="flex items-center gap-1" title="Current streak">
-          <Flame className="w-3.5 h-3.5 text-orange-400" />
-          <span>{entry.currentStreak}d</span>
-        </div>
-        <div className="flex items-center gap-1" title="MCQ accuracy">
-          <Brain className="w-3.5 h-3.5 text-violet-400" />
-          <span>{entry.mcqAccuracy}%</span>
-        </div>
-      </div>
-      {/* Score */}
-      <div className="text-right shrink-0">
-        <p className="text-sm font-bold text-foreground">{entry.score}</p>
-        <p className="text-[10px] text-muted">pts</p>
-      </div>
-    </div>
-  );
-}
-// ─── Current-user rank card ───────────────────────────────────────────────────
-function CurrentUserCard({ entry, totalMembers }: { entry: LeaderboardEntry; totalMembers: number }) {
-  const topPercent = entry.percentile !== null ? 100 - entry.percentile : null;
-  return (
-    <div className="relative overflow-hidden rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 to-surface-2 p-5 shadow-lg shadow-primary/10">
-      {/* Decorative glow */}
-      <div className="absolute top-0 right-0 w-32 h-32 bg-primary/10 rounded-full blur-3xl pointer-events-none" />
-      <div className="relative flex items-center gap-4">
-        <Avatar src={entry.avatar} name={entry.name} size="lg" />
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-1">
-            <p className="text-base font-bold text-foreground truncate">{entry.name}</p>
-            <span className="text-[10px] font-bold bg-primary text-white rounded-full px-1.5 py-0.5">YOU</span>
-          </div>
-          <div className="flex flex-wrap gap-3 text-sm">
-            <span className="flex items-center gap-1 text-yellow-400 font-semibold">
-              <Trophy className="w-3.5 h-3.5" />
-              Rank #{entry.rank}
+
+      {/* Student */}
+      <div className="col-span-5 sm:col-span-5 flex items-center gap-2.5 min-w-0">
+        <div className="relative shrink-0">
+          <Avatar src={entry.avatar} name={entry.name} size="sm" />
+          {isMe && (
+            <span className="absolute -top-1 -right-1 text-[7px] font-black bg-primary text-white rounded-full px-0.5 leading-tight">
+              YOU
             </span>
-            {topPercent !== null && (
-              <span className="flex items-center gap-1 text-muted">
-                <Star className="w-3.5 h-3.5 text-primary" />
-                Top {topPercent.toFixed(0)}% of {totalMembers} learners
-              </span>
-            )}
-          </div>
+          )}
         </div>
-        <div className="text-right shrink-0">
-          <p className="text-2xl font-bold text-primary">{entry.score}</p>
-          <p className="text-xs text-muted">total pts</p>
-        </div>
+        <span className={`text-sm font-medium truncate ${isMe ? "text-primary" : "text-foreground"}`}>
+          {entry.name}
+        </span>
       </div>
-      {/* Mini stats */}
-      <div className="relative mt-4 grid grid-cols-3 gap-2">
-        <div className="bg-surface-3/60 rounded-lg p-2 text-center">
-          <div className="flex items-center justify-center gap-1 mb-0.5">
-            <BookOpen className="w-3 h-3 text-blue-400" />
-          </div>
-          <p className="text-sm font-bold text-foreground">{entry.lessonsCompleted}</p>
-          <p className="text-[10px] text-muted">Lessons</p>
-        </div>
-        <div className="bg-surface-3/60 rounded-lg p-2 text-center">
-          <div className="flex items-center justify-center gap-1 mb-0.5">
-            <Flame className="w-3 h-3 text-orange-400" />
-          </div>
-          <p className="text-sm font-bold text-foreground">{entry.currentStreak}d</p>
-          <p className="text-[10px] text-muted">Streak</p>
-        </div>
-        <div className="bg-surface-3/60 rounded-lg p-2 text-center">
-          <div className="flex items-center justify-center gap-1 mb-0.5">
-            <Brain className="w-3 h-3 text-violet-400" />
-          </div>
-          <p className="text-sm font-bold text-foreground">{entry.mcqAccuracy}%</p>
-          <p className="text-[10px] text-muted">MCQ Acc.</p>
-        </div>
+
+      {/* Lessons — hidden mobile */}
+      <div className="hidden sm:block col-span-2 text-center">
+        <span className="text-sm font-semibold text-foreground tabular-nums">
+          {entry.lessonsCompleted}
+        </span>
+      </div>
+
+      {/* Streak — hidden mobile */}
+      <div className="hidden sm:flex col-span-2 justify-center items-center gap-1.5">
+        <Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" />
+        <span className="text-sm font-semibold text-orange-400 tabular-nums">
+          {entry.currentStreak}
+        </span>
+      </div>
+
+      {/* Points */}
+      <div className="col-span-6 sm:col-span-2 flex justify-end">
+        <span className="text-sm font-bold text-primary tabular-nums">
+          {entry.score.toLocaleString()}
+        </span>
       </div>
     </div>
   );
 }
-// ─── Loading skeleton ─────────────────────────────────────────────────────────
+
+// ─── Loading Skeleton ─────────────────────────────────────────────────────────
 function LoadingSkeleton() {
   return (
-    <div className="space-y-3 animate-pulse">
-      {/* Podium skeleton */}
-      <div className="flex items-end justify-center gap-4 mb-8">
-        {[80, 100, 60].map((h, i) => (
-          <div key={i} className="flex flex-col items-center gap-2">
-            <div className="w-14 h-14 rounded-full bg-surface-3" />
-            <div className="w-16 h-3 rounded bg-surface-3" />
-            <div className={`w-24 rounded-t-lg bg-surface-3`} style={{ height: h }} />
+    <div className="space-y-6 animate-pulse">
+      <div className="h-5 w-32 bg-surface-3 rounded-full mx-auto" />
+      <div className="h-8 w-64 bg-surface-3 rounded-lg mx-auto" />
+      <div className="h-4 w-48 bg-surface-3 rounded-full mx-auto" />
+      <div className="h-24 rounded-xl bg-surface-2" />
+      <div className="h-40 rounded-xl bg-surface-2" />
+      <div className="flex items-end justify-center gap-4 pt-4">
+        {[80, 130, 56].map((h, i) => (
+          <div key={i} className="flex flex-col items-center gap-3">
+            <div className={`rounded-full bg-surface-3 ${i === 1 ? "w-24 h-24" : "w-20 h-20"}`} />
+            <div className="w-20 h-3 rounded-full bg-surface-3" />
+            <div className="w-32 rounded-t-2xl bg-surface-2" style={{ height: h }} />
           </div>
         ))}
       </div>
-      {/* Row skeletons */}
       {Array.from({ length: 6 }).map((_, i) => (
-        <div key={i} className="h-14 rounded-xl bg-surface-2" />
+        <div key={i} className="h-14 rounded bg-surface-2" />
       ))}
     </div>
   );
 }
-// ─── Main page ────────────────────────────────────────────────────────────────
+
+// ─── Main Page ────────────────────────────────────────────────────────────────
 export default function CohortLeaderboard() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
@@ -306,13 +514,15 @@ export default function CohortLeaderboard() {
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(1);
   const [loadingPage, setLoadingPage] = useState(false);
+
   // Auth guard
   useEffect(() => {
     if (!authLoading && !isAuthenticated) {
       navigate(`/signin?redirect=/cohort/${slug}/leaderboard`);
     }
   }, [authLoading, isAuthenticated, navigate, slug]);
-  // Initial load
+
+  // Fetch
   const fetchLeaderboard = useCallback(
     async (p: number) => {
       if (!slug) return;
@@ -332,237 +542,226 @@ export default function CohortLeaderboard() {
     },
     [slug]
   );
+
   useEffect(() => {
-    if (isAuthenticated && slug) {
-      fetchLeaderboard(1);
-    }
+    if (isAuthenticated && slug) fetchLeaderboard(1);
   }, [isAuthenticated, slug, fetchLeaderboard]);
-  // ── Loading state ──
+
+  // ── Loading ──
   if (authLoading || isLoading) {
     return (
-      <div className="min-h-screen bg-background">
-        {/* Nav */}
-        <div className="border-b border-border/60 bg-surface-1/80 backdrop-blur-sm sticky top-0 z-10">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
-            <Link
-              to={`/cohort/${slug}/hub`}
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Hub
-            </Link>
-            <span className="text-border">/</span>
-            <span className="text-sm text-foreground font-medium">Leaderboard</span>
-          </div>
-        </div>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-10">
+      <div className="min-h-screen bg-background flex flex-col">
+        <div className="h-14 border-b border-border/50 bg-background" />
+        <div className="max-w-[1000px] mx-auto w-full px-4 sm:px-6 md:px-8 py-10">
           <LoadingSkeleton />
         </div>
       </div>
     );
   }
-  // ── Error state ──
+
+  // ── Error ──
   if (error) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="text-center max-w-sm mx-auto px-4">
-          <div className="w-16 h-16 rounded-2xl bg-red-500/10 flex items-center justify-center mx-auto mb-4">
-            <Trophy className="w-8 h-8 text-red-500" />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">Couldn't load leaderboard</h2>
-          <p className="text-muted text-sm mb-6">{error}</p>
-          <div className="flex gap-3 justify-center">
-            <button
-              onClick={() => fetchLeaderboard(1)}
-              className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Retry
-            </button>
-            <Link
-              to={`/cohort/${slug}/hub`}
-              className="px-4 py-2 rounded-xl border border-border text-foreground text-sm font-semibold hover:bg-surface-2 transition-colors"
-            >
-              Back to Hub
-            </Link>
+      <div className="min-h-screen bg-background flex flex-col">
+        <TopNav slug={slug!} cohortName="" />
+        <div className="flex-1 flex items-center justify-center px-4">
+          <div className="text-center max-w-sm mx-auto">
+            <div className="w-16 h-16 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-5">
+              <Trophy className="w-8 h-8 text-red-500" />
+            </div>
+            <h2 className="text-xl font-bold text-foreground mb-2">
+              Couldn't load leaderboard
+            </h2>
+            <p className="text-muted text-sm mb-6">{error}</p>
+            <div className="flex gap-3 justify-center">
+              <button
+                onClick={() => fetchLeaderboard(1)}
+                className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+              >
+                Try Again
+              </button>
+              <Link
+                to={`/cohort/${slug}/hub`}
+                className="px-5 py-2.5 rounded-xl border border-border text-foreground text-sm font-semibold hover:bg-surface-2 transition-colors"
+              >
+                Back to Hub
+              </Link>
+            </div>
           </div>
         </div>
       </div>
     );
   }
-  // ── Empty state ──
+
+  // ── Empty ──
   if (!data || data.totalMembers === 0) {
     return (
-      <div className="min-h-screen bg-background">
-        <div className="border-b border-border/60 bg-surface-1/80 backdrop-blur-sm sticky top-0 z-10">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
-            <Link
-              to={`/cohort/${slug}/hub`}
-              className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground"
-            >
-              <ChevronLeft className="w-4 h-4" />
-              Hub
-            </Link>
+      <div className="min-h-screen bg-background flex flex-col">
+        <TopNav slug={slug!} cohortName="" />
+        <div className="flex-1 flex items-center justify-center px-4 text-center">
+          <div>
+            <div className="w-20 h-20 rounded-2xl bg-surface-2 border border-border flex items-center justify-center mx-auto mb-6">
+              <Users className="w-10 h-10 text-muted" />
+            </div>
+            <h2 className="text-2xl font-bold text-foreground mb-3">No learners yet</h2>
+            <p className="text-muted max-w-sm mx-auto text-sm">
+              This cohort's leaderboard is empty. Be the first to complete lessons!
+            </p>
           </div>
-        </div>
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-24 text-center">
-          <div className="w-20 h-20 rounded-2xl bg-surface-2 flex items-center justify-center mx-auto mb-6">
-            <Users className="w-10 h-10 text-muted" />
-          </div>
-          <h2 className="text-2xl font-bold text-foreground mb-3">No learners yet</h2>
-          <p className="text-muted max-w-md mx-auto">
-            This cohort's leaderboard is empty. Be the first to start completing lessons!
-          </p>
         </div>
       </div>
     );
   }
-  const { cohort, totalMembers, currentUserEntry, podium, entries, totalPages, hasNextPage } = data;
+
+  const {
+    cohort,
+    totalMembers,
+    currentUserEntry,
+    podium,
+    entries,
+    totalPages,
+    hasNextPage,
+  } = data;
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* ── Sticky nav ── */}
-      <div className="border-b border-border/60 bg-surface-1/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
-          <Link
-            to={`/cohort/${slug}/hub`}
-            className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">Hub</span>
-          </Link>
-          <span className="text-border">/</span>
-          <span className="text-sm text-foreground font-medium truncate">{cohort.name}</span>
-          <div className="flex-1" />
-          <div className="flex items-center gap-1.5 text-xs text-muted">
-            <Users className="w-3.5 h-3.5" />
-            <span>{totalMembers} learners</span>
-          </div>
-        </div>
-      </div>
-      {/* ── Hero header ── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-surface-2 to-background border-b border-border/40">
-        {/* Decorative circles */}
-        <div className="absolute top-0 left-1/2 -translate-x-1/2 w-96 h-32 bg-yellow-500/5 rounded-full blur-3xl pointer-events-none" />
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 pb-4 text-center relative">
-          <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 mb-4">
-            <Trophy className="w-3.5 h-3.5 text-yellow-400" />
-            <span className="text-xs font-semibold text-yellow-400 uppercase tracking-widest">
+    <div className="min-h-screen bg-background flex flex-col">
+      {/* ── Custom Nav ── */}
+      <TopNav slug={slug!} cohortName={cohort.name} />
+
+      {/* ── Page body ── */}
+      <main className="flex-1 max-w-[1000px] mx-auto w-full px-4 sm:px-6 md:px-8 py-6 md:py-8">
+
+        {/* ── Page Header ── */}
+        <div className="text-center mb-10">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-yellow-500/10 border border-yellow-500/20 mb-4">
+            <Trophy className="w-3.5 h-3.5 text-yellow-500" />
+            <span className="text-xs font-bold text-yellow-500 uppercase tracking-widest">
               Leaderboard
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground mb-1">
+          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-2">
             {cohort.icon && <span className="mr-2">{cohort.icon}</span>}
             {cohort.name}
           </h1>
-          <p className="text-muted text-sm">Top performers this cohort</p>
+          <p className="text-muted text-sm">
+            Top performers based on consistency and accuracy.
+          </p>
         </div>
-      </div>
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 space-y-8">
-        {/* ── Current user card (if not in top-3) ── */}
-        {currentUserEntry && currentUserEntry.rank > 3 && (
-          <section>
-            <div className="flex items-center gap-2 mb-3">
-              <Zap className="w-4 h-4 text-primary" />
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">Your Standing</h2>
-            </div>
-            <CurrentUserCard entry={currentUserEntry} totalMembers={totalMembers} />
-          </section>
+
+        {/* ── Scoring Bar ── */}
+        <div className="mb-10 bg-surface-2/30 border border-border rounded-xl p-4 flex flex-wrap justify-center gap-x-8 gap-y-2">
+          <span className="flex items-center gap-2 text-sm">
+            <BookOpen className="w-4 h-4 text-blue-500 shrink-0" />
+            <span className="text-muted">
+              Lesson Completed{" "}
+              <span className="font-bold text-foreground">×10pts</span>
+            </span>
+          </span>
+          <span className="flex items-center gap-2 text-sm">
+            <Target className="w-4 h-4 text-green-500 shrink-0" />
+            <span className="text-muted">
+              Correct MCQ{" "}
+              <span className="font-bold text-foreground">×5pts</span>
+            </span>
+          </span>
+          <span className="flex items-center gap-2 text-sm">
+            <Flame className="w-4 h-4 text-orange-500 shrink-0" />
+            <span className="text-muted">
+              Streak Day{" "}
+              <span className="font-bold text-foreground">×3pts</span>
+            </span>
+          </span>
+        </div>
+
+        {/* ── Your Performance Card (always shown once) ── */}
+        {currentUserEntry && (
+          <div className="mb-12">
+            <PerformanceCard entry={currentUserEntry} totalMembers={totalMembers} />
+          </div>
         )}
-        {/* ── Score breakdown legend ── */}
-        <section className="rounded-xl border border-border bg-surface-1 p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <TrendingUp className="w-4 h-4 text-muted" />
-            <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">
-              How scores are calculated
-            </h2>
-          </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <div className="flex items-center gap-2 bg-surface-2 rounded-lg px-3 py-2">
-              <BookOpen className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-              <span className="text-muted">Lesson <span className="text-foreground font-semibold">×10 pts</span></span>
-            </div>
-            <div className="flex items-center gap-2 bg-surface-2 rounded-lg px-3 py-2">
-              <Brain className="w-3.5 h-3.5 text-violet-400 shrink-0" />
-              <span className="text-muted">MCQ correct <span className="text-foreground font-semibold">×5 pts</span></span>
-            </div>
-            <div className="flex items-center gap-2 bg-surface-2 rounded-lg px-3 py-2">
-              <Flame className="w-3.5 h-3.5 text-orange-400 shrink-0" />
-              <span className="text-muted">Streak day <span className="text-foreground font-semibold">×3 pts</span></span>
-            </div>
-            <div className="flex items-center gap-2 bg-surface-2 rounded-lg px-3 py-2">
-              <Star className="w-3.5 h-3.5 text-yellow-400 shrink-0" />
-              <span className="text-muted">Active day <span className="text-foreground font-semibold">×1 pt</span></span>
-            </div>
-          </div>
-        </section>
+
         {/* ── Podium ── */}
         {podium.length > 0 && (
-          <section>
-            <div className="flex items-center gap-2 mb-6">
-              <Medal className="w-4 h-4 text-yellow-400" />
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">Top Performers</h2>
-            </div>
-            {/* If top-3 user is current user, show their card above podium */}
-            {currentUserEntry && currentUserEntry.rank <= 3 && (
-              <div className="mb-6">
-                <CurrentUserCard entry={currentUserEntry} totalMembers={totalMembers} />
-              </div>
-            )}
-            {/* Podium visual */}
-            <div className="flex items-end justify-center gap-2 sm:gap-4 pt-8">
-              {podium.length >= 3 && (
-                <PodiumCard entry={podium[2]} position="third" />
+          <div className="mb-16">
+            {/* Podium: 2nd | 1st | 3rd */}
+            <div className="flex items-end justify-center gap-2 sm:gap-4 md:gap-8 pt-10 mt-4 mb-8">
+              {podium.length >= 2 && (
+                <PodiumCard entry={podium[1]} position="second" />
               )}
               {podium.length >= 1 && (
                 <PodiumCard entry={podium[0]} position="first" />
               )}
-              {podium.length >= 2 && (
-                <PodiumCard entry={podium[1]} position="second" />
+              {podium.length >= 3 && (
+                <PodiumCard entry={podium[2]} position="third" />
               )}
             </div>
-          </section>
+          </div>
         )}
-        {/* ── Table (rank 4+) ── */}
+
+        {/* ── Rankings Table ── */}
         {(entries.length > 0 || (podium.length < 4 && totalMembers > 3)) && (
           <section>
-            <div className="flex items-center gap-2 mb-3">
-              <Trophy className="w-4 h-4 text-muted" />
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">
-                Rankings {podium.length > 0 ? `(#4 and beyond)` : ""}
-              </h2>
+            {/* Section title */}
+            <h2 className="text-center text-xs font-bold text-muted uppercase tracking-[0.2em] mb-6">
+              Rankings (#4 and Beyond)
+            </h2>
+
+            <div className="rounded-xl border border-border overflow-hidden bg-surface-1">
+              {/* Table header */}
+              <div className="grid grid-cols-12 items-center px-4 py-3 border-b border-border bg-surface-2/60">
+                <span className="col-span-1 text-[10px] font-bold text-muted uppercase tracking-widest">
+                  Rank
+                </span>
+                <span className="col-span-5 text-[10px] font-bold text-muted uppercase tracking-widest">
+                  Student
+                </span>
+                <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
+                  Lessons
+                </span>
+                <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
+                  Streak
+                </span>
+                <span className="col-span-6 sm:col-span-2 text-right text-[10px] font-bold text-muted uppercase tracking-widest">
+                  Points
+                </span>
+              </div>
+
+              {/* Rows */}
+              {loadingPage ? (
+                <div className="flex items-center justify-center py-16">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : entries.length === 0 ? (
+                <div className="text-center py-12 text-muted text-sm">
+                  No more entries on this page.
+                </div>
+              ) : (
+                <div className="divide-y divide-border/50">
+                  {entries.map((entry) => (
+                    <RankingRow key={entry.userId} entry={entry} />
+                  ))}
+                </div>
+              )}
             </div>
-            {loadingPage ? (
-              <div className="flex items-center justify-center py-12">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
-            ) : entries.length === 0 ? (
-              <div className="text-center py-12 text-muted text-sm">
-                No more entries on this page.
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {entries.map((entry) => (
-                  <LeaderboardRow key={entry.userId} entry={entry} />
-                ))}
-              </div>
-            )}
+
             {/* Pagination */}
             {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-6 pt-4 border-t border-border">
+              <div className="flex items-center justify-between mt-6 pt-5 border-t border-border/40">
                 <button
                   onClick={() => fetchLeaderboard(page - 1)}
                   disabled={page <= 1 || loadingPage}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   <ChevronLeft className="w-4 h-4" />
                   Previous
                 </button>
-                <span className="text-xs text-muted">
+                <span className="text-xs text-muted px-3 py-1.5 rounded-lg bg-surface-2 border border-border/50 tabular-nums">
                   Page {page} of {totalPages}
                 </span>
                 <button
                   onClick={() => fetchLeaderboard(page + 1)}
                   disabled={!hasNextPage || loadingPage}
-                  className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-border text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed"
                 >
                   Next
                   <ChevronRight className="w-4 h-4" />
@@ -571,7 +770,7 @@ export default function CohortLeaderboard() {
             )}
           </section>
         )}
-      </div>
+      </main>
     </div>
   );
 }
