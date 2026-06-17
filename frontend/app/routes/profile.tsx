@@ -1,38 +1,113 @@
 "use client";
 
-import { useEffect, useRef, useCallback, useState, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useRef,
+  useCallback,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
-  BookOpen, Flame, Calendar, Target, MapPin, Globe,
-  LinkedinIcon, GithubIcon, Edit2, Lock, Check, ChevronDown,
-  Loader2, ArrowLeft, Camera, Mail, Layers,
+  BookOpen,
+  Flame,
+  Calendar,
+  Target,
+  MapPin,
+  Globe,
+  LinkedinIcon,
+  GithubIcon,
+  Edit2,
+  Lock,
+  Check,
+  ChevronDown,
+  Loader2,
+  Camera,
+  Mail,
+  Layers,
+  Trophy,
+  CheckCircle2,
+  Plus,
+  ExternalLink,
+  Code2,
+  LayoutDashboard,
+  User,
+  LogOut,
 } from "lucide-react";
-import {
-  Container,
-  Button,
-  Card,
-  CardContent,
-  Badge,
-  Input,
-} from "~/components/ui";
+import { Button, Card, CardContent, Badge, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { useToast } from "~/lib/toast";
 import { api, type ProfileData, type ProfileEnrollment } from "~/lib/api";
 import { SubmitModal } from "~/components/showcase/SubmitModal";
+import { StickyHeader } from "~/components/vsl";
 
-// ── Badge SVG mapping ─────────────────────────────────────────────────────────
+// ── Badge helpers ────────────────────────────────────────────────────────
+// Convert badge name to the slug used in /badges/*.svg filenames.
+// "First Step" → "first-step" | "Half Way There" → "half-way-there"
+function badgeNameToSlug(name: string): string {
+  return name
+    .toLowerCase()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-z0-9-]/g, "");
+}
+
+// All maps keyed by name slug (always consistent, unlike badge.id from API)
 const BADGE_SVG: Record<string, string> = {
-  first_step:       "/badges/first-step.svg",
-  week_warrior:     "/badges/week-warrior.svg",
-  month_champion:   "/badges/month-champion.svg",
-  quiz_master:      "/badges/quiz-master.svg",
-  half_way:         "/badges/half-way-there.svg",
-  course_complete:  "/badges/course-complete.svg",
-  early_bird:       "/badges/early-bird.svg",
-  dedicated_learner:"/badges/dedicated-learner.svg",
+  first_step: "/public/badges/first-step.svg",
+  week_warrior: "/public/badges/week-warrior.svg",
+  month_champion: "/public/badges/month-champion.svg",
+  quiz_master: "/public/badges/quiz-master.svg",
+  half_way: "/public/badges/half-way-there.svg",
+  course_complete: "/public/badges/course-complete.svg",
+  early_bird: "/public/badges/early-bird.svg",
+  dedicated_learner: "/public/badges/dedicated-learner.svg",
 };
-// ── Confetti Canvas ────────────────────────────────────────────────────────────
+
+const BADGE_GLOW: Record<string, string> = {
+  first_step: "rgba(6,182,212,0.45)",
+  week_warrior: "rgba(217,119,6,0.45)",
+  month_champion: "rgba(168,85,247,0.45)",
+  quiz_master: "rgba(6,182,212,0.45)",
+  half_way: "rgba(234,179,8,0.45)",
+  course_complete: "rgba(16,185,129,0.45)",
+  early_bird: "rgba(245,158,11,0.45)",
+  dedicated_learner: "rgba(59,130,246,0.45)",
+};
+
+const BADGE_RING: Record<string, string> = {
+  first_step: "#06b6d4",
+  week_warrior: "#d97706",
+  month_champion: "#a855f7",
+  quiz_master: "#22d3ee",
+  half_way: "#eab308",
+  course_complete: "#10b981",
+  early_bird: "#f59e0b",
+  dedicated_learner: "#3b82f6",
+};
+// ── Helpers ───────────────────────────────────────────────────────────────────
+function getInitials(name: string) {
+  return name
+    .split(" ")
+    .map((n) => n[0])
+    .join("")
+    .substring(0, 2)
+    .toUpperCase();
+}
+
+function relativeTime(iso: string): string {
+  const diff = Date.now() - new Date(iso).getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days === 0) return "today";
+  if (days === 1) return "yesterday";
+  if (days < 7) return `${days} days ago`;
+  if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
+  if (days < 365) return `${Math.floor(days / 30)} months ago`;
+  return `${Math.floor(days / 365)} years ago`;
+}
+
+// ── Confetti Canvas ───────────────────────────────────────────────────────────
 function ConfettiCanvas({ run }: { run: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
@@ -44,19 +119,32 @@ function ConfettiCanvas({ run }: { run: boolean }) {
     canvas.width = window.innerWidth;
     canvas.height = window.innerHeight;
     const COLORS = [
-      "#10b981", "#34d399", "#6ee7b7",
-      "#f59e0b", "#fbbf24", "#fcd34d",
-      "#8b5cf6", "#a78bfa", "#c4b5fd",
-      "#06b6d4", "#22d3ee", "#67e8f9",
-      "#f43f5e", "#fb7185", "#fda4af",
+      "#10b981",
+      "#34d399",
+      "#6ee7b7",
+      "#f59e0b",
+      "#fbbf24",
+      "#fcd34d",
+      "#8b5cf6",
+      "#a78bfa",
+      "#c4b5fd",
+      "#06b6d4",
+      "#22d3ee",
+      "#67e8f9",
+      "#f43f5e",
+      "#fb7185",
+      "#fda4af",
     ];
     type Particle = {
-      x: number; y: number;
-      vx: number; vy: number;
+      x: number;
+      y: number;
+      vx: number;
+      vy: number;
       color: string;
       alpha: number;
       size: number;
-      rot: number; rotSpeed: number;
+      rot: number;
+      rotSpeed: number;
       shape: "rect" | "circle" | "ribbon";
     };
     const particles: Particle[] = Array.from({ length: 180 }, () => ({
@@ -69,10 +157,12 @@ function ConfettiCanvas({ run }: { run: boolean }) {
       size: 6 + Math.random() * 8,
       rot: Math.random() * Math.PI * 2,
       rotSpeed: (Math.random() - 0.5) * 0.15,
-      shape: (["rect", "circle", "ribbon"] as const)[Math.floor(Math.random() * 3)],
+      shape: (["rect", "circle", "ribbon"] as const)[
+        Math.floor(Math.random() * 3)
+      ],
     }));
     let animId: number;
-    let startTime = performance.now();
+    const startTime = performance.now();
     function draw(now: number) {
       if (!ctx || !canvas) return;
       const elapsed = now - startTime;
@@ -81,32 +171,27 @@ function ConfettiCanvas({ run }: { run: boolean }) {
       for (const p of particles) {
         p.x += p.vx;
         p.y += p.vy;
-        p.vy += 0.12; // gravity
+        p.vy += 0.12;
         p.rot += p.rotSpeed;
         p.vx *= 0.995;
-        if (elapsed > 2200) {
-          p.alpha = Math.max(0, p.alpha - 0.018);
-        }
+        if (elapsed > 2200) p.alpha = Math.max(0, p.alpha - 0.018);
         if (p.alpha > 0 && p.y < canvas.height + 40) allDone = false;
         ctx.save();
         ctx.globalAlpha = p.alpha;
         ctx.translate(p.x, p.y);
         ctx.rotate(p.rot);
         ctx.fillStyle = p.color;
-        if (p.shape === "rect") {
+        if (p.shape === "rect")
           ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
-        } else if (p.shape === "circle") {
+        else if (p.shape === "circle") {
           ctx.beginPath();
           ctx.arc(0, 0, p.size / 2.5, 0, Math.PI * 2);
           ctx.fill();
-        } else {
-          ctx.fillRect(-p.size / 2, -p.size / 6, p.size, p.size / 5);
-        }
+        } else ctx.fillRect(-p.size / 2, -p.size / 6, p.size, p.size / 5);
         ctx.restore();
       }
-      if (!allDone && elapsed < 5000) {
-        animId = requestAnimationFrame(draw);
-      } else {
+      if (!allDone && elapsed < 5000) animId = requestAnimationFrame(draw);
+      else {
         canvas.style.pointerEvents = "none";
         ctx.clearRect(0, 0, canvas.width, canvas.height);
       }
@@ -123,13 +208,20 @@ function ConfettiCanvas({ run }: { run: boolean }) {
     />
   );
 }
-// ── Badge SVG icon ─────────────────────────────────────────────────────────────
+
+// ── Badge SVG icon ────────────────────────────────────────────────────────────
+// Path is derived purely from badge.name — completely independent of badge.id.
+// "First Step"      → /badges/first-step.svg
+// "Half Way There"  → /badges/half-way-there.svg
 function BadgeSvgIcon({ id, name }: { id: string; name: string }) {
   const [failed, setFailed] = useState(false);
+
   const src = BADGE_SVG[id];
+
   if (!src || failed) {
     return <span className="text-4xl select-none">🏅</span>;
   }
+
   return (
     <img
       src={src}
@@ -139,31 +231,24 @@ function BadgeSvgIcon({ id, name }: { id: string; name: string }) {
     />
   );
 }
-// ── Premium BadgeCard ──────────────────────────────────────────────────────────
-const BADGE_GLOW: Record<string, string> = {
-  first_step:        "rgba(6,182,212,0.45)",
-  week_warrior:      "rgba(217,119,6,0.45)",
-  month_champion:    "rgba(168,85,247,0.45)",
-  quiz_master:       "rgba(6,182,212,0.45)",
-  half_way:          "rgba(234,179,8,0.45)",
-  course_complete:   "rgba(16,185,129,0.45)",
-  early_bird:        "rgba(245,158,11,0.45)",
-  dedicated_learner: "rgba(59,130,246,0.45)",
-};
-const BADGE_RING: Record<string, string> = {
-  first_step:        "#06b6d4",
-  week_warrior:      "#d97706",
-  month_champion:    "#a855f7",
-  quiz_master:       "#22d3ee",
-  half_way:          "#eab308",
-  course_complete:   "#10b981",
-  early_bird:        "#f59e0b",
-  dedicated_learner: "#3b82f6",
-};
-function BadgeCard({ badge }: { badge: { id: string; name: string; description: string; icon: string; unlocked: boolean; unlockedAt: string | null } }) {
+
+// ── Badge Card ────────────────────────────────────────────────────────────────
+function BadgeCard({
+  badge,
+}: {
+  badge: {
+    id: string;
+    name: string;
+    description: string;
+    icon: string;
+    unlocked: boolean;
+    unlockedAt: string | null;
+  };
+}) {
   const isNew = badge.unlockedAt
     ? Date.now() - new Date(badge.unlockedAt).getTime() < 7 * 86400000
     : false;
+  // Use name slug for consistent glow/ring lookup (badge.id is unreliable)
   const ringColor = BADGE_RING[badge.id] ?? "#10b981";
   const glowColor = BADGE_GLOW[badge.id] ?? "rgba(16,185,129,0.4)";
   return (
@@ -175,52 +260,61 @@ function BadgeCard({ badge }: { badge: { id: string; name: string; description: 
       <div
         className={`relative rounded-2xl border transition-all duration-300 overflow-hidden ${
           badge.unlocked
-            ? "bg-gray-900/80 border-white/10 shadow-xl"
-            : "bg-gray-900/40 border-white/5 opacity-45 grayscale"
+            ? "bg-surface-2 border-white/10 shadow-xl"
+            : "bg-surface-1 border-border/30 opacity-50 grayscale"
         }`}
-        style={badge.unlocked ? { boxShadow: `0 0 32px 0 ${glowColor}, 0 2px 16px 0 rgba(0,0,0,0.5)` } : {}}
+        style={
+          badge.unlocked
+            ? {
+                boxShadow: `0 0 32px 0 ${glowColor}, 0 2px 16px 0 rgba(0,0,0,0.5)`,
+              }
+            : {}
+        }
       >
-        {/* Shimmer on unlock */}
         {badge.unlocked && (
           <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl">
             <div className="absolute -inset-full bg-gradient-to-r from-transparent via-white/6 to-transparent -skew-x-12 animate-[shimmer_3.5s_ease-in-out_infinite]" />
           </div>
         )}
-        {/* NEW pill */}
-        {badge.unlocked && isNew && (
-          <div className="absolute top-2 left-2 z-10">
-            <span className="text-[9px] font-black tracking-widest uppercase px-2 py-0.5 rounded-full bg-emerald-500 text-white shadow-lg shadow-emerald-500/40">
-              NEW
-            </span>
-          </div>
-        )}
-        {/* Lock icon */}
         {!badge.unlocked && (
           <div className="absolute top-2 right-2 z-10">
-            <Lock className="w-3.5 h-3.5 text-gray-500" />
+            <Lock className="w-3.5 h-3.5 text-muted" />
           </div>
         )}
-        <div className="p-5 flex flex-col items-center text-center gap-3">
-          {/* Ring + icon */}
+        <div className="p-4 flex flex-col items-center text-center gap-2.5">
           <div
-            className="relative flex items-center justify-center w-24 h-24 rounded-full"
-            style={badge.unlocked ? {
-              background: `radial-gradient(circle at 60% 35%, ${glowColor} 0%, transparent 70%)`,
-              boxShadow: `0 0 0 2px ${ringColor}55, 0 0 18px 2px ${glowColor}`,
-            } : { background: "transparent" }}
+            className="relative flex items-center justify-center w-20 h-20 rounded-full"
+            style={
+              badge.unlocked
+                ? {
+                    background: `radial-gradient(circle at 60% 35%, ${glowColor} 0%, transparent 70%)`,
+                    boxShadow: `0 0 0 2px ${ringColor}55, 0 0 18px 2px ${glowColor}`,
+                  }
+                : { background: "transparent" }
+            }
           >
             <BadgeSvgIcon id={badge.id} name={badge.name} />
           </div>
           <div>
-            <p className="font-bold text-sm text-white leading-snug">{badge.name}</p>
-            <p className="text-[11px] text-gray-400 mt-1 leading-snug">{badge.description}</p>
+            <p className="font-bold text-sm text-foreground leading-snug">
+              {badge.name}
+            </p>
+            <p className="text-[10px] text-muted mt-0.5 leading-snug">
+              {badge.description}
+            </p>
             {badge.unlocked && (
-              <p className="text-[10px] font-semibold mt-2" style={{ color: ringColor }}>
-                {badge.unlockedAt ? `✓ Unlocked ${relativeTime(badge.unlockedAt)}` : "✓ Unlocked"}
+              <p
+                className="text-[10px] font-semibold mt-1.5"
+                style={{ color: ringColor }}
+              >
+                ✓{" "}
+                {badge.unlockedAt
+                  ? `Unlocked ${relativeTime(badge.unlockedAt)}`
+                  : "Unlocked"}
               </p>
             )}
             {!badge.unlocked && (
-              <p className="text-[10px] text-gray-600 mt-2">🔒 Locked</p>
+              <p className="text-[10px] text-muted mt-1.5">🔒 Locked</p>
             )}
           </div>
         </div>
@@ -229,35 +323,25 @@ function BadgeCard({ badge }: { badge: { id: string; name: string; description: 
   );
 }
 
-function relativeTime(iso: string): string {
-  const diff = Date.now() - new Date(iso).getTime();
-  const days = Math.floor(diff / 86400000);
-  if (days === 0) return "today";
-  if (days === 1) return "yesterday";
-  if (days < 7) return `${days} days ago`;
-  if (days < 30) return `${Math.floor(days / 7)} weeks ago`;
-  if (days < 365) return `${Math.floor(days / 30)} months ago`;
-  return `${Math.floor(days / 365)} years ago`;
-}
-
+// ── Skeleton ──────────────────────────────────────────────────────────────────
 function Skeleton({ className = "" }: { className?: string }) {
   return (
-    <div className={`animate-pulse bg-gray-800 rounded-xl ${className}`} />
+    <div className={`animate-pulse bg-surface-2 rounded-xl ${className}`} />
   );
 }
 
+// ── Circular Progress ─────────────────────────────────────────────────────────
 function CircularProgress({
   percent,
-  size = 72,
+  size = 100,
 }: {
   percent: number;
   size?: number;
 }) {
-  const strokeWidth = 5;
+  const strokeWidth = 7;
   const r = (size - strokeWidth) / 2;
   const circumference = 2 * Math.PI * r;
   const offset = circumference - (Math.min(percent, 100) / 100) * circumference;
-
   return (
     <svg width={size} height={size} className="-rotate-90">
       <circle
@@ -283,37 +367,45 @@ function CircularProgress({
     </svg>
   );
 }
-function StatCard({
+
+// ── Stat Mini-Card ────────────────────────────────────────────────────────────
+function MiniStat({
   icon,
   label,
   value,
-  bg,
+  iconBg,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
-  bg: string;
+  iconBg: string;
 }) {
   return (
-    <Card variant="glass">
-      <CardContent className="p-5">
-        <div
-          className={`w-10 h-10 rounded-xl ${bg} flex items-center justify-center mb-3`}
-        >
-          {icon}
-        </div>
-        <p className="text-xl font-bold text-white mb-0.5">{value}</p>
-        <p className="text-sm text-gray-400">{label}</p>
-      </CardContent>
-    </Card>
+    <div className="rounded-xl border border-border bg-surface-1 p-4 flex flex-col gap-2">
+      <div
+        className={`w-8 h-8 rounded-lg ${iconBg} flex items-center justify-center`}
+      >
+        {icon}
+      </div>
+      <p className="text-xl font-bold text-foreground leading-none">{value}</p>
+      <p className="text-[11px] text-muted uppercase tracking-wide font-semibold">
+        {label}
+      </p>
+    </div>
   );
 }
 
+// ── Activity Heatmap ──────────────────────────────────────────────────────────
+
 function cellColor(count: number) {
-  if (count === 0) return "bg-gray-800";
-  if (count === 1) return "bg-emerald-900";
-  if (count <= 3) return "bg-emerald-700";
-  return "bg-emerald-500";
+  if (count === 0) return "bg-surface-3";
+  if (count <= 2) return "bg-red-950";
+  if (count <= 4) return "bg-red-900";
+  if (count <= 6) return "bg-red-800";
+  if (count <= 8) return "bg-red-700";
+  if (count <= 10) return "bg-red-600";
+  if (count <= 15) return "bg-red-500";
+  return "bg-red-400";
 }
 
 function ActivityHeatmap({
@@ -327,25 +419,19 @@ function ActivityHeatmap({
   data.forEach((d) => {
     countMap[d.date] = d.count;
   });
-
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
+  const [tooltip, setTooltip] = useState<{
+    x: number;
+    y: number;
+    text: string;
+  } | null>(null);
   const tooltipRef = useRef<HTMLDivElement>(null);
-
   const today = new Date();
   const start = new Date(today);
-  const rangeDays = {
-    "3m": 90,
-    "6m": 180,
-    "1y": 365,
-  };
-
+  const rangeDays = { "3m": 90, "6m": 180, "1y": 365 };
   const days = rangeDays[range];
-
   start.setDate(start.getDate() - days - start.getDay());
-
   const weeks: { date: Date; count: number; future: boolean }[][] = [];
   const cursor = new Date(start);
-
   const weekCount = Math.ceil((days + 6) / 7);
   while (weeks.length < weekCount) {
     const week: { date: Date; count: number; future: boolean }[] = [];
@@ -360,7 +446,6 @@ function ActivityHeatmap({
     }
     weeks.push(week);
   }
-
   const monthLabels: { label: string; col: number }[] = [];
   let lastMonth = -1;
   weeks.forEach((week, wi) => {
@@ -373,39 +458,44 @@ function ActivityHeatmap({
       lastMonth = m;
     }
   });
+  const totalActivity = data.reduce((sum, d) => sum + d.count, 0);
 
   return (
     <>
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-base font-semibold text-foreground">
+          Learning Activity
+        </h3>
+        <span className="text-xs text-muted">
+          {totalActivity} contributions in the last{" "}
+          {range === "3m" ? "3 months" : range === "6m" ? "6 months" : "year"}
+        </span>
+      </div>
       <div className="w-full">
-        {/* Month labels */}
         <div className="flex gap-0.5 mb-1 pl-10">
           {weeks.map((_, wi) => {
             const ml = monthLabels.find((m) => m.col === wi);
             return (
               <div
                 key={wi}
-                className="flex-1 overflow-visible whitespace-nowrap text-[10px] text-gray-400"
+                className="flex-1 overflow-visible whitespace-nowrap text-[10px] text-muted"
               >
                 {ml?.label ?? ""}
               </div>
             );
           })}
         </div>
-
         <div className="flex gap-0.5">
-          {/* Day labels */}
           <div className="flex flex-col gap-1 w-10 pt-[2px] shrink-0">
             {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d, i) => (
               <div
                 key={d}
-                className={`h-3 text-[9px] leading-none text-gray-500 flex items-center justify-end pr-2 ${i % 2 !== 0 ? "" : "opacity-0"}`}
+                className={`h-3 text-[9px] leading-none text-muted flex items-center justify-end pr-2 ${i % 2 !== 0 ? "" : "opacity-0"}`}
               >
                 {d}
               </div>
             ))}
           </div>
-
-          {/* Cells - fill remaining width */}
           <div className="flex gap-0.5 flex-1">
             {weeks.map((week, wi) => (
               <div key={wi} className="flex flex-col gap-1 flex-1">
@@ -415,44 +505,26 @@ function ActivityHeatmap({
                     month: "short",
                     day: "numeric",
                   });
-                  const tip =
-                    day.count > 0
-                      ? `${fmt} — ${day.count} activit${day.count !== 1 ? "ies" : "y"}`
-                      : fmt;
                   const dateStr = day.date.toISOString().split("T")[0];
                   return (
                     <div
                       key={di}
                       onMouseEnter={(e) => {
-                        const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                        const dayData = data.find(d => d.date === dateStr);
-
-                        let tooltipLines = [fmt];
-
-                        if (dayData && dayData.count > 0) {
-                          if (dayData.lessonsWatched) {
-                            tooltipLines.push(`${dayData.lessonsWatched} lesson${dayData.lessonsWatched !== 1 ? 's' : ''} watched`);
-                          }
-                          if (dayData.mcqAnswered) {
-                            tooltipLines.push(`${dayData.mcqAnswered} quiz${dayData.mcqAnswered !== 1 ? 'zes' : ''} done`);
-                          }
-                          if (dayData.notesTaken) {
-                            tooltipLines.push(`${dayData.notesTaken} note${dayData.notesTaken !== 1 ? 's' : ''}`);
-                          }
-
-                          if (tooltipLines.length === 1) {
-                            tooltipLines.push(`${dayData.count} activit${dayData.count !== 1 ? "ies" : "y"}`);
-                          }
-                        }
-
+                        const rect = (
+                          e.currentTarget as HTMLElement
+                        ).getBoundingClientRect();
+                        const tip =
+                          day.count > 0
+                            ? `${fmt} — ${day.count} activit${day.count !== 1 ? "ies" : "y"}`
+                            : fmt;
                         setTooltip({
                           x: rect.left + rect.width / 2,
                           y: rect.bottom + 8,
-                          text: tooltipLines.join('\n'),
+                          text: tip,
                         });
                       }}
                       onMouseLeave={() => setTooltip(null)}
-                      className={`h-3 rounded-[2px] transition-all cursor-pointer flex-1 min-w-0 ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-emerald-400 hover:scale-125`}
+                      className={`h-3 rounded-[3px] transition-all cursor-pointer flex-1 min-w-0 ${day.future ? "opacity-0" : cellColor(day.count)} hover:ring-1 hover:ring-primary hover:scale-125`}
                     />
                   );
                 })}
@@ -460,190 +532,189 @@ function ActivityHeatmap({
             ))}
           </div>
         </div>
-
-        {/* Legend */}
         <div className="flex items-center gap-1.5 mt-3 justify-end">
-          <span className="text-[10px] text-gray-500 mr-0.5">Less</span>
-          {[0, 1, 2, 4].map((c) => (
+          <span className="text-[10px] text-muted mr-0.5">Less</span>
+          {[0, 1, 2, 3, 5].map((c) => (
             <div key={c} className={`w-3 h-3 rounded-sm ${cellColor(c)}`} />
           ))}
-          <span className="text-[10px] text-gray-500 ml-0.5">More</span>
+          <span className="text-[10px] text-muted ml-0.5">More</span>
         </div>
       </div>
-
-      {/* Fixed tooltip */}
       {tooltip && (
         <div
           ref={tooltipRef}
-          className="fixed bg-gray-900 border border-gray-600 rounded-lg px-3 py-2 text-xs z-50 shadow-2xl pointer-events-none"
+          className="fixed bg-surface-2 border border-border rounded-lg px-3 py-2 text-xs z-50 shadow-2xl pointer-events-none whitespace-nowrap"
           style={{
             left: `${tooltip.x}px`,
             top: `${tooltip.y}px`,
             transform: "translateX(-50%)",
           }}
         >
-          {tooltip.text.split('\n').map((line, i) => (
-            <div key={i} className={i === 0 ? "font-semibold text-white" : "text-gray-300 mt-1"}>
-              {line}
-            </div>
-          ))}
+          <p className="font-semibold text-foreground">{tooltip.text}</p>
         </div>
       )}
     </>
   );
 }
 
+// ── Course Progress Card ──────────────────────────────────────────────────────
 function CourseProgressCard({ enrollment }: { enrollment: ProfileEnrollment }) {
   const [expanded, setExpanded] = useState(false);
 
+  const enrolledDate = new Date(enrollment.enrolledAt).toLocaleDateString(
+    "en-US",
+    {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+    },
+  );
+  const batchStarted = enrollment.batchStartDate
+    ? new Date(enrollment.batchStartDate).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : null;
+
   return (
-    <Card>
-      <CardContent className="p-6 overflow-hidden">
-        <div className="flex items-start gap-4">
-          <div className="flex-1 min-w-0">
-            <div className="flex flex-wrap items-center gap-3 mb-3">
-              <span className="text-2xl">{enrollment.cohortIcon || "📚"}</span>
-              <div className="min-w-0">
-                <h3 className="font-semibold text-white text-base leading-snug">
-                  {enrollment.cohortName}
-                </h3>
-                <div className="flex flex-wrap items-center gap-2 mt-1">
-                  <Badge
-                    variant={
-                      enrollment.status === "active"
-                        ? "primary"
-                        : enrollment.status === "completed"
-                          ? "success"
-                          : "default"
-                    }
-                    size="sm"
-                  >
-                    {enrollment.status === "active"
-                      ? "Active"
-                      : enrollment.status === "completed"
-                        ? "Completed"
-                        : enrollment.status}
-                  </Badge>
-                  {enrollment.batchName && (
-                    <span className="text-xs text-gray-400">
-                      Batch: {enrollment.batchName}
-                      {enrollment.batchStartDate &&
-                        ` · Started ${new Date(enrollment.batchStartDate).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`}
-                    </span>
-                  )}
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <div className="flex justify-between text-sm mb-1.5">
-                <span className="text-gray-400">
-                  {enrollment.lessonsCompleted} of {enrollment.totalLessons}{" "}
-                  lessons
-                </span>
-                <span className="text-emerald-400 font-medium">
-                  {enrollment.progressPercent}%
-                </span>
-              </div>
-              <div className="h-2 bg-gray-800 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-emerald-700 to-emerald-400 rounded-full"
-                  style={{
-                    width: `${enrollment.progressPercent}%`,
-                    transition: "width 1s ease-out",
-                  }}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="relative shrink-0">
-            <CircularProgress percent={enrollment.progressPercent} />
-            <div className="absolute inset-0 flex items-center justify-center">
-              <span className="text-xs font-bold text-white">
-                {Math.round(enrollment.progressPercent)}%
-              </span>
-            </div>
+    <div className="rounded-xl border border-border bg-surface-1 p-5">
+      <div className="flex items-start gap-4">
+        <div className="relative shrink-0">
+          <CircularProgress percent={enrollment.progressPercent} size={80} />
+          <div className="absolute inset-0 flex items-center justify-center">
+            <span className="text-xs font-bold text-foreground">
+              {Math.round(enrollment.progressPercent)}%
+            </span>
           </div>
         </div>
-
-        <button
-          onClick={() => setExpanded((e) => !e)}
-          className="flex items-center gap-1 mt-4 text-xs text-gray-400 hover:text-white transition-colors"
-        >
-          <ChevronDown
-            className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
-          />
-          {expanded ? "Hide modules" : "View modules"}
-        </button>
-
-        <AnimatePresence initial={false}>
-          {expanded && (
-            <motion.div
-              key="modules"
-              initial={{ height: 0, opacity: 0 }}
-              animate={{ height: "auto", opacity: 1 }}
-              exit={{ height: 0, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="overflow-hidden"
+        <div className="flex-1 min-w-0">
+          {/* Cohort name + status */}
+          <div className="flex flex-wrap items-center gap-2 mb-1">
+            {enrollment.cohortIcon && (
+              <span className="text-xl">{enrollment.cohortIcon}</span>
+            )}
+            <h3 className="font-semibold text-foreground text-base leading-snug">
+              {enrollment.cohortName}
+            </h3>
+            <span
+              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                enrollment.status === "active"
+                  ? "bg-green-500/15 text-green-400"
+                  : enrollment.status === "completed"
+                    ? "bg-blue-500/15 text-blue-400"
+                    : "bg-surface-3 text-muted"
+              }`}
             >
-              <div className="mt-4 space-y-3">
-                {enrollment.modules.map((mod) => {
-                  const pct =
-                    mod.totalLessons > 0
-                      ? (mod.lessonsCompleted / mod.totalLessons) * 100
-                      : 0;
-                  return (
-                    <div key={mod.id} className="bg-gray-900 rounded-xl p-4">
-                      <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-sm font-medium text-white truncate mr-2">
-                          {mod.title}
-                        </span>
-                        <span className="text-xs text-gray-400 shrink-0">
-                          {mod.lessonsCompleted}/{mod.totalLessons}
-                        </span>
-                      </div>
-                      <div className="h-1 bg-gray-800 rounded-full overflow-hidden mb-3">
-                        <div
-                          className="h-full bg-emerald-600 rounded-full"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <div className="space-y-1.5">
-                        {mod.lessons.map((lesson) => (
-                          <div
-                            key={lesson.id}
-                            className="flex items-center gap-2 text-xs"
-                          >
-                            {lesson.completed ? (
-                              <div className="w-3.5 h-3.5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
-                                <Check className="w-2.5 h-2.5 text-emerald-400" />
-                              </div>
-                            ) : (
-                              <div className="w-3.5 h-3.5 rounded-full border border-gray-600 shrink-0" />
-                            )}
-                            <span
-                              className={`truncate ${lesson.completed ? "text-gray-300" : "text-gray-500"}`}
-                            >
-                              {lesson.title}
-                            </span>
-                            <span className="ml-auto shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-gray-800 text-gray-400">
-                              {lesson.lessonType}
-                            </span>
-                          </div>
-                        ))}
-                      </div>
+              {enrollment.status.charAt(0).toUpperCase() +
+                enrollment.status.slice(1)}
+            </span>
+          </div>
+          {/* Batch + dates */}
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5 mb-2">
+            {enrollment.batchName && (
+              <span className="text-xs text-muted">
+                Batch: {enrollment.batchName}
+                {batchStarted && ` · Started ${batchStarted}`}
+              </span>
+            )}
+            <span className="text-xs text-muted">Enrolled {enrolledDate}</span>
+          </div>
+          {/* Lesson count + progress bar */}
+          <div className="flex items-center gap-4 text-sm mb-2">
+            <span className="text-muted">
+              {enrollment.lessonsCompleted}/{enrollment.totalLessons} Lessons
+            </span>
+          </div>
+          <div className="h-1.5 bg-surface-3 rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-emerald-600 to-emerald-400 rounded-full"
+              style={{
+                width: `${enrollment.progressPercent}%`,
+                transition: "width 1s ease-out",
+              }}
+            />
+          </div>
+        </div>
+      </div>
+      <button
+        onClick={() => setExpanded((e) => !e)}
+        className="flex items-center gap-1 mt-4 text-xs text-muted hover:text-foreground transition-colors"
+      >
+        <ChevronDown
+          className={`w-3.5 h-3.5 transition-transform duration-200 ${expanded ? "rotate-180" : ""}`}
+        />
+        {expanded ? "Hide modules" : "View modules"}
+      </button>
+      <AnimatePresence initial={false}>
+        {expanded && (
+          <motion.div
+            key="modules"
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: "auto", opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="overflow-hidden"
+          >
+            <div className="mt-4 space-y-3">
+              {enrollment.modules.map((mod) => {
+                const pct =
+                  mod.totalLessons > 0
+                    ? (mod.lessonsCompleted / mod.totalLessons) * 100
+                    : 0;
+                return (
+                  <div key={mod.id} className="bg-surface-2 rounded-xl p-4">
+                    <div className="flex items-center justify-between mb-1.5">
+                      <span className="text-sm font-medium text-foreground truncate mr-2">
+                        {mod.title}
+                      </span>
+                      <span className="text-xs text-muted shrink-0">
+                        {mod.lessonsCompleted}/{mod.totalLessons}
+                      </span>
                     </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-      </CardContent>
-    </Card>
+                    <div className="h-1 bg-surface-3 rounded-full overflow-hidden mb-3">
+                      <div
+                        className="h-full bg-emerald-600 rounded-full"
+                        style={{ width: `${pct}%` }}
+                      />
+                    </div>
+                    <div className="space-y-1.5">
+                      {mod.lessons.map((lesson) => (
+                        <div
+                          key={lesson.id}
+                          className="flex items-center gap-2 text-xs"
+                        >
+                          {lesson.completed ? (
+                            <div className="w-3.5 h-3.5 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
+                              <Check className="w-2.5 h-2.5 text-emerald-400" />
+                            </div>
+                          ) : (
+                            <div className="w-3.5 h-3.5 rounded-full border border-border/60 shrink-0" />
+                          )}
+                          <span
+                            className={`truncate ${lesson.completed ? "text-muted" : "text-muted/60"}`}
+                          >
+                            {lesson.title}
+                          </span>
+                          <span className="ml-auto shrink-0 text-[10px] px-1.5 py-0.5 rounded-full bg-surface-3 text-muted">
+                            {lesson.lessonType}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 }
+
+
+// ── Overview Tab ──────────────────────────────────────────────────────────────
 function Overview({
   profile,
   onEditProfile,
@@ -651,8 +722,8 @@ function Overview({
   profile: ProfileData;
   onEditProfile: () => void;
 }) {
-  const [range, setRange] = useState<"3m" | "6m" | "1y">("3m");
-  const { user, stats, enrollments, activityHeatmap, recentActivity, badges } = profile;
+  const [range, setRange] = useState<"3m" | "6m" | "1y">("1y");
+  const { user, stats, enrollments, activityHeatmap, badges } = profile;
   const [showSubmitModal, setShowSubmitModal] = useState(false);
 
   const joinDate = new Date(user.dateJoined).toLocaleDateString("en-US", {
@@ -660,297 +731,244 @@ function Overview({
     year: "numeric",
   });
 
-  const fadeUp = {
-    hidden: { opacity: 0, y: 16 },
-    visible: { opacity: 1, y: 0 },
-  };
-
   return (
-    <div className="space-y-8">
-      {/* Hero */}
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        transition={{ duration: 0.35 }}
-      >
-        <Card>
-          <CardContent className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row items-start gap-6">
-              {/* Avatar */}
-              <div className="shrink-0">
-                {user.avatar ? (
-                  <img
-                    src={user.avatar}
-                    alt={user.name}
-                    className="w-20 h-20 rounded-full ring-4 ring-emerald-500/30 object-cover"
-                  />
-                ) : (
-                  <div className="w-20 h-20 rounded-full bg-gradient-to-br from-emerald-600 to-blue-600 flex items-center justify-center ring-4 ring-emerald-500/20">
-                    <span className="text-2xl font-bold text-white">
-                      {user.name.charAt(0).toUpperCase()}
-                    </span>
-                  </div>
-                )}
-              </div>
-
-              {/* Info */}
-              <div className="flex-1 min-w-0 w-full">
-                <div className="flex flex-wrap items-start justify-between gap-3 mb-1">
-                  <div>
-                    <h2 className="text-2xl font-bold text-white">
-                      {user.name}
-                    </h2>
-                    <p className="text-gray-400 text-sm mt-0.5">{user.email}</p>
-                  </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={onEditProfile}
-                    className="gap-2 shrink-0"
-                  >
-                    <Edit2 className="w-3.5 h-3.5" />
-                    Edit Profile
-                  </Button>
-                </div>
-
-                {user.bio && (
-                  <p className="text-gray-300 text-sm mt-3 leading-relaxed max-w-xl">
-                    {user.bio}
-                  </p>
-                )}
-
-                <div className="flex flex-wrap items-center gap-x-5 gap-y-2 mt-4 text-sm text-gray-400">
-                  {user.location && (
-                    <span className="flex items-center gap-1.5">
-                      <MapPin className="w-3.5 h-3.5" />
-                      {user.location}
-                    </span>
-                  )}
-                  <span className="flex items-center gap-1.5">
-                    <Calendar className="w-3.5 h-3.5" />
-                    Joined {joinDate}
+    <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+      {/* ─── Left column ─── */}
+      <div className="lg:col-span-1 space-y-6">
+        {/* Profile card */}
+        <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden">
+          {/* Banner */}
+          <div className="h-24 bg-gradient-to-r from-primary/40 to-purple-600/40 relative" />
+          {/* Avatar row */}
+          <div className="px-5 pb-5">
+            <div className="flex items-end justify-between -mt-12 mb-4">
+              {user.avatar ? (
+                <img
+                  src={user.avatar}
+                  alt={user.name}
+                  className="w-20 h-20 rounded-full object-cover border-4 border-surface-1 shadow-xl"
+                />
+              ) : (
+                <div className="w-20 h-20 rounded-full border-4 border-surface-1 shadow-xl bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center">
+                  <span className="text-2xl font-bold text-white">
+                    {getInitials(user.name)}
                   </span>
-                  {user.linkedinUrl && (
-                    <a
-                      href={user.linkedinUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 text-blue-400 hover:text-blue-300 transition-colors"
-                    >
-                      <LinkedinIcon className="w-3.5 h-3.5" />
-                      LinkedIn
-                    </a>
-                  )}
-                  {user.githubUrl && (
-                    <a
-                      href={user.githubUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 hover:text-white transition-colors"
-                    >
-                      <GithubIcon className="w-3.5 h-3.5" />
-                      GitHub
-                    </a>
-                  )}
-                  {user.websiteUrl && (
-                    <a
-                      href={user.websiteUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center gap-1.5 hover:text-white transition-colors"
-                    >
-                      <Globe className="w-3.5 h-3.5" />
-                      Website
-                    </a>
-                  )}
                 </div>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* Stats */}
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        transition={{ duration: 0.35, delay: 0.07 }}
-        className="grid grid-cols-2 lg:grid-cols-4 gap-4"
-      >
-        <StatCard
-          icon={<BookOpen className="w-5 h-5 text-blue-400" />}
-          bg="bg-blue-500/10"
-          label="Lessons Completed"
-          value={`${stats.lessonsCompleted} / ${stats.totalLessons}`}
-        />
-        <StatCard
-          icon={<Flame className="w-5 h-5 text-orange-400" />}
-          bg="bg-orange-500/10"
-          label="Current Streak"
-          value={`${stats.currentStreak} day${stats.currentStreak !== 1 ? "s" : ""}`}
-        />
-        <StatCard
-          icon={<Calendar className="w-5 h-5 text-emerald-400" />}
-          bg="bg-emerald-500/10"
-          label="Active Days"
-          value={String(stats.totalActiveDays)}
-        />
-        <StatCard
-          icon={<Target className="w-5 h-5 text-purple-400" />}
-          bg="bg-purple-500/10"
-          label="MCQ Accuracy"
-          value={stats.totalMcqAttempts > 0 ? `${stats.mcqAccuracy}%` : "N/A"}
-        />
-      </motion.div>
-
-      {/* Course Progress */}
-      {enrollments.length > 0 && (
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          transition={{ duration: 0.35, delay: 0.14 }}
-        >
-          <h2 className="text-xl font-semibold text-white mb-4">
-            My Learning Journey
-          </h2>
-          <div className="space-y-4">
-            {enrollments.map((e) => (
-              <CourseProgressCard key={e.cohortSlug} enrollment={e} />
-            ))}
-          </div>
-        </motion.div>
-      )}
-
-      {/* Activity Heatmap */}
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        transition={{ duration: 0.35, delay: 0.21 }}
-        className="relative"
-      >
-        <Card>
-          <CardContent className="p-6 pb-4 overflow-visible">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xl font-semibold text-white">Activity</h2>
-              <select
-                value={range}
-                onChange={(e) => setRange(e.target.value as "3m" | "6m" | "1y")}
-                className="w-36 px-3 py-2 rounded-xl bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary"
+              )}
+              <button
+                onClick={onEditProfile}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface-2 text-xs font-medium text-foreground hover:bg-surface-3 transition-colors mb-1"
               >
-                <option value="3m">Last 3 Months</option>
-                <option value="6m">Last 6 Months</option>
-                <option value="1y">Last 1 Year</option>
-              </select>
+                <Edit2 className="w-3 h-3" />
+                Edit Profile
+              </button>
             </div>
-            <div className="relative overflow-visible">
-              <ActivityHeatmap data={activityHeatmap} range={range} />
+            <h2 className="text-lg font-bold text-foreground">{user.name}</h2>
+            <p className="text-sm text-muted mb-3">{user.email}</p>
+            {user.bio && (
+              <p className="text-sm text-muted mb-3 leading-relaxed">
+                {user.bio}
+              </p>
+            )}
+            <div className="space-y-1.5 text-sm text-muted">
+              <p className="flex items-center gap-2">
+                <Calendar className="w-3.5 h-3.5 shrink-0" />
+                Joined {joinDate}
+              </p>
+              {user.location && (
+                <p className="flex items-center gap-2">
+                  <MapPin className="w-3.5 h-3.5 shrink-0" />
+                  {user.location}
+                </p>
+              )}
             </div>
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* Badges */}
-      <motion.div
-        variants={fadeUp}
-        initial="hidden"
-        animate="visible"
-        transition={{ duration: 0.35, delay: 0.28 }}
-      >
-        <div className="flex items-center justify-between mb-5">
-          <h2 className="text-xl font-semibold text-white">Badges &amp; Achievements</h2>
-          <span className="text-sm text-gray-400">
-            {badges.filter((b) => b.unlocked).length}/{badges.length} unlocked
-          </span>
-        </div>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {badges.map((badge) => (
-           <BadgeCard key={badge.id} badge={badge} />
-          ))}
-        </div>
-      </motion.div>
-
-      {/* Recent Activity */}
-      {recentActivity.length > 0 && (
-        <motion.div
-          variants={fadeUp}
-          initial="hidden"
-          animate="visible"
-          transition={{ duration: 0.35, delay: 0.35 }}
-        >
-          <h2 className="text-xl font-semibold text-white mb-4">
-            Recent Activity
-          </h2>
-          <Card>
-            <CardContent className="p-6">
-              <div className="space-y-4">
-                {recentActivity.map((item, i) => (
-                  <div key={i} className="flex items-start gap-3">
-                    <div className="mt-1.5 w-2 h-2 rounded-full bg-emerald-500 shrink-0" />
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm text-white font-medium truncate">
-                        {item.lessonTitle}
-                      </p>
-                      <div className="flex items-center gap-2 mt-0.5">
-                        <Badge
-                          variant="default"
-                          size="sm"
-                          className="text-[10px] max-w-[140px] truncate"
-                        >
-                          {item.cohortName}
-                        </Badge>
-                        <span className="text-xs text-gray-500">
-                          {relativeTime(item.completedAt)}
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+            {/* Social links — only shown if user has set them */}
+            {(user.linkedinUrl || user.githubUrl || user.websiteUrl) && (
+              <div className="mt-3 pt-3 border-t border-border/50 space-y-1.5 text-sm">
+                {user.linkedinUrl && (
+                  <a
+                    href={user.linkedinUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-blue-400 hover:text-blue-300 transition-colors truncate"
+                  >
+                    <LinkedinIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {user.linkedinUrl
+                        .replace(/^https?:\/\/(www\.)?linkedin\.com\/in\//, "")
+                        .replace(/\/$/, "")}
+                    </span>
+                  </a>
+                )}
+                {user.githubUrl && (
+                  <a
+                    href={user.githubUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-muted hover:text-foreground transition-colors truncate"
+                  >
+                    <GithubIcon className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {user.githubUrl
+                        .replace(/^https?:\/\/(www\.)?github\.com\//, "")
+                        .replace(/\/$/, "")}
+                    </span>
+                  </a>
+                )}
+                {user.websiteUrl && (
+                  <a
+                    href={user.websiteUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-2 text-muted hover:text-foreground transition-colors truncate"
+                  >
+                    <Globe className="w-3.5 h-3.5 shrink-0" />
+                    <span className="truncate">
+                      {user.websiteUrl
+                        .replace(/^https?:\/\/(www\.)?/, "")
+                        .replace(/\/$/, "")}
+                    </span>
+                  </a>
+                )}
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      )}
+            )}
+          </div>
+        </div>
 
-      {enrollments.length === 0 && recentActivity.length === 0 && (
-        <Card>
-          <CardContent className="p-10 text-center">
+        {/* Stat mini-cards 2×2 */}
+        <div className="grid grid-cols-2 gap-3">
+          <MiniStat
+            icon={<CheckCircle2 className="w-4 h-4 text-green-400" />}
+            iconBg="bg-green-500/10"
+            value={String(stats.lessonsCompleted)}
+            label="Lessons"
+          />
+          <MiniStat
+            icon={<Flame className="w-4 h-4 text-orange-400" />}
+            iconBg="bg-orange-500/10"
+            value={String(stats.currentStreak)}
+            label="Day Streak"
+          />
+          <MiniStat
+            icon={<Target className="w-4 h-4 text-blue-400" />}
+            iconBg="bg-blue-500/10"
+            value={String(stats.totalActiveDays)}
+            label="Active Days"
+          />
+          <MiniStat
+            icon={<Trophy className="w-4 h-4 text-yellow-400" />}
+            iconBg="bg-yellow-500/10"
+            value={stats.totalMcqAttempts > 0 ? `${stats.mcqAccuracy}%` : "N/A"}
+            label="Accuracy"
+          />
+        </div>
+
+        {/* Project Showcase widget */}
+        <div className="rounded-2xl border border-border bg-surface-1 p-5">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-semibold text-foreground">
+                Project Showcase
+              </h3>
+              <Link
+                to="/showcase"
+                className="text-muted hover:text-foreground transition-colors"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+              </Link>
+            </div>
+            <button
+              onClick={() => setShowSubmitModal(true)}
+              className="w-6 h-6 rounded-md border border-border bg-surface-2 flex items-center justify-center hover:bg-surface-3 transition-colors"
+              title="Add Project"
+            >
+              <Plus className="w-3.5 h-3.5 text-muted" />
+            </button>
+          </div>
+          <div className="rounded-xl border border-dashed border-border/50 p-6 text-center">
+            <Code2 className="w-8 h-8 text-muted mx-auto mb-2" />
+            <p className="text-xs text-muted mb-4">
+              Add your best work to show off your skills
+            </p>
+            <button
+              onClick={() => setShowSubmitModal(true)}
+              className="px-4 py-1.5 rounded-lg bg-surface-2 border border-border text-sm font-medium text-foreground hover:bg-surface-3 transition-colors"
+            >
+              Add Project
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ─── Right column ─── */}
+      <div className="lg:col-span-2 space-y-6">
+        {/* My Learning Journey */}
+        {enrollments.length > 0 && (
+          <div>
+            <h2 className="text-base font-semibold text-foreground mb-4">
+              My Learning Journey
+            </h2>
+            <div className="space-y-4">
+              {enrollments.map((e) => (
+                <CourseProgressCard key={e.cohortSlug} enrollment={e} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        {enrollments.length === 0 && (
+          <div className="rounded-xl border border-border bg-surface-1 p-10 text-center">
             <p className="text-4xl mb-3">📚</p>
-            <p className="text-white font-semibold mb-1">No activity yet</p>
-            <p className="text-gray-400 text-sm mb-5">
-              Enroll in a course to start tracking your progress here.
+            <p className="text-foreground font-semibold mb-1">
+              No enrollments yet
+            </p>
+            <p className="text-muted text-sm mb-5">
+              Enroll in a course to track your progress here.
             </p>
             <Link to="/#cohorts">
-              <Button size="sm">Explore Courses</Button>
+              <button className="px-4 py-2 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors">
+                Explore Courses
+              </button>
             </Link>
-          </CardContent>
-        </Card>
-      )}
+          </div>
+        )}
 
-      {/* Project Showcase CTA */}
-      <motion.div variants={fadeUp} initial="hidden" animate="visible" transition={{ duration: 0.35, delay: 0.25 }}>
-        <Card>
-          <CardContent className="p-6">
-            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-4">
-              <div className="w-10 h-10 rounded-xl bg-emerald-500/10 flex items-center justify-center shrink-0">
-                <Layers className="w-5 h-5 text-emerald-400" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="text-white font-semibold mb-0.5">Project Showcase</h3>
-                <p className="text-gray-400 text-sm">Share your projects with the community on the project wall.</p>
-              </div>
-              <Button size="sm" className="gap-2 shrink-0" onClick={() => setShowSubmitModal(true)}>
-                <Layers className="w-3.5 h-3.5" />
-                Add Project
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+        {/* Activity Heatmap */}
+        <div className="rounded-xl border border-border bg-surface-1 p-5">
+          <div className="flex items-center justify-end mb-2">
+            <select
+              value={range}
+              onChange={(e) => setRange(e.target.value as "3m" | "6m" | "1y")}
+              className="text-xs px-2.5 py-1.5 rounded-lg bg-surface-2 border border-border text-muted focus:outline-none focus:ring-1 focus:ring-primary/40"
+            >
+              <option value="3m">Last 3 Months</option>
+              <option value="6m">Last 6 Months</option>
+              <option value="1y">Last 1 Year</option>
+            </select>
+          </div>
+          <ActivityHeatmap data={activityHeatmap} range={range} />
+        </div>
 
+        {/* Badges & Achievements */}
+        <div>
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-base font-semibold text-foreground">
+              Badges &amp; Achievements
+            </h2>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-primary/10 text-primary">
+              {badges.filter((b) => b.unlocked).length} / {badges.length}{" "}
+              Unlocked
+            </span>
+          </div>
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+            {badges.map((badge) => (
+              <BadgeCard key={badge.id} badge={badge} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Submit modal */}
       <AnimatePresence>
         {showSubmitModal && (
           <SubmitModal
@@ -963,12 +981,15 @@ function Overview({
   );
 }
 
+// ── Settings Tab ──────────────────────────────────────────────────────────────
 function Settings({
   profile,
   onSaved,
+  onCancel,
 }: {
   profile: ProfileData;
   onSaved: (updated: ProfileData["user"]) => void;
+  onCancel: () => void;
 }) {
   const toast = useToast();
   const [form, setForm] = useState({
@@ -996,185 +1017,241 @@ function Settings({
     }
   };
 
+  const initials = getInitials(profile.user.name);
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-6 max-w-2xl">
-      {/* Avatar */}
-      <Card>
-        <CardContent className="p-6">
-          <h3 className="text-base font-semibold text-white mb-4">Avatar</h3>
-          <div className="flex items-center gap-5">
+    <div className="max-w-3xl mx-auto">
+      <div className="rounded-2xl border border-border bg-surface-1 overflow-hidden">
+        <div className="p-6 border-b border-border">
+          <h2 className="text-xl font-bold text-foreground">
+            Profile Settings
+          </h2>
+        </div>
+
+        <form onSubmit={handleSubmit} className="p-6 space-y-6">
+          {/* Avatar section */}
+          <div className="flex items-center gap-5 pb-6 border-b border-border">
             {profile.user.avatar ? (
               <img
                 src={profile.user.avatar}
                 alt={profile.user.name}
-                className="w-16 h-16 rounded-full object-cover ring-4 ring-gray-700"
+                className="w-16 h-16 rounded-full object-cover ring-4 ring-surface-3"
               />
             ) : (
-              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-emerald-600 to-blue-600 flex items-center justify-center ring-4 ring-gray-700">
-                <span className="text-xl font-bold text-white">
-                  {profile.user.name.charAt(0).toUpperCase()}
-                </span>
+              <div className="w-16 h-16 rounded-full bg-gradient-to-br from-primary to-purple-600 flex items-center justify-center ring-4 ring-surface-3">
+                <span className="text-xl font-bold text-white">{initials}</span>
               </div>
             )}
             <div>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="gap-2 opacity-50 cursor-not-allowed"
-                disabled
-              >
-                <Camera className="w-4 h-4" />
-                Upload Photo (Coming Soon)
-              </Button>
-              <p className="text-xs text-gray-500 mt-2">
-                Avatar upload will be available soon
+              <p className="text-sm font-semibold text-foreground mb-0.5">
+                Profile Picture
+              </p>
+              <p className="text-xs text-muted">
+                Your avatar is shown across the platform.
               </p>
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Personal Info */}
-      <Card>
-        <CardContent className="p-6">
-          <h3 className="text-base font-semibold text-white mb-4">
-            Personal Info
-          </h3>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <Input
-              label="Full Name"
-              name="name"
-              value={form.name}
-              onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-              placeholder="Your name"
-              required
-            />
+          {/* Form fields 2-col grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {/* Full Name */}
             <div>
-              <label className="block text-sm font-medium text-foreground mb-1.5">
-                Email
+              <label
+                htmlFor="name-input"
+                className="block text-sm font-medium text-foreground mb-1.5"
+              >
+                Full Name
               </label>
-              <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-surface-2 border border-border opacity-50">
-                <Mail className="w-4 h-4 text-muted shrink-0" />
-                <span className="text-sm text-foreground truncate">
-                  {profile.user.email}
-                </span>
-              </div>
+              <input
+                id="name-input"
+                type="text"
+                value={form.name}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, name: e.target.value }))
+                }
+                placeholder="Your name"
+                required
+                className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+              />
+            </div>
+
+            {/* Email — disabled */}
+            <div>
+              <label
+                htmlFor="email-input"
+                className="block text-sm font-medium text-foreground mb-1.5"
+              >
+                Email Address
+              </label>
+              <input
+                id="email-input"
+                type="text"
+                value={profile.user.email}
+                disabled
+                className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-muted text-sm cursor-not-allowed opacity-60"
+              />
               <p className="mt-1 text-xs text-muted">Email cannot be changed</p>
             </div>
-            <Input
-              label="Phone"
-              name="phone"
-              value={form.phone}
+
+            {/* Phone */}
+            <div>
+              <label
+                htmlFor="phone-input"
+                className="block text-sm font-medium text-foreground mb-1.5"
+              >
+                Phone Number
+              </label>
+              <input
+                id="phone-input"
+                type="tel"
+                value={form.phone}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, phone: e.target.value }))
+                }
+                placeholder="+1 (555) 000-0000"
+                className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+              />
+            </div>
+
+            {/* Location */}
+            <div>
+              <label
+                htmlFor="location-input"
+                className="block text-sm font-medium text-foreground mb-1.5"
+              >
+                Location
+              </label>
+              <input
+                id="location-input"
+                type="text"
+                value={form.location}
+                onChange={(e) =>
+                  setForm((f) => ({ ...f, location: e.target.value }))
+                }
+                placeholder="City, Country"
+                className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+              />
+            </div>
+          </div>
+
+          {/* Bio */}
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <label
+                htmlFor="bio-input"
+                className="text-sm font-medium text-foreground"
+              >
+                Bio
+              </label>
+              <span className="text-xs text-muted">{form.bio.length}/160</span>
+            </div>
+            <textarea
+              id="bio-input"
+              value={form.bio}
               onChange={(e) =>
-                setForm((f) => ({ ...f, phone: e.target.value }))
+                setForm((f) => ({ ...f, bio: e.target.value.slice(0, 160) }))
               }
-              placeholder="+91 98765 43210"
-            />
-            <Input
-              label="Location"
-              name="location"
-              value={form.location}
-              onChange={(e) =>
-                setForm((f) => ({ ...f, location: e.target.value }))
-              }
-              placeholder="City, Country"
+              placeholder="Tell us a little bit about yourself and your goals..."
+              rows={4}
+              className="w-full px-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm resize-none min-h-[100px] focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
             />
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Bio */}
-      <Card>
-        <CardContent className="p-6">
-          <div className="flex items-center justify-between mb-4">
-            <h3 className="text-base font-semibold text-white">Bio</h3>
-            <span className="text-xs text-gray-500">{form.bio.length}/200</span>
-          </div>
-          <textarea
-            value={form.bio}
-            onChange={(e) =>
-              setForm((f) => ({ ...f, bio: e.target.value.slice(0, 200) }))
-            }
-            placeholder="Tell others about yourself..."
-            rows={3}
-            className="w-full px-4 py-3 rounded-xl bg-surface-2 border border-border text-foreground text-sm resize-none focus:outline-none focus:ring-2 focus:ring-primary/50 placeholder:text-muted"
-          />
-        </CardContent>
-      </Card>
+          {/* Social Links */}
+          <div>
+            <h3 className="text-sm font-semibold text-foreground mb-3">
+              Social Links
+            </h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {/* LinkedIn */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <LinkedinIcon className="w-4 h-4 text-muted" />
+                </div>
+                <input
+                  id="linkedin"
+                  type="text"
+                  value={form.linkedinUrl}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, linkedinUrl: e.target.value }))
+                  }
+                  placeholder="LinkedIn Profile URL"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+                />
+              </div>
 
-      {/* Social Links */}
-      <Card>
-        <CardContent className="p-6">
-          <h3 className="text-base font-semibold text-white mb-4">
-            Social Links
-          </h3>
-          <div className="space-y-3">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-blue-600/20 flex items-center justify-center shrink-0">
-                <LinkedinIcon className="w-4 h-4 text-blue-400" />
+              {/* GitHub */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <GithubIcon className="w-4 h-4 text-muted" />
+                </div>
+                <input
+                  id="github"
+                  type="text"
+                  value={form.githubUrl}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, githubUrl: e.target.value }))
+                  }
+                  placeholder="GitHub Profile URL"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+                />
               </div>
-              <Input
-                name="linkedin"
-                value={form.linkedinUrl}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, linkedinUrl: e.target.value }))
-                }
-                placeholder="https://linkedin.com/in/username"
-                className="flex-1"
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-gray-700 flex items-center justify-center shrink-0">
-                <GithubIcon className="w-4 h-4 text-gray-300" />
+
+              {/* Website */}
+              <div className="relative">
+                <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                  <Globe className="w-4 h-4 text-muted" />
+                </div>
+                <input
+                  id="website"
+                  type="text"
+                  value={form.websiteUrl}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, websiteUrl: e.target.value }))
+                  }
+                  placeholder="Personal Website URL"
+                  className="w-full pl-10 pr-3 py-2.5 rounded-lg bg-surface-2 border border-border text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary placeholder:text-muted transition-colors"
+                />
               </div>
-              <Input
-                name="github"
-                value={form.githubUrl}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, githubUrl: e.target.value }))
-                }
-                placeholder="https://github.com/username"
-                className="flex-1"
-              />
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-lg bg-emerald-600/20 flex items-center justify-center shrink-0">
-                <Globe className="w-4 h-4 text-emerald-400" />
-              </div>
-              <Input
-                name="website"
-                value={form.websiteUrl}
-                onChange={(e) =>
-                  setForm((f) => ({ ...f, websiteUrl: e.target.value }))
-                }
-                placeholder="https://yourwebsite.com"
-                className="flex-1"
-              />
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Save */}
-      <div className="flex items-center gap-4">
-        <Button type="submit" loading={isSaving}>
-          {isSaving ? "Saving..." : "Save Changes"}
-        </Button>
+          {/* Actions */}
+          <div className="flex items-center justify-end gap-3 pt-2 border-t border-border">
+            <button
+              type="button"
+              onClick={onCancel}
+              className="px-5 py-2.5 rounded-xl border border-border text-foreground text-sm font-semibold hover:bg-surface-2 transition-colors"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={isSaving}
+              className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors disabled:opacity-60"
+            >
+              {isSaving && <Loader2 className="w-4 h-4 animate-spin" />}
+              {isSaving ? "Saving..." : "Save Changes"}
+            </button>
+          </div>
+        </form>
       </div>
-    </form>
+    </div>
   );
 }
 
+// ── Meta ──────────────────────────────────────────────────────────────────────
 export function meta() {
   return [
-    { title: "Profile - AlgoUniversity" },
+    { title: "Profile — AlgoUniversity" },
     { name: "description", content: "Your learning profile and progress." },
   ];
 }
 
+// ── Seen badges key ───────────────────────────────────────────────────────────
 const SEEN_BADGES_KEY = "algoquest_seen_badges";
 
+// ── Main export ───────────────────────────────────────────────────────────────
 export default function Profile() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
@@ -1184,13 +1261,10 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState<"overview" | "settings">(
     "overview",
   );
-
-const [runConfetti, setRunConfetti] = useState(false);
+  const [runConfetti, setRunConfetti] = useState(false);
 
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      navigate("/signin?redirect=/profile");
-    }
+    if (!authLoading && !isAuthenticated) navigate("/signin?redirect=/profile");
   }, [authLoading, isAuthenticated, navigate]);
 
   const checkAndFireConfetti = useCallback((data: ProfileData) => {
@@ -1202,11 +1276,9 @@ const [runConfetti, setRunConfetti] = useState(false);
     if (hasNew) {
       setRunConfetti(true);
       localStorage.setItem(SEEN_BADGES_KEY, unlockedIds.join(","));
-      // Reset flag after animation so it can re-fire if more badges unlock
       setTimeout(() => setRunConfetti(false), 5000);
     }
   }, []);
-
 
   useEffect(() => {
     if (!isAuthenticated) return;
@@ -1220,7 +1292,7 @@ const [runConfetti, setRunConfetti] = useState(false);
         setError(err instanceof Error ? err.message : "Failed to load profile"),
       )
       .finally(() => setIsLoading(false));
-   }, [isAuthenticated, checkAndFireConfetti]);
+  }, [isAuthenticated, checkAndFireConfetti]);
 
   if (authLoading) {
     return (
@@ -1233,72 +1305,64 @@ const [runConfetti, setRunConfetti] = useState(false);
   if (!isAuthenticated) return null;
 
   return (
-    <div className="min-h-screen bg-background">
-       <ConfettiCanvas run={runConfetti} />
-      {/* Header */}
-      <div className="bg-surface-1 border-b border-border sticky top-0 z-10">
-        <Container>
-          <div className="py-4 flex items-center justify-between">
-            <Link to="/">
-              <img
-                src="/AlgoU_yc_white.png"
-                alt="AlgoUniversity"
-                className="h-8"
-              />
-            </Link>
-            <Link to="/dashboard">
-              <Button variant="ghost" size="sm" className="gap-2">
-                <ArrowLeft className="w-4 h-4" />
-                Dashboard
-              </Button>
-            </Link>
-          </div>
-        </Container>
-      </div>
+    <div className="min-h-screen bg-background flex flex-col">
+      <ConfettiCanvas run={runConfetti} />
+      <StickyHeader alwaysVisible urgencyText="" />
 
-      <Container className="py-8">
-        {/* Tab Bar */}
-        <div className="flex gap-1 mb-8 bg-surface-2 rounded-xl p-1 w-fit border border-border">
-          {(["overview", "settings"] as const).map((tab) => (
-            <button
-              key={tab}
-              onClick={() => setActiveTab(tab)}
-              className={`px-5 py-2 rounded-lg text-sm font-medium capitalize transition-all ${
-                activeTab === tab
-                  ? "bg-surface-3 text-white shadow-sm"
-                  : "text-gray-400 hover:text-white"
-              }`}
-            >
-              {tab}
-            </button>
-          ))}
+      <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+        {/* Header row: title + tab switcher */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+          <h1 className="text-2xl font-bold text-foreground">Your Profile</h1>
+          <div className="flex gap-1 bg-surface-1 border border-border rounded-lg p-1 w-fit">
+            {(["overview", "settings"] as const).map((tab) => (
+              <button
+                key={tab}
+                onClick={() => setActiveTab(tab)}
+                className={`px-5 py-1.5 rounded-md text-sm font-medium capitalize transition-all ${
+                  activeTab === tab
+                    ? "bg-surface-3 text-foreground shadow-sm"
+                    : "text-muted hover:text-foreground"
+                }`}
+              >
+                {tab.charAt(0).toUpperCase() + tab.slice(1)}
+              </button>
+            ))}
+          </div>
         </div>
 
         {/* Content */}
         {isLoading ? (
-          <div className="space-y-8">
-            <Skeleton className="h-44 w-full" />
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-              {Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-28" />
-              ))}
+          <div className="space-y-6">
+            <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+              <div className="space-y-6">
+                <Skeleton className="h-64" />
+                <div className="grid grid-cols-2 gap-3">
+                  {Array.from({ length: 4 }).map((_, i) => (
+                    <Skeleton key={i} className="h-24" />
+                  ))}
+                </div>
+              </div>
+              <div className="lg:col-span-2 space-y-6">
+                <Skeleton className="h-40" />
+                <Skeleton className="h-52" />
+                <Skeleton className="h-64" />
+              </div>
             </div>
-            <Skeleton className="h-56 w-full" />
-            <Skeleton className="h-40 w-full" />
           </div>
         ) : error ? (
-          <Card>
-            <CardContent className="p-12 text-center">
-              <p className="text-4xl mb-4">⚠️</p>
-              <p className="text-white font-semibold mb-2">
-                Couldn't load your profile
-              </p>
-              <p className="text-gray-400 text-sm mb-6">{error}</p>
-              <Button onClick={() => window.location.reload()}>
-                Try Again
-              </Button>
-            </CardContent>
-          </Card>
+          <div className="rounded-2xl border border-border bg-surface-1 p-12 text-center max-w-sm mx-auto">
+            <p className="text-4xl mb-4">⚠️</p>
+            <p className="text-foreground font-semibold mb-2">
+              Couldn't load your profile
+            </p>
+            <p className="text-muted text-sm mb-6">{error}</p>
+            <button
+              onClick={() => window.location.reload()}
+              className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Try Again
+            </button>
+          </div>
         ) : profile ? (
           <AnimatePresence mode="wait">
             {activeTab === "overview" ? (
@@ -1327,12 +1391,13 @@ const [runConfetti, setRunConfetti] = useState(false);
                   onSaved={(updated) =>
                     setProfile((p) => (p ? { ...p, user: updated } : p))
                   }
+                  onCancel={() => setActiveTab("overview")}
                 />
               </motion.div>
             )}
           </AnimatePresence>
         ) : null}
-      </Container>
+      </main>
     </div>
   );
 }
