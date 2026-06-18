@@ -191,11 +191,6 @@ def lesson_notes(request, cohort_slug, lesson_id):
     )
 
     today = timezone.now().date()
-    ActivityEvent.objects.create(
-        user=request.user, date=today,
-        event_type=ActivityEvent.TYPE_NOTE,
-        label=lesson.title,
-    )
     daily, _ = DailyActivity.objects.get_or_create(
         user=request.user, date=today, defaults={'lessons_completed': 0}
     )

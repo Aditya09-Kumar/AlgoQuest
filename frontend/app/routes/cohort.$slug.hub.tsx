@@ -166,7 +166,7 @@ export default function CohortHub() {
                 to={`/cohort/${slug}/curriculum`}
                 className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
               >
-                Resume Learning
+                Continue Learning
                 <PlayCircle className="w-4 h-4" />
               </Link>
             )}
