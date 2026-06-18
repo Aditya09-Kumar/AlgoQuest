@@ -55,14 +55,14 @@ function badgeNameToSlug(name: string): string {
 
 // All maps keyed by name slug (always consistent, unlike badge.id from API)
 const BADGE_SVG: Record<string, string> = {
-  first_step: "/public/badges/first-step.svg",
-  week_warrior: "/public/badges/week-warrior.svg",
-  month_champion: "/public/badges/month-champion.svg",
-  quiz_master: "/public/badges/quiz-master.svg",
-  half_way: "/public/badges/half-way-there.svg",
-  course_complete: "/public/badges/course-complete.svg",
-  early_bird: "/public/badges/early-bird.svg",
-  dedicated_learner: "/public/badges/dedicated-learner.svg",
+  first_step: "/public/badges/first-step.png",
+  week_warrior: "/public/badges/week-warrior.png",
+  month_champion: "/public/badges/month-champion.png",
+  quiz_master: "/public/badges/quiz-master.png",
+  half_way: "/public/badges/half-way-there.png",
+  course_complete: "/public/badges/course-complete.png",
+  early_bird: "/public/badges/early-bird.png",
+  dedicated_learner: "/public/badges/dedicated-learner.png",
 };
 
 const BADGE_GLOW: Record<string, string> = {
