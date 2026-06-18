@@ -172,27 +172,6 @@ export default function CohortHub() {
             )}
           </div>
         </div>
-      </div>
-
-              <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3 leading-tight">
-                {cohort.name}
-              </h1>
-              <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed">
-                {cohort.description}
-              </p>
-            </div>
-
-            {isEnrolled && (
-              <Link
-                to={`/cohort/${slug}/curriculum`}
-                className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
-              >
-                Resume Learning
-                <PlayCircle className="w-4 h-4" />
-              </Link>
-            )}
-          </div>
-        </div>
 
         {/* Not-enrolled banner */}
         {!isEnrolled && (
