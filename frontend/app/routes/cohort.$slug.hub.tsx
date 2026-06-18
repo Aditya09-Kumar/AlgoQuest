@@ -114,6 +114,7 @@ export default function CohortHub() {
         </div>
       </div>
 
+<<<<<<< Updated upstream
       {/* ── Hero ── */}
       <div className={`relative bg-gradient-to-br ${cohort.color} overflow-hidden`}>
         {/* Subtle grid overlay */}
@@ -136,6 +137,49 @@ export default function CohortHub() {
           <p className="text-white/70 text-sm sm:text-base max-w-lg leading-relaxed">
             {cohort.description}
           </p>
+=======
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-6">
+        {/* ── Hero card ── */}
+        <div className="rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-8">
+          <div className="flex flex-wrap items-start justify-between gap-6">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3 flex-wrap mb-4">
+                <span
+                  className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full ${levelBadgeColor}`}
+                >
+                  {cohort.level}
+                </span>
+                <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+                  <Clock className="w-4 h-4" />
+                  {cohort.duration}
+                </span>
+                {typeof cohort.enrolledCount === "number" && (
+                  <span className="inline-flex items-center gap-1.5 text-sm text-muted">
+                    <Users className="w-4 h-4" />
+                    {cohort.enrolledCount.toLocaleString()}+ Students
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3 leading-tight">
+                {cohort.name}
+              </h1>
+              <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed">
+                {cohort.description}
+              </p>
+            </div>
+
+            {isEnrolled && (
+              <Link
+                to={`/cohort/${slug}/curriculum`}
+                className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
+              >
+                Continue Learning
+                <PlayCircle className="w-4 h-4" />
+              </Link>
+            )}
+          </div>
+>>>>>>> Stashed changes
         </div>
       </div>
 
