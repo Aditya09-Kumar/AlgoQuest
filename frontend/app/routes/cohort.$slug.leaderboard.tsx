@@ -78,9 +78,13 @@ function TopNav({
     <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
       <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
         {/* Logo */}
-        <Link to="/" className="flex flex-col leading-none mr-4 shrink-0">
-          
-        </Link>
+         <div className="bg-surface-1 border-b border-border">
+          <div className="py-6">
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+            </Link>
+          </div>
+      </div>
 
         {/* Center nav */}
         <nav className="flex items-center gap-1 flex-1">
@@ -95,6 +99,13 @@ function TopNav({
 
           {/* Divider */}
           <span className="hidden sm:block text-border mx-1">|</span>
+
+          <Link
+            to={`/cohort/${slug}/curriculum`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Course
+          </Link>
 
           <Link
             to={`/cohort/${slug}/knowledge-base`}
