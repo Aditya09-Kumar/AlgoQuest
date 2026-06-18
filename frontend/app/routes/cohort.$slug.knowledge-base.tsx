@@ -337,9 +337,11 @@ export default function KnowledgeBasePage() {
           >
             <Menu className="w-5 h-5" />
           </button>
-          <Link to="/" className="text-sm font-bold text-foreground tracking-tight">
-            AlgoUniversity
-          </Link>
+          <div className="py-3">
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+            </Link>
+          </div>
         </div>
         {user && (
           <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-bold shrink-0">
