@@ -11,6 +11,7 @@ class SecurityEvent(models.Model):
         ('window_blur', 'Window Blur'),
         ('printscreen_attempt', 'PrintScreen Attempt'),
         ('right_click_blocked', 'Right Click Blocked'),
+        ('devtools_detected', 'DevTools Detected'),
     ]
 
     user = models.ForeignKey(
