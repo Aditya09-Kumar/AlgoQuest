@@ -537,23 +537,52 @@ function EmbedViewer({ embeds }: { embeds: CurriculumEmbed[] }) {
   );
 }
 
-function MCQQuiz({ mcqs, lessonId }: { mcqs: CurriculumMCQ[]; lessonId: number }) {
+function MCQQuiz({
+  mcqs,
+  lessonId,
+  cohortSlug,
+  previousAttempt,
+}: {
+  mcqs: CurriculumMCQ[];
+  lessonId: number;
+  cohortSlug: string;
+  previousAttempt?: { score: number; total: number } | null;
+}) {
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [sessionScore, setSessionScore] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (previousAttempt != null) {
+      setSubmitted(true);
+    }
+  }, [previousAttempt]);
 
   const handleSelect = (mcqId: number, optionIndex: number) => {
     if (submitted) return;
     setAnswers((prev) => ({ ...prev, [mcqId]: optionIndex }));
   };
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
+    const computed = mcqs.filter((q) => answers[q.id] === q.correctAnswer).length;
+    setSessionScore(computed);
     setSubmitted(true);
-    api.submitMCQ(lessonId, answers).catch(() => {});
+    setSubmitting(true);
+    try {
+      await api.submitLessonMCQScore(cohortSlug, lessonId, computed, mcqs.length);
+    } catch {
+      // Non-blocking — UI already shows result
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const allAnswered = mcqs.every((q) => answers[q.id] !== undefined);
-  const score = mcqs.filter((q) => answers[q.id] === q.correctAnswer).length;
-  const allCorrect = submitted && score === mcqs.length;
+  // Use sessionScore when submitted this session, fall back to previousAttempt score
+  const score = sessionScore !== null ? sessionScore : (previousAttempt?.score ?? 0);
+  const total = sessionScore !== null ? mcqs.length : (previousAttempt?.total ?? mcqs.length);
+  const allCorrect = submitted && score === total;
 
   if (mcqs.length === 0) {
     return <p className="text-muted text-sm">No questions in this lesson.</p>;
@@ -561,6 +590,15 @@ function MCQQuiz({ mcqs, lessonId }: { mcqs: CurriculumMCQ[]; lessonId: number }
 
   return (
     <div className="space-y-8">
+      {/* Previous attempt banner — shown when backend GET endpoint is live */}
+      {previousAttempt && !submitted && (
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-lg bg-surface-2 border border-border text-sm">
+          <span className="text-muted">
+            Previous attempt: <span className="font-semibold text-foreground">{previousAttempt.score}/{previousAttempt.total}</span>
+          </span>
+          <span className="text-xs text-muted">Retake below to improve your score</span>
+        </div>
+      )}
       {mcqs.map((mcq, qi) => {
         const selected = answers[mcq.id];
         const correct = mcq.correctAnswer ?? -1;
@@ -663,7 +701,7 @@ function MCQQuiz({ mcqs, lessonId }: { mcqs: CurriculumMCQ[]; lessonId: number }
             <p className="text-sm text-muted">
               Score:{" "}
               <span className="font-semibold text-foreground">
-                {score}/{mcqs.length}
+                {score}/{total}
               </span>
             </p>
           )}
@@ -671,6 +709,7 @@ function MCQQuiz({ mcqs, lessonId }: { mcqs: CurriculumMCQ[]; lessonId: number }
             onClick={() => {
               setAnswers({});
               setSubmitted(false);
+              setSessionScore(null);
             }}
             className="text-xs text-primary hover:underline ml-auto"
           >
@@ -1004,6 +1043,7 @@ function LessonContent({
   const [noteTimestamp, setNoteTimestamp] = useState(0);
   const [noteContent, setNoteContent] = useState("");
   const [noteSaving, setNoteSaving] = useState(false);
+  const [mcqAttempt, setMcqAttempt] = useState<{ score: number; total: number } | null>(null);
 
   useEffect(() => {
     if (!showVideo) return;
@@ -1011,6 +1051,13 @@ function LessonContent({
       .then((r) => setVideoNotes(r.notes))
       .catch(() => {});
   }, [lesson.id, cohortSlug, showVideo]);
+
+  useEffect(() => {
+    if (!showMCQ) return;
+    api.getLessonMCQAttempt(cohortSlug, lesson.id)
+      .then((attempt) => setMcqAttempt(attempt))
+      .catch(() => {});
+  }, [lesson.id, cohortSlug, showMCQ]);
 
   const handleAddNote = () => {
     const t = playerRef.current?.getCurrentTime() ?? 0;
@@ -1191,7 +1238,12 @@ function LessonContent({
           <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
             <HelpCircle className="w-4 h-4" /> Practice Questions
           </h2>
-          <MCQQuiz mcqs={lesson.mcqs} lessonId={lesson.id} />
+          <MCQQuiz
+            mcqs={lesson.mcqs}
+            lessonId={lesson.id}
+            cohortSlug={cohortSlug}
+            previousAttempt={mcqAttempt}
+          />
         </div>
       )}
 

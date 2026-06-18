@@ -550,6 +550,38 @@ export const api = {
     };
   },
 
+  async submitLessonMCQScore(
+    _cohortSlug: string,
+    lessonId: number,
+    score: number,
+    total: number,
+  ): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    await apiFetch(`/api/progress/lesson/${lessonId}/mcq`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ score, total }),
+    });
+  },
+
+  async getLessonMCQAttempt(
+    _cohortSlug: string,
+    lessonId: number,
+  ): Promise<{ score: number; total: number; attemptedAt: string } | null> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return null;
+    try {
+      return await apiFetch<{ score: number; total: number; attemptedAt: string }>(
+        `/api/progress/lesson/${lessonId}/mcq`,
+        { headers: { Authorization: `Bearer ${token}` } },
+      );
+    } catch {
+      // Endpoint not yet implemented on backend — fail silently
+      return null;
+    }
+  },
+
   async fetchProfile(): Promise<ProfileData> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) throw new Error("Not authenticated");

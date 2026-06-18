@@ -1,7 +1,7 @@
 from datetime import date, timedelta
 
 from django.db.models import (
-    Count, Q, Sum, FloatField, IntegerField, Value, Case, When
+    Count, Q, Sum, Max, FloatField, IntegerField, Value, Case, When
 )
 from django.db.models.functions import Coalesce
 from django.utils import timezone
@@ -234,10 +234,10 @@ def lesson_checklist(request, lesson_id):
         streak.save()
         current_streak = streak.current_streak
     return Response({'completed': progress.completed, 'streakDay': current_streak})
-@api_view(['POST'])
+@api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def submit_mcq(request, lesson_id):
-    """Record an MCQ attempt — used to unlock the quiz_master badge."""
+    """Record an MCQ attempt (POST) or retrieve the latest attempt (GET)."""
     try:
         lesson = Lesson.objects.select_related('module__cohort').get(
             id=lesson_id, is_published=True
@@ -247,6 +247,18 @@ def submit_mcq(request, lesson_id):
     cohort = lesson.module.cohort
     if not Enrollment.objects.filter(user=request.user, cohort=cohort, status='active').exists():
         return Response({'error': 'Not enrolled in this course'}, status=status.HTTP_403_FORBIDDEN)
+
+    if request.method == 'GET':
+        attempt = MCQAttempt.objects.filter(user=request.user, lesson=lesson).order_by('-attempted_at').first()
+        if attempt is None:
+            return Response(None, status=status.HTTP_204_NO_CONTENT)
+        return Response({
+            'id': attempt.id,
+            'score': attempt.score,
+            'total': attempt.total,
+            'attemptedAt': attempt.attempted_at.isoformat(),
+        })
+
     score = request.data.get('score')
     total = request.data.get('total')
     if score is None or total is None:
@@ -625,17 +637,20 @@ def _compute_leaderboard_for_cohort(cohort, current_user):
         .annotate(lessons_done=Count('id'))
     )
     lessons_map = {row['user_id']: row['lessons_done'] for row in lesson_counts}
-    # 3. MCQ correct answers per user (lessons in this cohort only)
-    mcq_scores = (
+    # 3. MCQ correct answers per user — best attempt per lesson only (prevents
+    #    score inflation from retakes: only the highest score per lesson counts)
+    best_attempts = (
         MCQAttempt.objects
-        .filter(
-            user_id__in=user_ids,
-            lesson__module__cohort=cohort,
-        )
-        .values('user_id')
-        .annotate(total_correct=Coalesce(Sum('score'), Value(0)))
+        .filter(user_id__in=user_ids, lesson__module__cohort=cohort)
+        .values('user_id', 'lesson_id')
+        .annotate(best_score=Max('score'), best_total=Max('total'))
     )
-    mcq_map = {row['user_id']: row['total_correct'] for row in mcq_scores}
+    mcq_map = {}
+    mcq_total_map = {}
+    for row in best_attempts:
+        uid = row['user_id']
+        mcq_map[uid] = mcq_map.get(uid, 0) + row['best_score']
+        mcq_total_map[uid] = mcq_total_map.get(uid, 0) + row['best_total']
     # 4. Streaks per user
     streaks = (
         UserStreak.objects
@@ -650,14 +665,7 @@ def _compute_leaderboard_for_cohort(cohort, current_user):
         }
         for row in streaks
     }
-    # 5. MCQ total attempts per user (for accuracy display)
-    mcq_attempts_count = (
-        MCQAttempt.objects
-        .filter(user_id__in=user_ids, lesson__module__cohort=cohort)
-        .values('user_id')
-        .annotate(total_q=Coalesce(Sum('total'), Value(0)))
-    )
-    mcq_total_map = {row['user_id']: row['total_q'] for row in mcq_attempts_count}
+    # 5. (merged into step 3 — best_total per lesson is computed alongside best_score)
     # 6. Compute scores and build entries
     entries = []
     for uid in user_ids:
