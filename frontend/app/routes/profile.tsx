@@ -1309,7 +1309,7 @@ export default function Profile() {
       <ConfettiCanvas run={runConfetti} />
       <StickyHeader alwaysVisible urgencyText="" />
 
-      <main className="flex-1 p-6 md:p-8 max-w-7xl mx-auto w-full">
+      <main className="flex-1 mt-20 p-6 md:p-8 max-w-7xl mx-auto w-full">
         {/* Header row: title + tab switcher */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
           <h1 className="text-2xl font-bold text-foreground">Your Profile</h1>

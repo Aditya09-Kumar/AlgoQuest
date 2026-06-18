@@ -1420,9 +1420,11 @@ export default function CurriculumPage() {
           </button>
 
           {/* Logo */}
-          <Link to="/" className="text-sm font-bold text-foreground tracking-tight">
-            AlgoUniversity
-          </Link>
+          <div className="py-3">
+            <Link to="/">
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+            </Link>
+          </div>
         </div>
 
         {/* User avatar */}

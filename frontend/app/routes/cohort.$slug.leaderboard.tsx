@@ -76,51 +76,22 @@ function TopNav({
 
   return (
     <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
-        {/* Logo */}
-         <div className="bg-surface-1 border-b border-border">
-          <div className="py-6">
+      {/* ── Header ── */}
+      <header className="bg-surface-1 border-b border-border h-14 flex items-center justify-between px-4 shrink-0 z-10">
+        <div className="flex items-center gap-3">
+          <button
+
+            className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+            aria-label="Toggle sidebar"
+          >
+          </button>
+          <div className="py-3">
             <Link to="/">
               <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
             </Link>
           </div>
-      </div>
-
-        {/* Center nav */}
-        <nav className="flex items-center gap-1 flex-1">
-          {/* Back to Hub — hidden on mobile */}
-          <Link
-            to={`/cohort/${slug}/hub`}
-            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Back to Hub
-          </Link>
-
-          {/* Divider */}
-          <span className="hidden sm:block text-border mx-1">|</span>
-
-          <Link
-            to={`/cohort/${slug}/curriculum`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Course
-          </Link>
-
-          <Link
-            to={`/cohort/${slug}/knowledge-base`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Knowledge Base
-          </Link>
-
-          {/* Active: Leaderboard */}
-          <span className={`${tabBase} ${tabActive}`}>
-            Leaderboard
-          </span>
-        </nav>
-
-        {/* Right: user avatar + dropdown */}
+        </div>
+         {/* Right: user avatar + dropdown */}
         <div className="relative shrink-0" ref={dropdownRef}>
           <button
             id="user-menu-btn"
@@ -186,8 +157,49 @@ function TopNav({
               </div>
             </div>
           )}
-        </div>
+        </div>                
+
+      </header>
+
+      <div className="w-full px-4 h-12 flex items-center gap-4">
+        {/* Logo */}
+         <div className="bg-surface-1 border-b border-border">
       </div>
+
+        {/* Center nav */}
+        <nav className="flex items-center gap-1 flex-1">
+          {/* Back to Hub — hidden on mobile */}
+          <Link
+            to={`/cohort/${slug}/hub`}
+            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
+          >
+            <ChevronLeft className="w-3.5 h-3.5" />
+            Back to Hub
+          </Link>
+
+          {/* Divider */}
+          <span className="hidden sm:block text-border mx-1">|</span>
+
+          <Link
+            to={`/cohort/${slug}/curriculum`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Course
+          </Link>
+
+          <Link
+            to={`/cohort/${slug}/knowledge-base`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Knowledge Base
+          </Link>
+
+          {/* Active: Leaderboard */}
+          <span className={`${tabBase} ${tabActive}`}>
+            Leaderboard
+          </span>
+        </nav>
+        </div>  
     </header>
   );
 }
