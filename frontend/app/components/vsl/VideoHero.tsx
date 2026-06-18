@@ -19,6 +19,8 @@ interface VideoHeroProps {
   subheadline: string;
   ctaText: string;
   ctaHref: string;
+  secondaryCtaText?: string;
+  secondaryCtaHref?: string;
   stats?: { value: string; label: string }[];
   urgencyText?: string;
 }
@@ -30,6 +32,8 @@ export function VideoHero({
   subheadline,
   ctaText,
   ctaHref,
+  secondaryCtaText,
+  secondaryCtaHref,
   stats,
   urgencyText,
 }: VideoHeroProps) {
@@ -228,12 +232,12 @@ export function VideoHero({
           </div>
         </motion.div>
 
-        {/* CTA Button */}
+        {/* CTA Buttons */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.9 }}
-          className="mb-10 sm:mb-12"
+          className="mb-10 sm:mb-12 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
           <a href={ctaHref}>
             <Button
@@ -245,6 +249,17 @@ export function VideoHero({
               <div className="absolute inset-0 -translate-x-full group-hover:translate-x-full transition-transform duration-700 bg-gradient-to-r from-transparent via-white/20 to-transparent" />
             </Button>
           </a>
+          {secondaryCtaText && secondaryCtaHref && (
+            <a href={secondaryCtaHref}>
+              <Button
+                size="lg"
+                variant="secondary"
+                className="text-base sm:text-lg px-6 sm:px-10 py-4 sm:py-6"
+              >
+                {secondaryCtaText}
+              </Button>
+            </a>
+          )}
         </motion.div>
 
         {/* Stats row */}

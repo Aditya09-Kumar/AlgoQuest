@@ -6,6 +6,7 @@ import {
   type Cohort,
   type Enrollment,
   type CalendarEvent,
+  type LeaderboardEntry,
 } from "~/lib/api";
 import {
   ArrowRight,
@@ -15,6 +16,8 @@ import {
   PlayCircle,
   BookOpen,
   Trophy,
+  Clock,
+  Users,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
 
@@ -30,6 +33,9 @@ export default function CohortHub() {
   const [cohort, setCohort] = useState<Cohort | null>(null);
   const [isEnrolled, setIsEnrolled] = useState(false);
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
+  const [currentUserEntry, setCurrentUserEntry] =
+    useState<LeaderboardEntry | null>(null);
+  const [progressPercent, setProgressPercent] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,7 +59,7 @@ export default function CohortHub() {
         const enrolled = enrollmentsRes.enrollments.some(
           (e: Enrollment) =>
             e.cohortSlug === slug &&
-            (e.status === "active" || e.status === "completed")
+            (e.status === "active" || e.status === "completed"),
         );
         setIsEnrolled(enrolled);
 
@@ -63,6 +69,10 @@ export default function CohortHub() {
             .then((res) => setCalendarEvents(res.events))
             .catch(() => setCalendarEvents([]));
 
+          api
+            .getLeaderboard(slug)
+            .then((res) => setCurrentUserEntry(res.currentUserEntry))
+            .catch(() => setCurrentUserEntry(null));
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
@@ -95,20 +105,26 @@ export default function CohortHub() {
     );
   }
 
+  const levelBadgeColor =
+    cohort.level === "Advanced"
+      ? "bg-red-500/15 text-red-400"
+      : cohort.level === "Intermediate"
+        ? "bg-primary/15 text-primary"
+        : "bg-green-500/15 text-green-400";
+
   return (
     <div className="min-h-screen bg-background">
-      {/* ── Nav ── */}
-      <div className="border-b border-border/60 bg-surface-1/80 backdrop-blur-sm sticky top-0 z-10">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 h-14 flex items-center gap-3">
+      {/* ── Breadcrumb ── */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-4">
+        <div className="flex items-center gap-2 text-sm">
           <Link
             to="/dashboard"
-            className="flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
+            className="text-muted hover:text-foreground transition-colors"
           >
-            <ArrowLeft className="w-4 h-4" />
             Dashboard
           </Link>
-          <span className="text-border">/</span>
-          <span className="text-sm text-foreground font-medium truncate">
+          <span className="text-border">›</span>
+          <span className="text-foreground font-medium truncate">
             {cohort.name}
           </span>
         </div>
@@ -158,8 +174,25 @@ export default function CohortHub() {
         </div>
       </div>
 
-      {/* ── Main content ── */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 py-10 pb-16 space-y-8">
+              <h1 className="text-3xl sm:text-4xl font-extrabold text-foreground mb-3 leading-tight">
+                {cohort.name}
+              </h1>
+              <p className="text-muted text-sm sm:text-base max-w-lg leading-relaxed">
+                {cohort.description}
+              </p>
+            </div>
+
+            {isEnrolled && (
+              <Link
+                to={`/cohort/${slug}/curriculum`}
+                className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
+              >
+                Resume Learning
+                <PlayCircle className="w-4 h-4" />
+              </Link>
+            )}
+          </div>
+        </div>
 
         {/* Not-enrolled banner */}
         {!isEnrolled && (
@@ -177,156 +210,213 @@ export default function CohortHub() {
           </div>
         )}
 
-        {/* ── Lessons ── */}
-        <section>
-          {isEnrolled ? (
-            <Link
-              to={`/cohort/${slug}/curriculum`}
-              className="group block rounded-2xl border border-border bg-surface-1 px-6 py-5 hover:border-primary/40 hover:bg-surface-2 transition-all w-full"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
-                  <PlayCircle className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground text-sm">Course Curriculum</p>
-                  <p className="text-xs text-muted mt-0.5">Videos, notes &amp; quizzes</p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-primary group-hover:gap-3 transition-all">
-                Go to Course <ArrowRight className="w-4 h-4" />
-              </span>
-            </Link>
-          ) : (
-            <div className="block rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <PlayCircle className="w-5 h-5 text-primary" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground text-sm">Course Curriculum</p>
-                  <p className="text-xs text-muted mt-0.5">Videos, notes &amp; quizzes</p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <Lock className="w-3.5 h-3.5" /> Enroll to unlock
-              </span>
-            </div>
-          )}
-        </section>
+        {/* ── Two-column grid: Left (Curriculum + Knowledge Base) | Right (Leaderboard + Calendar) ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-6">
+          {/* ── Left Column ── */}
+          <div className="space-y-6">
+            {/* Course Curriculum */}
+            <section>
+              {isEnrolled ? (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <PlayCircle className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Course Curriculum
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-5">
+                    Access all your video lectures, reading materials, and
+                    practice problems.
+                  </p>
 
-        {/* ── Calendar ── */}
-        {isEnrolled ? (
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">
-                Schedule
-              </h2>
-            </div>
-            <CourseCalendar events={calendarEvents} cohortSlug={slug!} />
-          </section>
-        ) : (
-          <section>
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-xs font-semibold text-muted uppercase tracking-widest">
-                Schedule
-              </h2>
-            </div>
-            <div className="rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
-              <p className="text-sm text-muted mb-3">Track when new classes, notes and quizzes drop.</p>
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <Lock className="w-3.5 h-3.5" /> Enroll to unlock
-              </span>
-            </div>
-          </section>
-        )}
+                  {progressPercent !== null && (
+                    <div className="mb-5">
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-sm text-muted">
+                          Overall Progress
+                        </span>
+                        <span className="text-sm font-bold text-primary">
+                          {Math.round(progressPercent)}%
+                        </span>
+                      </div>
+                      <div className="w-full bg-surface-2 rounded-full h-2">
+                        <div
+                          className="h-full bg-primary rounded-full transition-all duration-500"
+                          style={{
+                            width: `${Math.min(progressPercent, 100)}%`,
+                          }}
+                        />
+                      </div>
+                    </div>
+                  )}
 
-        {/* ── Knowledge Base card ── */}
-        {cohort.hasKnowledgeBase && (
-          <section>
-            {isEnrolled ? (
-              <Link
-                to={`/cohort/${slug}/knowledge-base`}
-                className="group block rounded-2xl border border-border bg-surface-1 px-6 py-5 hover:border-violet-500/40 hover:bg-surface-2 transition-all w-full"
-              >
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0 group-hover:bg-violet-500/20 transition-colors">
-                    <BookOpen className="w-5 h-5 text-violet-500" />
-                  </div>
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">
-                      {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
-                    </p>
-                    <p className="text-xs text-muted mt-0.5">
-                      {cohort.knowledgeBaseDescription || "Guides and references curated by the mentors."}
-                    </p>
-                  </div>
+                  <Link
+                    to={`/cohort/${slug}/curriculum`}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground bg-surface-2 hover:bg-surface-2/70 px-4 py-2.5 rounded-lg transition-colors"
+                  >
+                    Browse Modules
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
-                <span className="inline-flex items-center gap-2 text-sm font-semibold text-violet-500 group-hover:gap-3 transition-all">
-                  Browse Articles <ArrowRight className="w-4 h-4" />
-                </span>
-              </Link>
-            ) : (
-              <div className="block rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
-                <div className="flex items-center gap-3 mb-4">
-                  <div className="w-9 h-9 rounded-xl bg-violet-500/10 flex items-center justify-center shrink-0">
-                    <BookOpen className="w-5 h-5 text-violet-500" />
+              ) : (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                  <div className="flex items-center gap-3 mb-2">
+                    <PlayCircle className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Course Curriculum
+                    </h3>
                   </div>
-                  <div>
-                    <p className="font-semibold text-foreground text-sm">
-                      {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
-                    </p>
-                    <p className="text-xs text-muted mt-0.5">
-                      {cohort.knowledgeBaseDescription || "Guides and references curated by the mentors."}
-                    </p>
-                  </div>
+                  <p className="text-sm text-muted mb-4">
+                    Access all your video lectures, reading materials, and
+                    practice problems.
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
                 </div>
-                <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                  <Lock className="w-3.5 h-3.5" /> Enroll to unlock
-                </span>
-              </div>
+              )}
+            </section>
+
+            {/* Knowledge Base */}
+            {cohort.hasKnowledgeBase && (
+              <section>
+                {isEnrolled ? (
+                  <Link
+                    to={`/cohort/${slug}/knowledge-base`}
+                    className="group block rounded-2xl border border-violet-500/30 bg-surface-1 px-6 py-6 hover:border-violet-500/60 hover:bg-surface-2 transition-all"
+                  >
+                    <div className="flex items-start justify-between gap-4">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center gap-3 mb-1">
+                          <BookOpen className="w-5 h-5 text-violet-400" />
+                          <h3 className="font-bold text-foreground text-lg">
+                            {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
+                          </h3>
+                        </div>
+                        <p className="text-xs text-muted mb-1">
+                          Articles, templates & interview prep
+                        </p>
+                        <p className="text-sm text-muted mb-5">
+                          {cohort.knowledgeBaseDescription ||
+                            "Deep dive into comprehensive articles, system design templates, and interview prep guides."}
+                        </p>
+                        <span className="inline-flex items-center gap-2 text-sm font-semibold text-violet-400 border border-violet-500/30 group-hover:bg-violet-500/10 px-4 py-2.5 rounded-lg transition-colors">
+                          Explore Articles
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      </div>
+                      <div className="shrink-0 hidden sm:block">
+                        <BookOpen className="w-24 h-24 text-violet-500/10" />
+                      </div>
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                    <div className="flex items-center gap-3 mb-1">
+                      <BookOpen className="w-5 h-5 text-violet-400" />
+                      <h3 className="font-bold text-foreground text-lg">
+                        {cohort.knowledgeBaseTitle ?? "Knowledge Base"}
+                      </h3>
+                    </div>
+                    <p className="text-xs text-muted mb-1">
+                      Articles, templates & interview prep
+                    </p>
+                    <p className="text-sm text-muted mb-4">
+                      {cohort.knowledgeBaseDescription ||
+                        "Deep dive into comprehensive articles, system design templates, and interview prep guides."}
+                    </p>
+                    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                      <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                    </span>
+                  </div>
+                )}
+              </section>
             )}
-          </section>
-        )}
+          </div>
 
-         {/* ── Leaderboard card ── */}
-        <section>
-          {isEnrolled ? (
-            <Link
-              to={`/cohort/${slug}/leaderboard`}
-              className="group block rounded-2xl border border-border bg-surface-1 px-6 py-5 hover:border-yellow-500/40 hover:bg-surface-2 transition-all w-full"
-            >
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0 group-hover:bg-yellow-500/20 transition-colors">
-                  <Trophy className="w-5 h-5 text-yellow-500" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground text-sm">Cohort Leaderboard</p>
-                  <p className="text-xs text-muted mt-0.5">See how you rank against your peers</p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-2 text-sm font-semibold text-yellow-500 group-hover:gap-3 transition-all">
-                View Leaderboard <ArrowRight className="w-4 h-4" />
-              </span>
-            </Link>
-          ) : (
-            <div className="block rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
-              <div className="flex items-center gap-3 mb-4">
-                <div className="w-9 h-9 rounded-xl bg-yellow-500/10 flex items-center justify-center shrink-0">
-                  <Trophy className="w-5 h-5 text-yellow-500" />
-                </div>
-                <div>
-                  <p className="font-semibold text-foreground text-sm">Cohort Leaderboard</p>
-                  <p className="text-xs text-muted mt-0.5">See how you rank against your peers</p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <Lock className="w-3.5 h-3.5" /> Enroll to unlock
-              </span>
-            </div>
-          )}
-        </section>
+          {/* ── Right Column ── */}
+          <div className="space-y-6">
+            {/* Leaderboard */}
+            <section>
+              {isEnrolled ? (
+                <div className="rounded-2xl border border-yellow-500/40 bg-surface-1 px-6 py-6">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-xl bg-yellow-500/15 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5 text-yellow-500" />
+                    </div>
+                    <h3 className="font-bold text-foreground text-lg">
+                      Leaderboard
+                    </h3>
+                  </div>
 
+                  <div className="rounded-xl bg-surface-2/60 px-4 py-3 mb-4 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted">Your Rank</span>
+                      <span className="text-sm font-bold text-foreground">
+                        {currentUserEntry
+                          ? `#${currentUserEntry.rank}`
+                          : "Unranked"}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-sm text-muted">Total Points</span>
+                      <span className="text-sm font-bold text-foreground">
+                        {currentUserEntry
+                          ? `${currentUserEntry.score.toLocaleString()} pts`
+                          : "—"}
+                      </span>
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/cohort/${slug}/leaderboard`}
+                    className="block w-full text-center text-sm font-semibold text-black bg-yellow-500 hover:bg-yellow-400 px-4 py-2.5 rounded-lg transition-colors"
+                  >
+                    View Full Rankings
+                  </Link>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                  <div className="flex items-center gap-3 mb-4">
+                    <div className="w-9 h-9 rounded-xl bg-yellow-500/15 flex items-center justify-center shrink-0">
+                      <Trophy className="w-5 h-5 text-yellow-500" />
+                    </div>
+                    <h3 className="font-bold text-foreground text-lg">
+                      Leaderboard
+                    </h3>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
+                </div>
+              )}
+            </section>
+
+            {/* Calendar */}
+            {isEnrolled ? (
+              <section>
+                <h2 className="text-xs font-semibold text-muted uppercase tracking-widest mb-4">
+                  Schedule
+                </h2>
+                <CourseCalendar events={calendarEvents} cohortSlug={slug!} />
+              </section>
+            ) : (
+              <section>
+                <h2 className="text-xs font-semibold text-muted uppercase tracking-widest mb-4">
+                  Schedule
+                </h2>
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-5 opacity-60 w-full">
+                  <p className="text-sm text-muted mb-3">
+                    Track when new classes, notes and quizzes drop.
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
+                </div>
+              </section>
+            )}
+          </div>
+        </div>
       </div>
     </div>
   );

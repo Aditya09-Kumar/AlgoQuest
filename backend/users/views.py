@@ -10,7 +10,7 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import PasswordResetToken
+from .models import PasswordResetToken, LoginAttempt, MAX_LOGIN_ATTEMPTS
 from .serializers import UserSerializer, SignupSerializer, LoginSerializer
 
 logger = logging.getLogger(__name__)
@@ -36,31 +36,69 @@ def signup_view(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def login_view(request):
-    """Login and return JWT token."""
+    """Login and return JWT token. Locks account after 5 failed attempts for 24 hours."""
     serializer = LoginSerializer(data=request.data)
-    if serializer.is_valid():
-        email = serializer.validated_data['email']
-        password = serializer.validated_data['password']
+    if not serializer.is_valid():
+        return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
 
-        # Try to authenticate with email as username
-        user = authenticate(username=email, password=password)
+    email = serializer.validated_data['email'].lower()
+    password = serializer.validated_data['password']
 
-        if user is None:
-            # Try finding user by email and authenticate
-            try:
-                user_obj = User.objects.get(email=email)
-                user = authenticate(username=user_obj.username, password=password)
-            except User.DoesNotExist:
-                pass
+    attempt_record, _ = LoginAttempt.objects.get_or_create(email=email)
 
-        if user is not None:
-            refresh = RefreshToken.for_user(user)
-            return Response({
-                'user': UserSerializer(user).data,
-                'token': str(refresh.access_token),
-            })
-        return Response({'error': 'Invalid email or password'}, status=status.HTTP_401_UNAUTHORIZED)
-    return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+    if attempt_record.is_locked():
+        locked_until = attempt_record.locked_until.strftime('%Y-%m-%d %H:%M UTC')
+        return Response(
+            {
+                'error': (
+                    'Account locked due to too many failed login attempts. '
+                    f'Access is restricted until {locked_until}. '
+                    'Please contact the team to unlock your account.'
+                ),
+                'locked': True,
+                'locked_until': attempt_record.locked_until,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    user = authenticate(username=email, password=password)
+    if user is None:
+        try:
+            user_obj = User.objects.get(email=email)
+            user = authenticate(username=user_obj.username, password=password)
+        except User.DoesNotExist:
+            pass
+
+    if user is not None:
+        attempt_record.reset()
+        refresh = RefreshToken.for_user(user)
+        return Response({
+            'user': UserSerializer(user).data,
+            'token': str(refresh.access_token),
+        })
+
+    attempt_record.record_failure()
+
+    if attempt_record.is_locked():
+        locked_until = attempt_record.locked_until.strftime('%Y-%m-%d %H:%M UTC')
+        return Response(
+            {
+                'error': (
+                    'Account locked after too many failed login attempts. '
+                    f'Access is restricted until {locked_until}. '
+                    'Please contact the team to unlock your account.'
+                ),
+                'locked': True,
+                'locked_until': attempt_record.locked_until,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    remaining = MAX_LOGIN_ATTEMPTS - attempt_record.attempts
+    return Response(
+        {'error': f'Invalid email or password. {remaining} attempt(s) remaining before account lockout.'},
+        status=status.HTTP_401_UNAUTHORIZED,
+    )
 
 
 @api_view(['POST'])
