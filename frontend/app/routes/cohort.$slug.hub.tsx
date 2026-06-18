@@ -114,30 +114,6 @@ export default function CohortHub() {
         </div>
       </div>
 
-<<<<<<< Updated upstream
-      {/* ── Hero ── */}
-      <div className={`relative bg-gradient-to-br ${cohort.color} overflow-hidden`}>
-        {/* Subtle grid overlay */}
-        <div
-          className="absolute inset-0 opacity-10"
-          style={{
-            backgroundImage:
-              "linear-gradient(rgba(255,255,255,.15) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.15) 1px, transparent 1px)",
-            backgroundSize: "40px 40px",
-          }}
-        />
-        <div className="relative max-w-5xl mx-auto px-4 sm:px-6 py-12 sm:py-16">
-          <span className="text-5xl mb-5 block">{cohort.icon}</span>
-          <p className="text-white/60 text-xs font-semibold uppercase tracking-widest mb-2">
-            {cohort.level} &nbsp;·&nbsp; {cohort.duration}
-          </p>
-          <h1 className="text-3xl sm:text-4xl font-bold text-white mb-3 leading-tight">
-            {cohort.name}
-          </h1>
-          <p className="text-white/70 text-sm sm:text-base max-w-lg leading-relaxed">
-            {cohort.description}
-          </p>
-=======
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pb-16 space-y-6">
         {/* ── Hero card ── */}
         <div className="rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-8">
@@ -179,7 +155,6 @@ export default function CohortHub() {
               </Link>
             )}
           </div>
->>>>>>> Stashed changes
         </div>
       </div>
 
