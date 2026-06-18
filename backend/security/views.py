@@ -1,3 +1,7 @@
+import logging
+
+from django.conf import settings
+from django.core.mail import send_mail
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
@@ -5,7 +9,40 @@ from rest_framework import status
 
 from .models import SecurityEvent
 
+logger = logging.getLogger(__name__)
+
 VALID_EVENT_TYPES = {t[0] for t in SecurityEvent.EVENT_TYPES}
+
+ADMIN_NOTIFY_EVENT_TYPES = {
+    'screen_share_attempt',
+    'screen_share_active',
+    'printscreen_attempt',
+    'devtools_detected',
+}
+
+
+def _notify_admins(event: SecurityEvent) -> None:
+    if not settings.SECURITY_ADMIN_EMAILS:
+        return
+    try:
+        send_mail(
+            subject=f"[Security Alert] {event.get_event_type_display()} — {event.user.email}",
+            message=(
+                f"User: {event.user.email}\n"
+                f"Event: {event.get_event_type_display()} ({event.event_type})\n"
+                f"Cohort: {event.cohort_slug or '—'}\n"
+                f"Lesson ID: {event.lesson_id or '—'}\n"
+                f"IP address: {event.ip_address or 'unknown'}\n"
+                f"User agent: {event.user_agent or 'unknown'}\n"
+                f"Timestamp: {event.timestamp:%Y-%m-%d %H:%M:%S %Z}\n"
+                f"Metadata: {event.metadata}\n"
+            ),
+            from_email=settings.DEFAULT_FROM_EMAIL,
+            recipient_list=settings.SECURITY_ADMIN_EMAILS,
+            fail_silently=False,
+        )
+    except Exception:
+        logger.exception("Failed to send security alert email for event %s", event.id)
 
 
 @api_view(['POST'])
@@ -21,7 +58,7 @@ def log_event(request):
     forwarded = request.META.get('HTTP_X_FORWARDED_FOR', '')
     ip = forwarded.split(',')[0].strip() if forwarded else request.META.get('REMOTE_ADDR')
 
-    SecurityEvent.objects.create(
+    event = SecurityEvent.objects.create(
         user=request.user,
         event_type=event_type,
         lesson_id=request.data.get('lesson_id'),
@@ -30,6 +67,9 @@ def log_event(request):
         user_agent=request.META.get('HTTP_USER_AGENT', ''),
         metadata=request.data.get('metadata') or {},
     )
+
+    if event_type in ADMIN_NOTIFY_EVENT_TYPES:
+        _notify_admins(event)
 
     return Response({'logged': True}, status=status.HTTP_201_CREATED)
 
