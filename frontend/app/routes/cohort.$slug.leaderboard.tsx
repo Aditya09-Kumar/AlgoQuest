@@ -382,13 +382,16 @@ function PerformanceCard({
           <p className="text-[10px] font-bold text-muted uppercase tracking-widest mb-1">
             Rank
           </p>
-          <p className="text-4xl font-black text-foreground tabular-nums leading-none mb-1.5">
-            #{entry.rank}
-          </p>
-          <p className="text-xs text-green-500 font-medium flex items-center gap-1">
-            <span>↑</span>
-            <span>3 places this week</span>
-          </p>
+          {entry.score === 0 ? (
+            <>
+              <p className="text-4xl font-black text-muted/40 tabular-nums leading-none mb-1.5">—</p>
+              <p className="text-xs text-yellow-500 font-medium">Earn points to rank</p>
+            </>
+          ) : (
+            <p className="text-4xl font-black text-foreground tabular-nums leading-none mb-1.5">
+              #{entry.rank}
+            </p>
+          )}
         </div>
 
         {/* Total Points */}
@@ -457,9 +460,13 @@ function RankingRow({ entry }: { entry: LeaderboardEntry }) {
     >
       {/* Rank */}
       <div className="col-span-1">
-        <span className={`text-sm font-bold tabular-nums ${isMe ? "text-primary" : "text-muted"}`}>
-          #{entry.rank}
-        </span>
+        {entry.score === 0 ? (
+          <span className="text-sm font-bold tabular-nums text-muted/40">—</span>
+        ) : (
+          <span className={`text-sm font-bold tabular-nums ${isMe ? "text-primary" : "text-muted"}`}>
+            #{entry.rank}
+          </span>
+        )}
       </div>
 
       {/* Student */}
@@ -527,6 +534,118 @@ function LoadingSkeleton() {
   );
 }
 
+// ─── Helpers ─────────────────────────────────────────────────────────────────
+
+/** Merge podium + paged entries + current user into one deduplicated sorted list */
+function getAllEntries(data: LeaderboardResponse): LeaderboardEntry[] {
+  const seen = new Set<number>();
+  const all: LeaderboardEntry[] = [];
+  for (const e of [...data.podium, ...data.entries]) {
+    if (!seen.has(e.userId)) {
+      seen.add(e.userId);
+      all.push(e);
+    }
+  }
+  if (data.currentUserEntry && !seen.has(data.currentUserEntry.userId)) {
+    all.push(data.currentUserEntry);
+  }
+  return all.sort((a, b) => a.rank - b.rank);
+}
+
+interface LeaderboardVisibility {
+  isQualified: boolean;
+  podiumEntries: LeaderboardEntry[];  // top 1-3 qualified
+  tableEntries: LeaderboardEntry[];   // ranks 4-10 qualified
+  currentUserInTop10: boolean;
+}
+
+/**
+ * Leaderboard activates when:
+ *   >= 1 person with score >= 3
+ *   >= 2 people with score >= 2
+ *   >= 3 people with score >= 1
+ * Only entries with score >= 3 are shown on the board.
+ */
+function computeVisibility(data: LeaderboardResponse): LeaderboardVisibility {
+  const all = getAllEntries(data);
+
+  const qualifiedEntries = all.filter((e) => e.score >= 3).sort((a, b) => a.rank - b.rank);
+  const almostEntries    = all.filter((e) => e.score >= 2);
+  const anyEntries       = all.filter((e) => e.score >= 1);
+
+  const isQualified =
+    qualifiedEntries.length >= 1 &&
+    almostEntries.length    >= 2 &&
+    anyEntries.length       >= 3;
+
+  if (!isQualified) {
+    return {
+      isQualified: false,
+      podiumEntries: [],
+      tableEntries: [],
+      currentUserInTop10: false,
+    };
+  }
+
+  const top10 = qualifiedEntries.slice(0, 10);
+  const podiumEntries = top10.slice(0, 3);
+  const tableEntries  = top10.slice(3);
+  const myEntry = data.currentUserEntry;
+  const currentUserInTop10 = !!myEntry && top10.some((e) => e.userId === myEntry.userId);
+
+  return { isQualified: true, podiumEntries, tableEntries, currentUserInTop10 };
+}
+
+// ─── Empty Leaderboard Screen ─────────────────────────────────────────────────
+function NoLeaderboardScreen() {
+  return (
+    <div className="flex flex-col items-center text-center px-4 py-16 max-w-sm mx-auto">
+      <div className="w-20 h-20 rounded-2xl bg-surface-2 border border-border flex items-center justify-center mx-auto mb-6">
+        <Users className="w-10 h-10 text-muted" />
+      </div>
+      <h2 className="text-2xl font-bold text-foreground mb-3">No one's here yet</h2>
+      <p className="text-muted text-sm">
+        Be the first to earn points and claim the top spot!
+      </p>
+    </div>
+  );
+}
+
+
+// ─── My Ranking Card (user outside Top 10) ───────────────────────────────────
+function MyRankingCard({ entry }: { entry: LeaderboardEntry }) {
+  const isUnranked = entry.score < 3;
+  return (
+    <div className="rounded-xl border border-primary/30 bg-primary/5 p-5 flex items-center gap-4">
+      <div className="relative shrink-0">
+        <Avatar src={entry.avatar} name={entry.name} size="lg" />
+        <span className="absolute -top-1 -left-1 text-[8px] font-black bg-primary text-white rounded-full px-1 leading-tight shadow">
+          YOU
+        </span>
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className="text-sm font-semibold text-foreground truncate">{entry.name}</p>
+        <p className="text-xs text-muted">{entry.score.toLocaleString()} points</p>
+        {isUnranked && (
+          <p className="text-xs text-yellow-500 mt-0.5">
+            Earn {3 - entry.score} more pt{3 - entry.score !== 1 ? "s" : ""} to appear on the board
+          </p>
+        )}
+      </div>
+
+      <div className="text-right shrink-0">
+        <p className="text-[10px] font-bold text-muted uppercase tracking-widest mb-1">Your Rank</p>
+        {isUnranked ? (
+          <p className="text-3xl font-black text-muted/40">—</p>
+        ) : (
+          <p className="text-3xl font-black text-primary">#{entry.rank}</p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 // ─── Main Page ────────────────────────────────────────────────────────────────
 export default function CohortLeaderboard() {
   const { slug } = useParams<{ slug: string }>();
@@ -535,8 +654,6 @@ export default function CohortLeaderboard() {
   const [data, setData] = useState<LeaderboardResponse | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [page, setPage] = useState(1);
-  const [loadingPage, setLoadingPage] = useState(false);
 
   // Auth guard
   useEffect(() => {
@@ -545,29 +662,23 @@ export default function CohortLeaderboard() {
     }
   }, [authLoading, isAuthenticated, navigate, slug]);
 
-  // Fetch
-  const fetchLeaderboard = useCallback(
-    async (p: number) => {
-      if (!slug) return;
-      try {
-        if (p === 1) setIsLoading(true);
-        else setLoadingPage(true);
-        const res = await api.getLeaderboard(slug, p, 20);
-        setData(res);
-        setPage(p);
-        setError(null);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : "Failed to load leaderboard");
-      } finally {
-        setIsLoading(false);
-        setLoadingPage(false);
-      }
-    },
-    [slug]
-  );
+  // Fetch a large page so we have enough data for the qualification check
+  const fetchLeaderboard = useCallback(async () => {
+    if (!slug) return;
+    try {
+      setIsLoading(true);
+      const res = await api.getLeaderboard(slug, 1, 50);
+      setData(res);
+      setError(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to load leaderboard");
+    } finally {
+      setIsLoading(false);
+    }
+  }, [slug]);
 
   useEffect(() => {
-    if (isAuthenticated && slug) fetchLeaderboard(1);
+    if (isAuthenticated && slug) fetchLeaderboard();
   }, [isAuthenticated, slug, fetchLeaderboard]);
 
   // ── Loading ──
@@ -598,7 +709,7 @@ export default function CohortLeaderboard() {
             <p className="text-muted text-sm mb-6">{error}</p>
             <div className="flex gap-3 justify-center">
               <button
-                onClick={() => fetchLeaderboard(1)}
+                onClick={fetchLeaderboard}
                 className="px-5 py-2.5 rounded-xl bg-primary text-white text-sm font-semibold hover:bg-primary/90 transition-colors"
               >
                 Try Again
@@ -636,15 +747,8 @@ export default function CohortLeaderboard() {
     );
   }
 
-  const {
-    cohort,
-    totalMembers,
-    currentUserEntry,
-    podium,
-    entries,
-    totalPages,
-    hasNextPage,
-  } = data;
+  const { cohort, currentUserEntry } = data;
+  const visibility = computeVisibility(data);
 
   return (
     <div className="min-h-screen bg-background flex flex-col">
@@ -696,102 +800,86 @@ export default function CohortLeaderboard() {
           </span>
         </div>
 
-        {/* ── Your Performance Card (always shown once) ── */}
+        {/* ── Your Performance Card (always shown) ── */}
         {currentUserEntry && (
           <div className="mb-12">
-            <PerformanceCard entry={currentUserEntry} totalMembers={totalMembers} />
+            <PerformanceCard entry={currentUserEntry} totalMembers={data.totalMembers} />
           </div>
         )}
 
-        {/* ── Podium ── */}
-        {podium.length > 0 && (
-          <div className="mb-16">
-            {/* Podium: 2nd | 1st | 3rd */}
-            <div className="flex items-end justify-center gap-2 sm:gap-4 md:gap-8 pt-10 mt-4 mb-8">
-              {podium.length >= 2 && (
-                <PodiumCard entry={podium[1]} position="second" />
-              )}
-              {podium.length >= 1 && (
-                <PodiumCard entry={podium[0]} position="first" />
-              )}
-              {podium.length >= 3 && (
-                <PodiumCard entry={podium[2]} position="third" />
-              )}
-            </div>
-          </div>
-        )}
-
-        {/* ── Rankings Table ── */}
-        {(entries.length > 0 || (podium.length < 4 && totalMembers > 3)) && (
-          <section>
-            {/* Section title */}
-            <h2 className="text-center text-xs font-bold text-muted uppercase tracking-[0.2em] mb-6">
-              Rankings (#4 and Beyond)
-            </h2>
-
-            <div className="rounded-xl border border-border overflow-hidden bg-surface-1">
-              {/* Table header */}
-              <div className="grid grid-cols-12 items-center px-4 py-3 border-b border-border bg-surface-2/60">
-                <span className="col-span-1 text-[10px] font-bold text-muted uppercase tracking-widest">
-                  Rank
-                </span>
-                <span className="col-span-5 text-[10px] font-bold text-muted uppercase tracking-widest">
-                  Student
-                </span>
-                <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
-                  Lessons
-                </span>
-                <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
-                  Streak
-                </span>
-                <span className="col-span-6 sm:col-span-2 text-right text-[10px] font-bold text-muted uppercase tracking-widest">
-                  Points
-                </span>
-              </div>
-
-              {/* Rows */}
-              {loadingPage ? (
-                <div className="flex items-center justify-center py-16">
-                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+        {/* ── Leaderboard not yet active ── */}
+        {!visibility.isQualified ? (
+          <NoLeaderboardScreen />
+        ) : (
+          <>
+            {/* ── Podium (top 3 qualified entries) ── */}
+            {visibility.podiumEntries.length > 0 && (
+              <div className="mb-16">
+                <div className="flex items-end justify-center gap-2 sm:gap-4 md:gap-8 pt-10 mt-4 mb-8">
+                  {visibility.podiumEntries.length >= 2 && (
+                    <PodiumCard entry={visibility.podiumEntries[1]} position="second" />
+                  )}
+                  {visibility.podiumEntries.length >= 1 && (
+                    <PodiumCard entry={visibility.podiumEntries[0]} position="first" />
+                  )}
+                  {visibility.podiumEntries.length >= 3 && (
+                    <PodiumCard entry={visibility.podiumEntries[2]} position="third" />
+                  )}
                 </div>
-              ) : entries.length === 0 ? (
-                <div className="text-center py-12 text-muted text-sm">
-                  No more entries on this page.
-                </div>
-              ) : (
-                <div className="divide-y divide-border/50">
-                  {entries.map((entry) => (
-                    <RankingRow key={entry.userId} entry={entry} />
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {/* Pagination */}
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between mt-6 pt-5 border-t border-border/40">
-                <button
-                  onClick={() => fetchLeaderboard(page - 1)}
-                  disabled={page <= 1 || loadingPage}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                  Previous
-                </button>
-                <span className="text-xs text-muted px-3 py-1.5 rounded-lg bg-surface-2 border border-border/50 tabular-nums">
-                  Page {page} of {totalPages}
-                </span>
-                <button
-                  onClick={() => fetchLeaderboard(page + 1)}
-                  disabled={!hasNextPage || loadingPage}
-                  className="flex items-center gap-2 px-4 py-2 rounded-xl border border-border/60 text-sm font-medium text-muted hover:text-foreground hover:bg-surface-2 hover:border-border transition-all disabled:opacity-30 disabled:cursor-not-allowed"
-                >
-                  Next
-                  <ChevronRight className="w-4 h-4" />
-                </button>
               </div>
             )}
-          </section>
+
+            {/* ── Rankings Table: ranks 4–10 (qualified only) ── */}
+            {visibility.tableEntries.length > 0 && (
+              <section className="mb-8">
+                <h2 className="text-center text-xs font-bold text-muted uppercase tracking-[0.2em] mb-6">
+                  Rankings (#4 – #10)
+                </h2>
+
+                <div className="rounded-xl border border-border overflow-hidden bg-surface-1">
+                  {/* Table header */}
+                  <div className="grid grid-cols-12 items-center px-4 py-3 border-b border-border bg-surface-2/60">
+                    <span className="col-span-1 text-[10px] font-bold text-muted uppercase tracking-widest">
+                      Rank
+                    </span>
+                    <span className="col-span-5 text-[10px] font-bold text-muted uppercase tracking-widest">
+                      Student
+                    </span>
+                    <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
+                      Lessons
+                    </span>
+                    <span className="hidden sm:block col-span-2 text-center text-[10px] font-bold text-muted uppercase tracking-widest">
+                      Streak
+                    </span>
+                    <span className="col-span-6 sm:col-span-2 text-right text-[10px] font-bold text-muted uppercase tracking-widest">
+                      Points
+                    </span>
+                  </div>
+
+                  {/* Rows */}
+                  <div className="divide-y divide-border/50">
+                    {visibility.tableEntries.map((entry) => (
+                      <RankingRow key={entry.userId} entry={entry} />
+                    ))}
+                  </div>
+                </div>
+
+                <p className="text-xs text-muted text-center mt-3">
+                  Showing Top 10 — only learners with 3+ points are ranked
+                </p>
+              </section>
+            )}
+
+            {/* ── Your Ranking — shown only when not in Top 10 ── */}
+            {!visibility.currentUserInTop10 && currentUserEntry && (
+              <section className="mb-8">
+                <h2 className="text-center text-xs font-bold text-muted uppercase tracking-[0.2em] mb-4">
+                  Your Ranking
+                </h2>
+                <MyRankingCard entry={currentUserEntry} />
+              </section>
+            )}
+          </>
         )}
       </main>
     </div>
