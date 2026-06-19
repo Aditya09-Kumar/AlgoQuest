@@ -91,7 +91,8 @@ function TopNav({
             </Link>
           </div>
         </div>
-         {/* Right: user avatar + dropdown */}
+
+        {/* Right: user avatar + dropdown */}
         <div className="relative shrink-0" ref={dropdownRef}>
           <button
             id="user-menu-btn"
