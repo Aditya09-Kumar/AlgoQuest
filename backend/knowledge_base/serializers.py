@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import KnowledgeBase, KnowledgeBaseArticle
+from .models import KnowledgeBase, KnowledgeBaseSection, KnowledgeBaseArticle
 
 
 class KnowledgeBaseArticleSerializer(serializers.ModelSerializer):
@@ -18,12 +18,12 @@ class KnowledgeBaseArticleSerializer(serializers.ModelSerializer):
         }
 
 
-class KnowledgeBaseSerializer(serializers.ModelSerializer):
+class KnowledgeBaseSectionSerializer(serializers.ModelSerializer):
     articles = serializers.SerializerMethodField()
 
     class Meta:
-        model = KnowledgeBase
-        fields = ['id', 'title', 'description', 'articles']
+        model = KnowledgeBaseSection
+        fields = ['id', 'title', 'order', 'articles']
 
     def get_articles(self, obj):
         qs = obj.articles.filter(is_published=True).order_by('order', 'created_at')
@@ -33,6 +33,26 @@ class KnowledgeBaseSerializer(serializers.ModelSerializer):
         return {
             'id': instance.id,
             'title': instance.title,
-            'description': instance.description,
+            'order': instance.order,
             'articles': self.get_articles(instance),
+        }
+
+
+class KnowledgeBaseSerializer(serializers.ModelSerializer):
+    sections = serializers.SerializerMethodField()
+
+    class Meta:
+        model = KnowledgeBase
+        fields = ['id', 'title', 'description', 'sections']
+
+    def get_sections(self, obj):
+        qs = obj.sections.filter(is_active=True).order_by('order', 'created_at')
+        return KnowledgeBaseSectionSerializer(qs, many=True).data
+
+    def to_representation(self, instance):
+        return {
+            'id': instance.id,
+            'title': instance.title,
+            'description': instance.description,
+            'sections': self.get_sections(instance),
         }

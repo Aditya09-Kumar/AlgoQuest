@@ -26,10 +26,33 @@ class KnowledgeBase(models.Model):
         return f'Knowledge Base — {self.cohort.name}'
 
 
-class KnowledgeBaseArticle(models.Model):
-    """A single article/document inside a knowledge base."""
+class KnowledgeBaseSection(models.Model):
+    """A module/section grouping articles inside a knowledge base."""
     knowledge_base = models.ForeignKey(
         KnowledgeBase,
+        on_delete=models.CASCADE,
+        related_name='sections',
+    )
+    title = models.CharField(max_length=255)
+    order = models.PositiveIntegerField(default=0, help_text='Display order — lower number appears first.')
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        db_table = 'knowledge_base_sections'
+        verbose_name = 'Section'
+        verbose_name_plural = 'Sections'
+        ordering = ['order', 'created_at']
+
+    def __str__(self):
+        return f'{self.knowledge_base.cohort.name} — {self.title}'
+
+
+class KnowledgeBaseArticle(models.Model):
+    """A single article/document inside a knowledge base section."""
+    section = models.ForeignKey(
+        KnowledgeBaseSection,
         on_delete=models.CASCADE,
         related_name='articles',
     )
@@ -53,4 +76,4 @@ class KnowledgeBaseArticle(models.Model):
         ordering = ['order', 'created_at']
 
     def __str__(self):
-        return f'{self.knowledge_base.cohort.name} — {self.title}'
+        return f'{self.section.knowledge_base.cohort.name} — {self.section.title} — {self.title}'
