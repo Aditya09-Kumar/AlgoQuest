@@ -48,3 +48,14 @@ class LoginSerializer(serializers.Serializer):
     """Serializer for user login."""
     email = serializers.EmailField()
     password = serializers.CharField(write_only=True)
+
+
+class RequestOTPSerializer(serializers.Serializer):
+    """Serializer for requesting a login OTP. No account creation happens here."""
+    email = serializers.EmailField()
+
+
+class VerifyOTPSerializer(serializers.Serializer):
+    """Serializer for verifying a login OTP."""
+    email = serializers.EmailField()
+    otp = serializers.CharField(max_length=12, write_only=True)

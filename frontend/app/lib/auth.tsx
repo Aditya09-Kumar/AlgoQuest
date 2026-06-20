@@ -10,6 +10,8 @@ export interface AuthContextValue {
   login: (email: string, password: string) => Promise<void>;
   signup: (name: string, email: string, phone: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  requestOtp: (email: string) => Promise<{ message: string }>;
+  loginWithOtp: (email: string, otp: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -53,6 +55,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setUser(response.user);
   }, []);
 
+  const requestOtp = useCallback(async (email: string) => {
+    return api.requestLoginOtp(email);
+  }, []);
+
+  const loginWithOtp = useCallback(async (email: string, otp: string) => {
+    const response = await api.verifyLoginOtp(email, otp);
+    localStorage.setItem(AUTH_TOKEN_KEY, response.token);
+    setUser(response.user);
+  }, []);
+
   const logout = useCallback(async () => {
     try {
       await api.logout();
@@ -73,6 +85,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         login,
         signup,
         logout,
+        requestOtp,
+        loginWithOtp,
       }}
     >
       {children}
