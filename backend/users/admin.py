@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from import_export import resources
 from import_export.admin import ImportExportMixin
-from .models import User, LoginAttempt
+from .models import User, LoginAttempt, LoginOTP
 
 
 class UserResource(resources.ModelResource):
@@ -45,3 +45,19 @@ class LoginAttemptAdmin(admin.ModelAdmin):
         for record in queryset:
             record.reset()
         self.message_user(request, f'Unlocked {count} account(s) successfully.')
+
+
+@admin.register(LoginOTP)
+class LoginOTPAdmin(admin.ModelAdmin):
+    list_display = ('user', 'created_at', 'expires_at', 'used', 'attempts', 'is_valid_now')
+    list_filter = ('used',)
+    search_fields = ('user__email',)
+    readonly_fields = ('user', 'code_hash', 'created_at', 'expires_at', 'used', 'attempts')
+    ordering = ('-created_at',)
+
+    @admin.display(boolean=True, description='Valid now?')
+    def is_valid_now(self, obj):
+        return obj.is_valid()
+
+    def has_add_permission(self, request):
+        return False

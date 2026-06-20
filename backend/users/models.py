@@ -1,3 +1,6 @@
+import hashlib
+import hmac
+import secrets
 import uuid
 from datetime import timedelta
 
@@ -71,3 +74,47 @@ class LoginAttempt(models.Model):
     class Meta:
         verbose_name = "Login Attempt"
         verbose_name_plural = "Login Attempts"
+
+
+def generate_otp_code():
+    """Generate a random numeric OTP code, zero-padded to OTP_LENGTH digits."""
+    length = settings.OTP_LENGTH
+    code = secrets.randbelow(10 ** length)
+    return str(code).zfill(length)
+
+
+def hash_otp_code(code):
+    """HMAC-SHA256 hash of an OTP code, keyed by SECRET_KEY. Never store the raw code."""
+    return hmac.new(
+        settings.SECRET_KEY.encode(), code.encode(), hashlib.sha256
+    ).hexdigest()
+
+
+class LoginOTP(models.Model):
+    """One-time password issued for email-based login, as an alternative to password login."""
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='login_otps'
+    )
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+
+    def is_valid(self):
+        return (
+            not self.used
+            and timezone.now() <= self.expires_at
+            and self.attempts < settings.OTP_MAX_ATTEMPTS
+        )
+
+    def matches(self, code):
+        return hmac.compare_digest(self.code_hash, hash_otp_code(code))
+
+    def __str__(self):
+        return f"OTP for {self.user.email} (created {self.created_at})"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Login OTP"
+        verbose_name_plural = "Login OTPs"
