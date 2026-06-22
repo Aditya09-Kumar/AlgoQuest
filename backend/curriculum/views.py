@@ -267,15 +267,38 @@ def lesson_discussion(request, cohort_slug, lesson_id):
     )
 
 
-@api_view(['DELETE'])
+@api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_lesson_post(request, cohort_slug, lesson_id, post_id):
-    try:
-        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
-    except LessonPost.DoesNotExist:
-        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
-    post.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+def edit_or_delete_lesson_post(request, cohort_slug, lesson_id, post_id):
+    # Admins can act on any post; students only on their own
+    if request.user.is_staff:
+        try:
+            post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id)
+        except LessonPost.DoesNotExist:
+            return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+    else:
+        try:
+            post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
+        except LessonPost.DoesNotExist:
+            # Return 404 (not 403) to avoid leaking whether the post exists
+            return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        post.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    # PATCH — edit content
+    content = request.data.get('content', '').strip()
+    if not content:
+        return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
+    if len(content) > 5000:
+        return Response({'error': 'content too long (max 5000 characters)'}, status=status.HTTP_400_BAD_REQUEST)
+
+    post.content = content
+    post.save()  # auto_now=True on updated_at reflects the edit timestamp
+    return Response(
+        {'post': LessonPostSerializer(post, context={'request': request}).data}
+    )
 
 
 @api_view(['POST'])
@@ -305,15 +328,37 @@ def lesson_post_reply(request, cohort_slug, lesson_id, post_id):
     )
 
 
-@api_view(['DELETE'])
+@api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
-def delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_id):
-    try:
-        reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
-    except LessonReply.DoesNotExist:
-        return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
-    reply.delete()
-    return Response(status=status.HTTP_204_NO_CONTENT)
+def edit_or_delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_id):
+    # Admins can act on any reply; students only on their own
+    if request.user.is_staff:
+        try:
+            reply = LessonReply.objects.get(id=reply_id, post_id=post_id)
+        except LessonReply.DoesNotExist:
+            return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+    else:
+        try:
+            reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
+        except LessonReply.DoesNotExist:
+            return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if request.method == 'DELETE':
+        reply.delete()
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+    # PATCH — edit content
+    content = request.data.get('content', '').strip()
+    if not content:
+        return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
+    if len(content) > 5000:
+        return Response({'error': 'content too long (max 5000 characters)'}, status=status.HTTP_400_BAD_REQUEST)
+
+    reply.content = content
+    reply.save()
+    return Response(
+        {'reply': LessonReplySerializer(reply, context={'request': request}).data}
+    )
 
 
 @api_view(['POST'])

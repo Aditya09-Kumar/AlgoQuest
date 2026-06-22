@@ -10,6 +10,7 @@ import {
   type CurriculumEmbed,
   type VideoNote,
   type LessonPost,
+  type LessonReply,
 } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
@@ -922,6 +923,19 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [replying, setReplying] = useState(false);
+  // Edit state
+  const [editingPostId, setEditingPostId] = useState<number | null>(null);
+  const [editPostContent, setEditPostContent] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
+  const [editReplyContent, setEditReplyContent] = useState("");
+  const [savingReplyEdit, setSavingReplyEdit] = useState(false);
+  // Delete confirmation state
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { type: "post"; postId: number }
+    | { type: "reply"; postId: number; replyId: number }
+    | null
+  >(null);
 
   useEffect(() => {
     setLoading(true);
@@ -994,6 +1008,103 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
       )
     );
   };
+
+  const handleStartEditPost = (post: LessonPost) => {
+    setEditingPostId(post.id);
+    setEditPostContent(post.content);
+    setReplyingTo(null);
+  };
+
+  const handleSaveEditPost = async (postId: number) => {
+    if (!editPostContent.trim()) return;
+    setSavingEdit(true);
+    try {
+      const { post } = await api.editPost(cohortSlug, lessonId, postId, editPostContent.trim());
+      setPosts((prev) => prev.map((p) => (p.id === postId ? post : p)));
+      setEditingPostId(null);
+    } catch {
+      // keep editing state open so user can retry
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleStartEditReply = (reply: LessonReply) => {
+    setEditingReplyId(reply.id);
+    setEditReplyContent(reply.content);
+  };
+
+  const handleSaveEditReply = async (postId: number, replyId: number) => {
+    if (!editReplyContent.trim()) return;
+    setSavingReplyEdit(true);
+    try {
+      const { reply } = await api.editReply(cohortSlug, lessonId, postId, replyId, editReplyContent.trim());
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? { ...p, replies: p.replies.map((r) => (r.id === replyId ? reply : r)) }
+            : p
+        )
+      );
+      setEditingReplyId(null);
+    } catch {
+      // keep editing state open so user can retry
+    } finally {
+      setSavingReplyEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+  if (!confirmDelete) return;
+
+  const deleteData = confirmDelete;
+
+  // Close modal immediately
+  setConfirmDelete(null);
+
+  // Remove from UI immediately
+  if (deleteData.type === "post") {
+    setPosts((prev) =>
+      prev.filter((p) => p.id !== deleteData.postId)
+    );
+
+    try {
+      await api.deletePost(
+        cohortSlug,
+        lessonId,
+        deleteData.postId
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  } else {
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === deleteData.postId
+          ? {
+              ...p,
+              replies: p.replies.filter(
+                (r) => r.id !== deleteData.replyId
+              ),
+              replyCount: p.replyCount - 1,
+            }
+          : p
+      )
+    );
+
+    try {
+      await api.deleteReply(
+        cohortSlug,
+        lessonId,
+        deleteData.postId,
+        deleteData.replyId
+      );
+    } catch (err) {
+      console.error(err);
+    }
+  }
+};
+
 
   return (
     <div>
@@ -1071,7 +1182,39 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                             )}
                             <span className="text-xs text-muted ml-auto">{timeAgo(post.createdAt)}</span>
                           </div>
-                          <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+                          {editingPostId === post.id ? (
+                            <div className="space-y-2 mt-1">
+                              <textarea
+                                autoFocus
+                                value={editPostContent}
+                                onChange={(e) => setEditPostContent(e.target.value)}
+                                rows={3}
+                                className="w-full text-sm bg-background border border-primary/50 rounded-md px-3 py-2 text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSaveEditPost(post.id);
+                                  if (e.key === "Escape") setEditingPostId(null);
+                                }}
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <button
+                                  onClick={() => setEditingPostId(null)}
+                                  className="text-xs text-muted hover:text-foreground px-2 py-1 rounded border border-border"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  onClick={() => handleSaveEditPost(post.id)}
+                                  disabled={!editPostContent.trim() || savingEdit}
+                                  className="flex items-center gap-1 text-xs font-medium bg-primary text-white px-3 py-1 rounded disabled:opacity-50"
+                                >
+                                  {savingEdit ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                                  Save
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+                          )}
                         </div>
                       </div>
 
@@ -1108,13 +1251,26 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                           </button>
                         )}
 
+                        {post.isEdited && editingPostId !== post.id && (
+                          <span className="text-[10px] text-muted italic">edited</span>
+                        )}
                         {post.isOwn && (
-                          <button
-                            onClick={() => handleDeletePost(post.id)}
-                            className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            <button
+                              onClick={() => handleStartEditPost(post)}
+                              className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors"
+                              title="Edit post"
+                            >
+                              <PenLine className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setConfirmDelete({ type: "post", postId: post.id })}
+                              className="flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors"
+                              title="Delete post"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -1164,16 +1320,61 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                                 <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                                   <span className="text-xs font-medium text-foreground">{reply.authorName}</span>
                                   <span className="text-xs text-muted">{timeAgo(reply.createdAt)}</span>
+                                  {reply.isEdited && editingReplyId !== reply.id && (
+                                    <span className="text-[10px] text-muted italic">edited</span>
+                                  )}
                                   {reply.isOwn && (
-                                    <button
-                                      onClick={() => handleDeleteReply(post.id, reply.id)}
-                                      className="ml-auto opacity-0 group-hover:opacity-100 text-muted hover:text-red-500 transition-all"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
+                                    <div className="ml-auto flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                                      <button
+                                        onClick={() => handleStartEditReply(reply)}
+                                        className="text-muted hover:text-primary transition-colors"
+                                        title="Edit reply"
+                                      >
+                                        <PenLine className="w-3 h-3" />
+                                      </button>
+                                      <button
+                                        onClick={() => setConfirmDelete({ type: "reply", postId: post.id, replyId: reply.id })}
+                                        className="text-muted hover:text-red-500 transition-colors"
+                                        title="Delete reply"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
                                   )}
                                 </div>
-                                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{reply.content}</p>
+                                {editingReplyId === reply.id ? (
+                                  <div className="space-y-2 mt-1">
+                                    <textarea
+                                      autoFocus
+                                      value={editReplyContent}
+                                      onChange={(e) => setEditReplyContent(e.target.value)}
+                                      rows={2}
+                                      className="w-full text-sm bg-background border border-primary/50 rounded-md px-3 py-2 text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSaveEditReply(post.id, reply.id);
+                                        if (e.key === "Escape") setEditingReplyId(null);
+                                      }}
+                                    />
+                                    <div className="flex gap-2 justify-end">
+                                      <button
+                                        onClick={() => setEditingReplyId(null)}
+                                        className="text-xs text-muted hover:text-foreground px-2 py-1 rounded border border-border"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        onClick={() => handleSaveEditReply(post.id, reply.id)}
+                                        disabled={!editReplyContent.trim() || savingReplyEdit}
+                                        className="flex items-center gap-1 text-xs font-medium bg-primary text-white px-3 py-1 rounded disabled:opacity-50"
+                                      >
+                                        {savingReplyEdit ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                                        Save
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{reply.content}</p>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -1188,6 +1389,36 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
             </div>
           </div>
         </>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-surface-1 border border-border rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
+            <h3 className="text-base font-semibold text-foreground mb-2">
+              Delete {confirmDelete.type === "post" ? "Comment" : "Reply"}?
+            </h3>
+            <p className="text-sm text-muted mb-6">
+              This action cannot be undone.
+              {confirmDelete.type === "post" &&
+                " All replies will also be deleted."}
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="text-sm text-muted hover:text-foreground px-4 py-2 rounded-lg border border-border transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                className="text-sm font-medium bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

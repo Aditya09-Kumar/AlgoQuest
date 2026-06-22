@@ -1,3 +1,4 @@
+from datetime import timedelta
 from rest_framework import serializers
 from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply
 from progress.models import LessonProgress
@@ -176,10 +177,12 @@ class LessonReplySerializer(serializers.ModelSerializer):
     authorInitials = serializers.SerializerMethodField()
     isOwn = serializers.SerializerMethodField()
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+    updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
+    isEdited = serializers.SerializerMethodField()
 
     class Meta:
         model = LessonReply
-        fields = ('id', 'content', 'authorName', 'authorInitials', 'isOwn', 'createdAt')
+        fields = ('id', 'content', 'authorName', 'authorInitials', 'isOwn', 'createdAt', 'updatedAt', 'isEdited')
 
     def get_authorName(self, obj):
         return obj.user.get_full_name().strip() or obj.user.username
@@ -190,6 +193,9 @@ class LessonReplySerializer(serializers.ModelSerializer):
     def get_isOwn(self, obj):
         request = self.context.get('request')
         return bool(request and request.user.is_authenticated and obj.user_id == request.user.pk)
+
+    def get_isEdited(self, obj):
+        return (obj.updated_at - obj.created_at) > timedelta(seconds=5)
 
 
 class LessonPostSerializer(serializers.ModelSerializer):
@@ -202,12 +208,15 @@ class LessonPostSerializer(serializers.ModelSerializer):
     replyCount = serializers.SerializerMethodField()
     replies = LessonReplySerializer(many=True, read_only=True)
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
+    updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
+    isEdited = serializers.SerializerMethodField()
 
     class Meta:
         model = LessonPost
         fields = (
             'id', 'content', 'authorName', 'authorInitials', 'isOwn',
-            'isPinned', 'upvoteCount', 'hasUpvoted', 'replyCount', 'replies', 'createdAt',
+            'isPinned', 'upvoteCount', 'hasUpvoted', 'replyCount', 'replies',
+            'createdAt', 'updatedAt', 'isEdited',
         )
 
     def get_authorName(self, obj):
@@ -231,6 +240,9 @@ class LessonPostSerializer(serializers.ModelSerializer):
 
     def get_replyCount(self, obj):
         return obj.replies.count()
+
+    def get_isEdited(self, obj):
+        return (obj.updated_at - obj.created_at) > timedelta(seconds=5)
 
 
 class ModuleAdminSerializer(serializers.ModelSerializer):
