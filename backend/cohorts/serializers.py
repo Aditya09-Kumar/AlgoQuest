@@ -115,7 +115,7 @@ class CohortSerializer(serializers.ModelSerializer):
             'heroVideoUrl': instance.hero_video_url or None,
             'duration': instance.duration,
             'level': instance.level,
-            'enrolledCount': instance.enrolled_count,
+            'enrolledCount': instance.enrollments.filter(status='active').count(),
             'startDate': instance.start_date,
             'price': float(instance.price),
             'originalPrice': float(instance.original_price),

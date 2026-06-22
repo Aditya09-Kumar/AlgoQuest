@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { useToast } from "~/lib/toast";
+
+const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
 interface LoginFormProps {
   onSuccess?: () => void;
@@ -13,15 +15,37 @@ interface LoginFormProps {
 }
 
 export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
-  const { login } = useAuth();
+  const { login, requestOtp, loginWithOtp } = useAuth();
   const toast = useToast();
+  const [loginMethod, setLoginMethod] = useState<"password" | "otp">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
 
-  const handleSubmit = async (e: FormEvent) => {
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState("");
+  const [otpCooldown, setOtpCooldown] = useState(0);
+
+  useEffect(() => {
+    if (otpCooldown <= 0) return;
+    const timer = setInterval(() => setOtpCooldown((s) => Math.max(0, s - 1)), 1000);
+    return () => clearInterval(timer);
+  }, [otpCooldown]);
+
+  const switchToOtp = () => {
+    setLoginMethod("otp");
+    setOtpSent(false);
+    setOtpCode("");
+  };
+
+  const switchToPassword = () => {
+    setLoginMethod("password");
+    setOtpSent(false);
+    setOtpCode("");
+  };
+
+  const handlePasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
@@ -36,8 +60,106 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
     }
   };
 
+  const handleSendOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!email || otpCooldown > 0) return;
+    setIsLoading(true);
+
+    try {
+      await requestOtp(email);
+      toast.success("If an account exists with that email, a code has been sent.");
+      setOtpSent(true);
+      setOtpCooldown(OTP_RESEND_COOLDOWN_SECONDS);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Couldn't send code. Try again.");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerifyOtp = async (e: FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      await loginWithOtp(email, otpCode);
+      toast.success("Welcome back!");
+      onSuccess?.();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Invalid or expired code");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (loginMethod === "otp") {
+    return (
+      <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-4">
+        <Input
+          type="email"
+          label="Email"
+          placeholder="you@example.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+          autoComplete="email"
+          disabled={otpSent}
+        />
+
+        {otpSent && (
+          <Input
+            type="text"
+            label="One-time code"
+            placeholder="6-digit code"
+            value={otpCode}
+            onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, ""))}
+            required
+            autoComplete="one-time-code"
+            inputMode="numeric"
+          />
+        )}
+
+        <Button type="submit" className="w-full" loading={isLoading}>
+          {otpSent ? "Verify & Sign in" : "Send code"}
+        </Button>
+
+        {otpSent && (
+          <button
+            type="button"
+            onClick={handleSendOtp}
+            disabled={otpCooldown > 0 || isLoading}
+            className="w-full text-center text-xs text-muted hover:text-foreground transition-colors disabled:opacity-50"
+          >
+            {otpCooldown > 0 ? `Resend code in ${otpCooldown}s` : "Resend code"}
+          </button>
+        )}
+
+        <p className="text-center text-sm text-muted">
+          <button
+            type="button"
+            onClick={switchToPassword}
+            className="text-primary hover:underline font-medium"
+          >
+            Use password instead
+          </button>
+        </p>
+
+        <p className="text-center text-sm text-muted">
+          Don't have an account?{" "}
+          <button
+            type="button"
+            onClick={onSwitchToSignup}
+            className="text-primary hover:underline font-medium"
+          >
+            Sign up
+          </button>
+        </p>
+      </form>
+    );
+  }
+
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handlePasswordSubmit} className="space-y-4">
 
       <Input
         type="email"
@@ -88,6 +210,16 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
       <Button type="submit" className="w-full" loading={isLoading}>
         Sign In
       </Button>
+
+      <p className="text-center text-sm text-muted">
+        <button
+          type="button"
+          onClick={switchToOtp}
+          className="text-primary hover:underline font-medium"
+        >
+          Use a one-time code instead
+        </button>
+      </p>
 
       <p className="text-center text-sm text-muted">
         Don't have an account?{" "}

@@ -1,17 +1,32 @@
 import logging
 import uuid
+from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth import authenticate, get_user_model
-from django.core.mail import send_mail
+from django.core.mail import get_connection, send_mail
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import PasswordResetToken, LoginAttempt, MAX_LOGIN_ATTEMPTS
-from .serializers import UserSerializer, SignupSerializer, LoginSerializer
+from .models import (
+    PasswordResetToken,
+    LoginAttempt,
+    LoginOTP,
+    MAX_LOGIN_ATTEMPTS,
+    generate_otp_code,
+    hash_otp_code,
+)
+from .serializers import (
+    UserSerializer,
+    SignupSerializer,
+    LoginSerializer,
+    RequestOTPSerializer,
+    VerifyOTPSerializer,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -219,3 +234,173 @@ def reset_password_view(request):
     reset_token.save()
 
     return Response({'message': 'Password reset successfully.'})
+
+
+def _send_otp_email(user, code):
+    """Send an OTP login code from the dedicated OTP mailbox."""
+    first_name = user.first_name or user.email.split('@')[0]
+
+    plain_body = (
+        f"Hi {first_name},\n\n"
+        f"Your AlgoUniversity login code is: {code}\n\n"
+        f"It expires in {settings.OTP_EXPIRY_MINUTES} minutes. "
+        f"If you did not request this, you can safely ignore this email."
+    )
+
+    html_body = f"""<!DOCTYPE html>
+<html>
+<body style="margin:0;padding:0;background:#0f0f0f;font-family:Arial,sans-serif;color:#e5e5e5;">
+  <table width="100%" cellpadding="0" cellspacing="0">
+    <tr><td align="center" style="padding:40px 16px;">
+      <table width="480" cellpadding="0" cellspacing="0" style="background:#1a1a1a;border-radius:12px;overflow:hidden;">
+        <tr><td style="padding:32px 40px 24px;">
+          <h1 style="margin:0 0 8px;font-size:22px;color:#ffffff;">AlgoUniversity</h1>
+          <p style="margin:0 0 24px;font-size:14px;color:#888;">Your Login Code</p>
+          <p style="margin:0 0 16px;font-size:15px;">Hi {first_name},</p>
+          <p style="margin:0 0 20px;font-size:15px;line-height:1.6;">
+            Use this code to sign in to AlgoUniversity:
+          </p>
+          <p style="margin:0 0 20px;font-size:32px;font-weight:700;letter-spacing:6px;color:#6366f1;">
+            {code}
+          </p>
+          <p style="margin:0;font-size:13px;color:#666;line-height:1.6;">
+            This code expires in {settings.OTP_EXPIRY_MINUTES} minutes. If you didn't request this, you can
+            safely ignore this email.
+          </p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>"""
+
+    connection = get_connection(
+        host=settings.OTP_EMAIL_HOST,
+        port=settings.OTP_EMAIL_PORT,
+        username=settings.OTP_EMAIL_HOST_USER,
+        password=settings.OTP_EMAIL_HOST_PASSWORD,
+        use_tls=settings.OTP_EMAIL_USE_TLS,
+    )
+    send_mail(
+        subject='Your AlgoUniversity login code',
+        message=plain_body,
+        from_email=settings.OTP_FROM_EMAIL,
+        recipient_list=[user.email],
+        html_message=html_body,
+        fail_silently=False,
+        connection=connection,
+    )
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def request_otp_view(request):
+    """Request a login OTP for an existing account. Always returns the same generic
+    response regardless of whether the email exists, is locked, or is rate-limited,
+    to avoid leaking account existence."""
+    serializer = RequestOTPSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+    _SAFE_RESPONSE = Response(
+        {'message': 'If an account with that email exists, a login code has been sent.'}
+    )
+
+    email = serializer.validated_data['email'].lower()
+    user = User.objects.filter(email=email).first()
+    if user is None:
+        return _SAFE_RESPONSE
+
+    attempt_record = LoginAttempt.objects.filter(email=email).first()
+    if attempt_record and attempt_record.is_locked():
+        return _SAFE_RESPONSE
+
+    now = timezone.now()
+    last_otp = LoginOTP.objects.filter(user=user).order_by('-created_at').first()
+    if last_otp and now < last_otp.created_at + timedelta(seconds=settings.OTP_RESEND_COOLDOWN_SECONDS):
+        return _SAFE_RESPONSE
+
+    recent_count = LoginOTP.objects.filter(
+        user=user, created_at__gte=now - timedelta(hours=1)
+    ).count()
+    if recent_count >= settings.OTP_MAX_REQUESTS_PER_HOUR:
+        return _SAFE_RESPONSE
+
+    LoginOTP.objects.filter(user=user, used=False).update(used=True)
+
+    code = generate_otp_code()
+    LoginOTP.objects.create(
+        user=user,
+        code_hash=hash_otp_code(code),
+        expires_at=now + timedelta(minutes=settings.OTP_EXPIRY_MINUTES),
+    )
+
+    try:
+        _send_otp_email(user, code)
+    except Exception:
+        logger.exception("Failed to send OTP email to %s", user.email)
+
+    return _SAFE_RESPONSE
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def verify_otp_view(request):
+    """Verify a login OTP and return the same JWT response as password login."""
+    serializer = VerifyOTPSerializer(data=request.data)
+    if not serializer.is_valid():
+        return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+    email = serializer.validated_data['email'].lower()
+    otp = serializer.validated_data['otp']
+
+    _INVALID_RESPONSE = Response(
+        {'error': 'Invalid or expired code.'}, status=status.HTTP_400_BAD_REQUEST
+    )
+
+    attempt_record = LoginAttempt.objects.filter(email=email).first()
+    if attempt_record and attempt_record.is_locked():
+        locked_until = attempt_record.locked_until.strftime('%Y-%m-%d %H:%M UTC')
+        return Response(
+            {
+                'error': (
+                    'Account locked due to too many failed login attempts. '
+                    f'Access is restricted until {locked_until}. '
+                    'Please contact the team to unlock your account.'
+                ),
+                'locked': True,
+                'locked_until': attempt_record.locked_until,
+            },
+            status=status.HTTP_429_TOO_MANY_REQUESTS,
+        )
+
+    user = User.objects.filter(email=email).first()
+    if user is None:
+        return _INVALID_RESPONSE
+
+    otp_record = LoginOTP.objects.filter(user=user).order_by('-created_at').first()
+    if otp_record is None or not otp_record.is_valid():
+        return _INVALID_RESPONSE
+
+    if not otp_record.matches(otp):
+        otp_record.attempts += 1
+        otp_record.save(update_fields=['attempts'])
+        remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
+        if remaining <= 0:
+            return _INVALID_RESPONSE
+        return Response(
+            {'error': f'Invalid code. {remaining} attempt(s) remaining before this code is invalidated.'},
+            status=status.HTTP_400_BAD_REQUEST,
+        )
+
+    otp_record.used = True
+    otp_record.save(update_fields=['used'])
+
+    if attempt_record:
+        attempt_record.reset()
+
+    refresh = RefreshToken.for_user(user)
+    return Response({
+        'user': UserSerializer(user).data,
+        'token': str(refresh.access_token),
+    })

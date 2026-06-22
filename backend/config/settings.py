@@ -207,6 +207,22 @@ EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
 DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AlgoElevate <noreply@algoelevate.ai>')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
+# Dedicated mailbox for OTP login emails (falls back to the main email
+# account above if not set, so dev/console backend keeps working untouched).
+OTP_EMAIL_HOST = os.getenv('OTP_EMAIL_HOST', EMAIL_HOST)
+OTP_EMAIL_PORT = int(os.getenv('OTP_EMAIL_PORT', str(EMAIL_PORT)))
+OTP_EMAIL_USE_TLS = os.getenv('OTP_EMAIL_USE_TLS', str(EMAIL_USE_TLS)).lower() == 'true'
+OTP_EMAIL_HOST_USER = os.getenv('OTP_EMAIL_HOST_USER', EMAIL_HOST_USER)
+OTP_EMAIL_HOST_PASSWORD = os.getenv('OTP_EMAIL_HOST_PASSWORD', EMAIL_HOST_PASSWORD)
+OTP_FROM_EMAIL = os.getenv('OTP_FROM_EMAIL', DEFAULT_FROM_EMAIL)
+
+# OTP login settings
+OTP_LENGTH = int(os.getenv('OTP_LENGTH', '6'))
+OTP_EXPIRY_MINUTES = int(os.getenv('OTP_EXPIRY_MINUTES', '5'))
+OTP_MAX_ATTEMPTS = int(os.getenv('OTP_MAX_ATTEMPTS', '5'))
+OTP_RESEND_COOLDOWN_SECONDS = int(os.getenv('OTP_RESEND_COOLDOWN_SECONDS', '60'))
+OTP_MAX_REQUESTS_PER_HOUR = int(os.getenv('OTP_MAX_REQUESTS_PER_HOUR', '5'))
+
 SECURITY_ADMIN_EMAILS = [
     e.strip() for e in os.getenv('SECURITY_ADMIN_EMAILS', '').split(',') if e.strip()
 ]

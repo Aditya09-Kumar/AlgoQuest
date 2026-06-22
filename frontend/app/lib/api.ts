@@ -521,6 +521,26 @@ export const api = {
     });
   },
 
+  /**
+   * Request a login OTP be sent to an existing account's email
+   */
+  async requestLoginOtp(email: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/api/auth/otp/request", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  /**
+   * Verify a login OTP and sign in
+   */
+  async verifyLoginOtp(email: string, otp: string): Promise<AuthResponse> {
+    return apiFetch<AuthResponse>("/api/auth/otp/verify", {
+      method: "POST",
+      body: JSON.stringify({ email, otp }),
+    });
+  },
+
   async submitMCQ(
     _cohortSlug: string,
     lessonId: number,
