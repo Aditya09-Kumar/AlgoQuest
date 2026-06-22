@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
 
 export type ThemePreset = "rose" | "red-500" | "red-600" | "crimson";
+export type ColorMode = "dark" | "light";
 
 export interface ThemeColors {
   primary: string;
@@ -35,36 +36,51 @@ interface ThemeContextValue {
   theme: ThemePreset;
   setTheme: (theme: ThemePreset) => void;
   colors: ThemeColors;
+  colorMode: ColorMode;
+  toggleColorMode: () => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 const STORAGE_KEY = "algoquest-theme";
+const COLOR_MODE_KEY = "algoquest-color-mode";
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const [theme, setThemeState] = useState<ThemePreset>("red-500");
+  const [colorMode, setColorMode] = useState<ColorMode>("dark");
 
   useEffect(() => {
-    // Load theme from localStorage on mount
     const stored = localStorage.getItem(STORAGE_KEY) as ThemePreset | null;
     if (stored && themePresets[stored]) {
       setThemeState(stored);
     }
+
+    const storedMode = localStorage.getItem(COLOR_MODE_KEY) as ColorMode | null;
+    if (storedMode === "light" || storedMode === "dark") {
+      setColorMode(storedMode);
+    }
   }, []);
 
   useEffect(() => {
-    // Update data-theme attribute on document
     document.documentElement.setAttribute("data-theme", theme);
-    // Persist to localStorage
     localStorage.setItem(STORAGE_KEY, theme);
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.setAttribute("data-color-mode", colorMode);
+    localStorage.setItem(COLOR_MODE_KEY, colorMode);
+  }, [colorMode]);
 
   const setTheme = (newTheme: ThemePreset) => {
     setThemeState(newTheme);
   };
 
+  const toggleColorMode = () => {
+    setColorMode((prev) => (prev === "dark" ? "light" : "dark"));
+  };
+
   return (
-    <ThemeContext.Provider value={{ theme, setTheme, colors: themePresets[theme] }}>
+    <ThemeContext.Provider value={{ theme, setTheme, colors: themePresets[theme], colorMode, toggleColorMode }}>
       {children}
     </ThemeContext.Provider>
   );

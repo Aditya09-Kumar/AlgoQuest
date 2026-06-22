@@ -2,12 +2,13 @@
 
 import { useState, useEffect } from "react";
 import { motion } from "motion/react";
-import { LogIn } from "lucide-react";
+import { LogIn, Sun, Moon } from "lucide-react";
 import { Link } from "react-router";
 import { Button, Container } from "~/components/ui";
 import { CountdownTimer } from "./CountdownTimer";
 import { useAuth } from "~/lib/auth";
 import { UserMenu } from "~/components/auth";
+import { useTheme } from "~/lib/theme";
 
 interface StickyHeaderProps {
   logo?: React.ReactNode;
@@ -26,6 +27,7 @@ export function StickyHeader({
 }: StickyHeaderProps) {
   const [scrollVisible, setScrollVisible] = useState(false);
   const { isAuthenticated, isLoading } = useAuth();
+  const { colorMode, toggleColorMode } = useTheme();
 
   useEffect(() => {
     if (alwaysVisible) return;
@@ -48,7 +50,7 @@ export function StickyHeader({
       initial={{ y: -100, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
       transition={{ duration: 0.3 }}
-      className="fixed top-0 left-0 right-0 z-50 bg-surface-1/80 backdrop-blur-lg border-b border-border"
+      className="fixed top-0 left-0 right-0 z-50 bg-zinc-900/90 backdrop-blur-lg border-b border-zinc-800"
     >
       <Container>
         <div className="flex items-center justify-between h-16">
@@ -81,8 +83,15 @@ export function StickyHeader({
             )}
           </div>
 
-          {/* Auth */}
-          <div className="flex items-center gap-3">
+          {/* Auth — force-dark so these always render with dark vars (nav is always dark) */}
+          <div className="force-dark flex items-center gap-3">
+            <button
+              onClick={toggleColorMode}
+              aria-label="Toggle color mode"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+            >
+              {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
             {!isLoading && (
               isAuthenticated ? (
                 <UserMenu />

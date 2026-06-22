@@ -75,9 +75,9 @@ function TopNav({
     "text-foreground bg-secondary rounded-md px-3 py-1.5";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
+    <header className="force-dark sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
       {/* ── Header ── */}
-      <header className="bg-surface-1 border-b border-border h-14 flex items-center justify-between px-4 shrink-0 z-10">
+      <header className="bg-zinc-900 border-b border-zinc-800 h-14 flex items-center justify-between px-4 shrink-0 z-10">
         <div className="flex items-center gap-3">
           <button
 

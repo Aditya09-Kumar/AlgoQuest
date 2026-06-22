@@ -235,9 +235,9 @@ export default function CohortPage() {
       )}
 
       {/* Header */}
-      <header className="bg-surface-1/95 backdrop-blur-sm border-b border-border sticky top-0 z-40">
+      <header className="bg-zinc-900/90 backdrop-blur-sm border-b border-zinc-800 sticky top-0 z-40">
         <Container>
-          <div className="flex justify-between items-center h-16">
+          <div className="force-dark flex justify-between items-center h-16">
             <Link to="/" className="flex items-center gap-2 text-muted hover:text-foreground transition">
               <ArrowLeft className="w-5 h-5" />
               <span className="hidden sm:inline">Back to Cohorts</span>

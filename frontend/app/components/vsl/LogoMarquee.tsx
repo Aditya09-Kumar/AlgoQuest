@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { cn } from "~/lib/utils";
+import { useTheme } from "~/lib/theme";
 
 interface Logo {
   name: string;
@@ -74,6 +75,9 @@ export function LogoMarquee({
   className,
   twoRows = true,
 }: LogoMarqueeProps) {
+  const { colorMode } = useTheme();
+  const isLight = colorMode === 'light';
+
   // Quadruple logos for seamless infinite scroll
   const duplicatedRow1 = [...logos, ...logos, ...logos, ...logos];
   const duplicatedRow2 = [...logosRow2, ...logosRow2, ...logosRow2, ...logosRow2];
@@ -81,7 +85,7 @@ export function LogoMarquee({
   return (
     <div className={cn("py-8 bg-black/40 overflow-hidden", className)}>
       {title && (
-        <p className="text-center text-gray-400 text-sm font-medium mb-6">
+        <p className={`text-center text-sm font-medium mb-6 ${isLight ? 'text-gray-200' : 'text-gray-400'}`}>
           {title}
         </p>
       )}

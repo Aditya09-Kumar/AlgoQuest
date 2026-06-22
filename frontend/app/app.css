@@ -56,9 +56,45 @@
   --color-primary-light: #fecdd3;
 }
 
+/* Force dark mode on a subtree (e.g. landing page) regardless of user toggle */
+.force-dark {
+  --color-background: #000000;
+  --color-foreground: #ffffff;
+  --color-muted: #a1a1aa;
+  --color-muted-foreground: #71717a;
+  --color-border: #27272a;
+  --color-card: #09090b;
+  --color-card-foreground: #fafafa;
+  --color-surface-1: #0a0a0a;
+  --color-surface-2: #141414;
+  --color-surface-3: #1f1f1f;
+  color-scheme: dark;
+}
+
+/* Light mode overrides */
+html[data-color-mode="light"] {
+  color-scheme: light;
+  --color-background: #ffffff;
+  --color-foreground: #09090b;
+  --color-muted: #52525b;
+  --color-muted-foreground: #71717a;
+  --color-border: #e4e4e7;
+  --color-card: #ffffff;
+  --color-card-foreground: #09090b;
+  --color-surface-1: #fafafa;
+  --color-surface-2: #f4f4f5;
+  --color-surface-3: #e4e4e7;
+}
+
+/* No CSS filter needed — handled via dark wrapper container in components */
+
 /* Base styles */
 html {
   color-scheme: dark;
+}
+
+html[data-color-mode="light"] {
+  color-scheme: light;
 }
 
 html,
@@ -135,6 +171,11 @@ body {
   background: rgba(255, 255, 255, 0.05);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+html[data-color-mode="light"] .glass {
+  background: rgba(0, 0, 0, 0.04);
+  border: 1px solid rgba(0, 0, 0, 0.08);
 }
 
 .glass-dark {
