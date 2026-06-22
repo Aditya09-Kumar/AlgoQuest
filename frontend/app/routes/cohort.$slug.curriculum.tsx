@@ -414,6 +414,8 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
   const [ytEnded, setYtEnded] = useState(false);
   // Whether we are currently in fullscreen
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Hides the black iframe until the player signals it's ready
+  const [ytReady, setYtReady] = useState(false);
 
   useImperativeHandle(ref, () => ({
     getCurrentTime: () => {
@@ -439,6 +441,9 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
 
   useEffect(() => {
     if (!youtubeVideoId || !ytContainerRef.current) return;
+    // Reset ready state whenever the lesson changes so the thumbnail
+    // cover reappears while the new video initialises.
+    setYtReady(false);
     let destroyed = false;
     loadYouTubeAPI().then(() => {
       if (destroyed || !ytContainerRef.current) return;
@@ -456,6 +461,7 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
                             //   stays visible in fullscreen
         },
         events: {
+          onReady: () => setYtReady(true),
           onStateChange: (event: any) => {
             // YT.PlayerState.ENDED === 0
             if (event.data === 0) setYtEnded(true);
@@ -500,6 +506,25 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
       >
         {/* YouTube iframe injected here by the IFrame API */}
         <div ref={ytContainerRef} className="w-full h-full" />
+
+        {/* Thumbnail cover — shown until the player fires onReady.
+            Eliminates the black screen while the iframe initialises. */}
+        {!ytReady && thumbnailUrl && (
+          <div className="absolute inset-0 z-20 pointer-events-none">
+            <img
+              src={thumbnailUrl}
+              alt=""
+              className="w-full h-full object-cover"
+            />
+            <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+              <div className="w-16 h-16 rounded-full bg-black/60 flex items-center justify-center">
+                <svg viewBox="0 0 24 24" fill="white" className="w-7 h-7 ml-1">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </div>
+            </div>
+          </div>
+        )}
 
         {/*
           End-screen suggestion blocker.
@@ -1457,6 +1482,9 @@ export default function CurriculumPage() {
   // Fetch curriculum
   useEffect(() => {
     if (!isAuthenticated || !slug) return;
+    // Kick off YouTube API load immediately — runs in parallel with the
+    // curriculum fetch so the player is ready before the user clicks a lesson.
+    loadYouTubeAPI();
     const load = async () => {
       try {
         const data = await api.getCurriculum(slug);
