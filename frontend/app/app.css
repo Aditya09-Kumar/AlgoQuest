@@ -70,6 +70,16 @@ body {
   max-width: 100%;
 }
 
+/* Pointer cursor on interactive controls — Tailwind v4's Preflight no longer
+   applies this to <button> by default. Excludes disabled controls so the
+   existing disabled:cursor-not-allowed styling is preserved. (issue #125) */
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
 * {
   box-sizing: border-box;
   min-width: 0;
