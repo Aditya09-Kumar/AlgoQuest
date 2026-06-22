@@ -84,13 +84,7 @@ export default function ShowcaseDetailPage() {
   const isStaff = (user as { is_staff?: boolean } | null)?.is_staff;
 
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      navigate("/signin?redirect=/showcase");
-    }
-  }, [authLoading, isAuthenticated, navigate]);
-
-  useEffect(() => {
-    if (!isAuthenticated || !id) return;
+    if (!id) return;
 
     Promise.all([
       api.getShowcaseProject(Number(id)),
@@ -102,7 +96,7 @@ export default function ShowcaseDetailPage() {
       const picks = sameCohort.length >= 3 ? sameCohort : others;
       setRelated(picks.slice(0, 4));
     }).catch(() => navigate("/showcase")).finally(() => setLoading(false));
-  }, [isAuthenticated, id]);
+  }, [id]);
 
   async function submitFeedback(e: React.FormEvent) {
     e.preventDefault();

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Github, ExternalLink, Search, Filter, X, Loader2,
-  Plus, CheckCircle, Clock, XCircle, Layers
+  Plus, CheckCircle, Clock, XCircle, Layers, LogIn
 } from "lucide-react";
 import { Container, Button } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
@@ -287,21 +287,35 @@ export default function ShowcasePage() {
   const [filterCohort, setFilterCohort] = useState("");
   const [showModal, setShowModal] = useState(false);
   const [successMsg, setSuccessMsg] = useState("");
+  const [showSignInHint, setShowSignInHint] = useState(false);
+  const hintRef = useRef<HTMLDivElement>(null);
 
+  // Load public wall immediately — no auth needed
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) navigate("/signin?redirect=/showcase");
-  }, [authLoading, isAuthenticated, navigate]);
+    api.getShowcaseProjects()
+      .then((wall) => setProjects(wall.projects))
+      .catch(console.error)
+      .finally(() => setLoading(false));
+  }, []);
 
+  // Load personal submission status once authenticated
   useEffect(() => {
     if (!isAuthenticated) return;
-    Promise.all([
-      api.getShowcaseProjects(),
-      api.getMyShowcaseSubmission(),
-    ]).then(([wall, mine]) => {
-      setProjects(wall.projects);
-      setMySubmission(mine.submission);
-    }).catch(console.error).finally(() => setLoading(false));
+    api.getMyShowcaseSubmission()
+      .then((r) => setMySubmission(r.submission))
+      .catch(() => {});
   }, [isAuthenticated]);
+
+  // Dismiss sign-in hint when clicking outside
+  useEffect(() => {
+    function handleClick(e: MouseEvent) {
+      if (hintRef.current && !hintRef.current.contains(e.target as Node)) {
+        setShowSignInHint(false);
+      }
+    }
+    if (showSignInHint) document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [showSignInHint]);
 
   const cohorts = Array.from(new Set(projects.map((p) => p.cohort_name).filter(Boolean))) as string[];
 
@@ -320,7 +334,13 @@ export default function ShowcasePage() {
     api.getMyShowcaseSubmission().then((r) => setMySubmission(r.submission)).catch(() => {});
   }
 
-  const canSubmit = true;
+  function handleSubmitClick() {
+    if (!isAuthenticated) {
+      setShowSignInHint(true);
+    } else {
+      setShowModal(true);
+    }
+  }
 
   function submissionChip() {
     if (!mySubmission) return null;
@@ -343,7 +363,12 @@ export default function ShowcasePage() {
         <Container>
           <div className="flex items-center justify-between py-4 gap-4">
             <div className="flex items-center gap-3">
-              <Link to="/dashboard" className="text-gray-500 hover:text-white transition-colors text-sm">← Dashboard</Link>
+              <Link
+                to={isAuthenticated ? "/dashboard" : "/"}
+                className="text-gray-500 hover:text-white transition-colors text-sm"
+              >
+                ← {isAuthenticated ? "Dashboard" : "Home"}
+              </Link>
               <span className="text-gray-700">/</span>
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-emerald-400" />
@@ -352,11 +377,22 @@ export default function ShowcasePage() {
             </div>
             <div className="flex items-center gap-3">
               {submissionChip()}
-              {canSubmit && (
-                <Button size="sm" onClick={() => setShowModal(true)}>
+              <div className="relative" ref={hintRef}>
+                <Button size="sm" onClick={handleSubmitClick}>
                   <Plus className="w-4 h-4 mr-1.5" /> Submit Project
                 </Button>
-              )}
+                {showSignInHint && (
+                  <div className="absolute right-0 top-full mt-2 w-56 bg-gray-900 border border-white/10 rounded-xl p-3 shadow-xl z-50">
+                    <p className="text-xs text-gray-300 mb-2.5">Sign in to submit your project to the showcase.</p>
+                    <Link
+                      to="/signin?redirect=/showcase"
+                      className="flex items-center justify-center gap-1.5 w-full bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
+                    >
+                      <LogIn className="w-3.5 h-3.5" /> Sign in
+                    </Link>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </Container>
@@ -405,7 +441,7 @@ export default function ShowcasePage() {
         </div>
 
         {/* Mosaic grid */}
-        {(loading || authLoading) ? (
+        {loading ? (
           <div className="flex items-center justify-center py-32">
             <Loader2 className="w-6 h-6 text-emerald-400 animate-spin" />
           </div>
@@ -418,7 +454,7 @@ export default function ShowcasePage() {
             <p className="text-gray-600 text-sm mb-6">
               {projects.length === 0 ? "Be the first to submit your project to the showcase!" : "Try a different search term."}
             </p>
-            {projects.length === 0 && canSubmit && (
+            {projects.length === 0 && (
               <Button onClick={() => setShowModal(true)}><Plus className="w-4 h-4 mr-1.5" /> Submit Your Project</Button>
             )}
           </div>
