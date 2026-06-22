@@ -679,7 +679,7 @@ function EnrolledCohortCard({ cohort }: { cohort: Cohort }) {
                   <Clock className="w-3 h-3" />
                   {cohort.duration}
                 </span>
-                <span className="text-muted/40">·</span>
+                {/* <span className="text-muted/40">·</span> */}
                 {/* <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${levelStyle}`}>
                   {cohort.level}
                 </span> */}
