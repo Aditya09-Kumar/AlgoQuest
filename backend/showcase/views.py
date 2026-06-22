@@ -1,6 +1,6 @@
 from django.utils import timezone
 from rest_framework.decorators import api_view, permission_classes
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
 from .models import ProjectSubmission, ProjectFeedback
@@ -12,7 +12,7 @@ from .serializers import (
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def wall_list(request):
     """Return all approved projects on the wall, optionally filtered by cohort slug."""
     qs = ProjectSubmission.objects.filter(status=ProjectSubmission.STATUS_APPROVED).select_related('cohort').prefetch_related('feedback__author')
@@ -26,7 +26,7 @@ def wall_list(request):
 
 
 @api_view(['GET'])
-@permission_classes([IsAuthenticated])
+@permission_classes([AllowAny])
 def wall_detail(request, pk):
     """Return a single approved project by id."""
     try:

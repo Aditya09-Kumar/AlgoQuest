@@ -690,18 +690,16 @@ export const api = {
 
   async getShowcaseProjects(cohortSlug?: string): Promise<{ projects: ShowcaseProject[] }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
-    if (!token) throw new Error("Not authenticated");
     const query = cohortSlug ? `?cohort=${cohortSlug}` : "";
     return apiFetch<{ projects: ShowcaseProject[] }>(`/api/showcase/${query}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   },
 
   async getShowcaseProject(id: number): Promise<{ project: ShowcaseProject }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
-    if (!token) throw new Error("Not authenticated");
     return apiFetch<{ project: ShowcaseProject }>(`/api/showcase/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
     });
   },
 
