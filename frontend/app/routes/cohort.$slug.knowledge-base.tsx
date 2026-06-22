@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "~/lib/auth";
-import { api, type KnowledgeBase, type KnowledgeBaseArticle } from "~/lib/api";
+import { api, type KnowledgeBase, type KnowledgeBaseArticle, type KnowledgeBaseSection } from "~/lib/api";
 import {
   BookOpen,
   ChevronRight,
-  ChevronLeft,
+  ChevronDown,
   Loader2,
   Menu,
   X as XIcon,
@@ -13,10 +13,7 @@ import {
   Clock,
   Search,
   ArrowLeft,
-  LayoutDashboard,
   Layers,
-  User,
-  LogOut,
 } from "lucide-react";
 
 export function meta() {
@@ -411,6 +408,7 @@ export default function KnowledgeBasePage() {
   const [error, setError] = useState<string | null>(null);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [collapsedSections, setCollapsedSections] = useState<Set<number>>(new Set());
 
   const articleId = searchParams.get("article")
     ? Number(searchParams.get("article"))
@@ -433,9 +431,14 @@ export default function KnowledgeBasePage() {
       .finally(() => setIsLoading(false));
   }, [isAuthenticated, slug]);
 
-  // Default to first article
+  // Flatten all articles across all sections for search + lookup
+  const allArticles: KnowledgeBaseArticle[] = kb
+    ? kb.sections.flatMap((s) => s.articles)
+    : [];
+
+  // Default to first article of first section
   const currentArticle: KnowledgeBaseArticle | null = kb
-    ? (kb.articles.find((a) => a.id === articleId) ?? kb.articles[0] ?? null)
+    ? (allArticles.find((a) => a.id === articleId) ?? allArticles[0] ?? null)
     : null;
 
   const selectArticle = useCallback(
@@ -446,10 +449,27 @@ export default function KnowledgeBasePage() {
     [setSearchParams]
   );
 
-  const filteredArticles = kb
-    ? kb.articles.filter((a) =>
-        a.title.toLowerCase().includes(search.toLowerCase())
-      )
+  const toggleSection = useCallback((id: number) => {
+    setCollapsedSections((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  // When searching, expand all sections automatically
+  const effectiveCollapsed = search ? new Set<number>() : collapsedSections;
+
+  const filteredSections: KnowledgeBaseSection[] = kb
+    ? kb.sections
+        .map((s) => ({
+          ...s,
+          articles: s.articles.filter((a) =>
+            a.title.toLowerCase().includes(search.toLowerCase())
+          ),
+        }))
+        .filter((s) => s.articles.length > 0)
     : [];
 
   if (authLoading || isLoading) {
@@ -480,7 +500,7 @@ export default function KnowledgeBasePage() {
     );
   }
 
-  if (!kb || kb.articles.length === 0) {
+  if (!kb || kb.sections.length === 0) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
         <div className="text-center max-w-sm">
@@ -541,30 +561,59 @@ export default function KnowledgeBasePage() {
           </div>
 
           <nav className="flex-1 overflow-y-auto py-2">
-            {filteredArticles.length === 0 ? (
+            {filteredSections.length === 0 ? (
               <p className="text-xs text-muted px-4 py-3">No articles found.</p>
             ) : (
-              filteredArticles.map((article) => {
-                const isActive = currentArticle?.id === article.id;
+              filteredSections.map((section) => {
+                const isCollapsed = effectiveCollapsed.has(section.id);
                 return (
-                  <button
-                    key={article.id}
-                    onClick={() => selectArticle(article.id)}
-                    className={`w-full text-left px-4 py-2.5 flex items-start gap-2.5 transition-colors hover:bg-surface-2 border-l-2 ${
-                      isActive ? "bg-primary/10 border-primary" : "border-transparent"
-                    }`}
-                  >
-                    <FileText
-                      className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${isActive ? "text-primary" : "text-muted"}`}
-                    />
-                    <span
-                      className={`text-sm leading-snug ${
-                        isActive ? "text-primary font-medium" : "text-muted"
-                      }`}
+                  <div key={section.id}>
+                    {/* Section header */}
+                    <button
+                      onClick={() => toggleSection(section.id)}
+                      className="w-full text-left px-4 py-2.5 flex items-center gap-2 hover:bg-surface-2 transition-colors"
                     >
-                      {article.title}
-                    </span>
-                  </button>
+                      <Layers className="w-3.5 h-3.5 text-muted shrink-0" />
+                      <span className="flex-1 text-xs font-semibold text-muted uppercase tracking-wide leading-snug">
+                        {section.title}
+                      </span>
+                      {isCollapsed ? (
+                        <ChevronRight className="w-3.5 h-3.5 text-muted shrink-0" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 text-muted shrink-0" />
+                      )}
+                    </button>
+
+                    {/* Articles under section */}
+                    {!isCollapsed &&
+                      section.articles.map((article) => {
+                        const isActive = currentArticle?.id === article.id;
+                        return (
+                          <button
+                            key={article.id}
+                            onClick={() => selectArticle(article.id)}
+                            className={`w-full text-left pl-8 pr-4 py-2.5 flex items-start gap-2.5 transition-colors hover:bg-surface-2 border-l-2 ${
+                              isActive
+                                ? "bg-primary/10 border-primary"
+                                : "border-transparent"
+                            }`}
+                          >
+                            <FileText
+                              className={`w-3.5 h-3.5 mt-0.5 shrink-0 ${isActive ? "text-primary" : "text-muted"}`}
+                            />
+                            <span
+                              className={`text-sm leading-snug ${
+                                isActive
+                                  ? "text-primary font-medium"
+                                  : "text-muted"
+                              }`}
+                            >
+                              {article.title}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
                 );
               })
             )}

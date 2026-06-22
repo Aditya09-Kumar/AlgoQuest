@@ -997,11 +997,18 @@ export interface KnowledgeBaseArticle {
   updatedAt: string;
 }
 
+export interface KnowledgeBaseSection {
+  id: number;
+  title: string;
+  order: number;
+  articles: KnowledgeBaseArticle[];
+}
+
 export interface KnowledgeBase {
   id: number;
   title: string;
   description: string;
-  articles: KnowledgeBaseArticle[];
+  sections: KnowledgeBaseSection[];
 }
 
 export interface KnowledgeBaseResponse {

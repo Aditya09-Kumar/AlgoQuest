@@ -1,7 +1,7 @@
 from django import forms
 from django.contrib import admin
 from django.utils.safestring import mark_safe
-from .models import KnowledgeBase, KnowledgeBaseArticle
+from .models import KnowledgeBase, KnowledgeBaseSection, KnowledgeBaseArticle
 
 
 class MarkdownEditorWidget(forms.Textarea):
@@ -133,18 +133,44 @@ class KnowledgeBaseArticleInline(admin.StackedInline):
     show_change_link = True
 
 
+class KnowledgeBaseSectionInline(admin.StackedInline):
+    model = KnowledgeBaseSection
+    extra = 1
+    ordering = ['order']
+    fields = ['title', 'order', 'is_active']
+    show_change_link = True
+
+
 @admin.register(KnowledgeBase)
 class KnowledgeBaseAdmin(admin.ModelAdmin):
-    list_display = ['cohort', 'title', 'article_count', 'is_active', 'updated_at']
+    list_display = ['cohort', 'title', 'section_count', 'is_active', 'updated_at']
     list_filter = ['is_active']
     search_fields = ['cohort__name', 'title']
-    inlines = [KnowledgeBaseArticleInline]
+    inlines = [KnowledgeBaseSectionInline]
     fieldsets = [
         ('Cohort', {
             'fields': ['cohort'],
         }),
         ('Details', {
             'fields': ['title', 'description', 'is_active'],
+        }),
+    ]
+
+    @admin.display(description='Sections')
+    def section_count(self, obj):
+        return obj.sections.count()
+
+
+@admin.register(KnowledgeBaseSection)
+class KnowledgeBaseSectionAdmin(admin.ModelAdmin):
+    list_display = ['title', 'knowledge_base', 'order', 'article_count', 'is_active', 'updated_at']
+    list_filter = ['is_active', 'knowledge_base__cohort']
+    search_fields = ['title', 'knowledge_base__cohort__name']
+    ordering = ['knowledge_base', 'order']
+    inlines = [KnowledgeBaseArticleInline]
+    fieldsets = [
+        ('Section', {
+            'fields': ['knowledge_base', 'title', 'order', 'is_active'],
         }),
     ]
 
@@ -156,13 +182,13 @@ class KnowledgeBaseAdmin(admin.ModelAdmin):
 @admin.register(KnowledgeBaseArticle)
 class KnowledgeBaseArticleAdmin(admin.ModelAdmin):
     form = ArticleAdminForm
-    list_display = ['title', 'knowledge_base', 'order', 'is_published', 'updated_at']
-    list_filter = ['is_published', 'knowledge_base__cohort']
-    search_fields = ['title', 'knowledge_base__cohort__name']
-    ordering = ['knowledge_base', 'order']
+    list_display = ['title', 'section', 'order', 'is_published', 'updated_at']
+    list_filter = ['is_published', 'section__knowledge_base__cohort']
+    search_fields = ['title', 'section__title', 'section__knowledge_base__cohort__name']
+    ordering = ['section', 'order']
     fieldsets = [
         ('Article', {
-            'fields': ['knowledge_base', 'title', 'order', 'is_published'],
+            'fields': ['section', 'title', 'order', 'is_published'],
         }),
         ('Content', {
             'fields': ['content'],
