@@ -414,8 +414,17 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
   const [ytEnded, setYtEnded] = useState(false);
   // Whether we are currently in fullscreen
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Whether the user has clicked the thumbnail to start the player
+  const [started, setStarted] = useState(false);
   // Hides the black iframe until the player signals it's ready
   const [ytReady, setYtReady] = useState(false);
+
+  // Derive thumbnail: prefer backend-provided URL, fall back to YouTube's own image
+  const effectiveThumbnail = youtubeVideoId
+    ? (thumbnailUrl && thumbnailUrl.trim() !== ""
+        ? thumbnailUrl
+        : `https://img.youtube.com/vi/${youtubeVideoId}/maxresdefault.jpg`)
+    : thumbnailUrl;
 
   useImperativeHandle(ref, () => ({
     getCurrentTime: () => {
@@ -439,8 +448,11 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
     };
   }, []);
 
+  // ── YouTube player lifecycle ──────────────────────────────────────────────
+  // Only initialize the player after the user clicks the thumbnail.
+  // This avoids an immediate iframe load and preserves the custom thumbnail.
   useEffect(() => {
-    if (!youtubeVideoId || !ytContainerRef.current) return;
+    if (!youtubeVideoId || !started || !ytContainerRef.current) return;
     // Reset ready state whenever the lesson changes so the thumbnail
     // cover reappears while the new video initialises.
     setYtReady(false);
@@ -452,13 +464,14 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         width: "100%",
         height: "100%",
         playerVars: {
-          rel:           0, // limit related videos to same channel
+          autoplay:       1, // start playback immediately after thumbnail click
+          rel:            0, // limit related videos to same channel
           modestbranding: 1, // reduced YouTube branding
           iv_load_policy: 3, // hide annotations
-          fs:            0, // disable YouTube's own fullscreen button
-                            // → we provide our own button that fullscreens
-                            //   the OUTER container so the canvas watermark
-                            //   stays visible in fullscreen
+          fs:             0, // disable YouTube's own fullscreen button
+                             // → we provide our own button that fullscreens
+                             //   the OUTER container so the canvas watermark
+                             //   stays visible in fullscreen
         },
         events: {
           onReady: () => setYtReady(true),
@@ -475,6 +488,11 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
       ytPlayerRef.current?.destroy?.();
       ytPlayerRef.current = null;
     };
+    }, [youtubeVideoId, started]);
+  // Reset player state when the video changes (user navigates to another lesson)
+  useEffect(() => {
+    setStarted(false);
+    setYtEnded(false);
   }, [youtubeVideoId]);
 
   const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
@@ -504,7 +522,53 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         className="relative aspect-video w-full rounded-lg overflow-hidden bg-black"
         onContextMenu={blockContextMenu}
       >
-        {/* YouTube iframe injected here by the IFrame API */}
+        {/* ── Thumbnail preview (shown before user clicks play) ── */}
+        {!started && (
+          <button
+            id={`yt-thumb-play-${youtubeVideoId}`}
+            aria-label="Play video"
+            onClick={() => setStarted(true)}
+            className="absolute inset-0 w-full h-full group focus:outline-none"
+            style={{ zIndex: 20 }}
+          >
+            {/* Thumbnail image */}
+            {effectiveThumbnail && (
+              <img
+                src={effectiveThumbnail}
+                alt="Video thumbnail"
+                className="w-full h-full object-cover"
+                draggable={false}
+                onContextMenu={blockContextMenu}
+              />
+            )}
+            {/* Dark scrim so the play button pops */}
+            <span className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors duration-200" />
+            {/* Centered play button */}
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span
+                className="
+                  flex items-center justify-center
+                  w-16 h-16 rounded-full
+                  bg-white/90 group-hover:bg-white
+                  shadow-2xl
+                  scale-100 group-hover:scale-110
+                  transition-all duration-200
+                "
+              >
+                {/* Solid play triangle */}
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-7 h-7 text-black ml-1"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+            </span>
+          </button>
+        )}
+        {/* YouTube iframe injected here by the IFrame API (only after started) */}
         <div ref={ytContainerRef} className="w-full h-full" />
 
         {/* Thumbnail cover — shown until the player fires onReady.
