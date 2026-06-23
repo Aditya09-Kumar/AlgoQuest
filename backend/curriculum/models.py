@@ -283,6 +283,10 @@ class LessonPost(models.Model):
     )
     lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='posts')
     content = models.TextField()
+    edit_count = models.PositiveSmallIntegerField(
+        default=0,
+        help_text='Number of times this post has been edited (max 2).'
+    )
     is_pinned = models.BooleanField(default=False)
     upvoted_by = models.ManyToManyField(
         settings.AUTH_USER_MODEL,
@@ -307,6 +311,10 @@ class LessonReply(models.Model):
     )
     post = models.ForeignKey(LessonPost, on_delete=models.CASCADE, related_name='replies')
     content = models.TextField()
+    edit_count = models.PositiveSmallIntegerField(
+        default=0,
+        help_text='Number of times this reply has been edited (max 2).'
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

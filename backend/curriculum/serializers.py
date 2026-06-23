@@ -179,10 +179,11 @@ class LessonReplySerializer(serializers.ModelSerializer):
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
     updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
     isEdited = serializers.SerializerMethodField()
+    editCount = serializers.IntegerField(source='edit_count', read_only=True)
 
     class Meta:
         model = LessonReply
-        fields = ('id', 'content', 'authorName', 'authorInitials', 'isOwn', 'createdAt', 'updatedAt', 'isEdited')
+        fields = ('id', 'content', 'authorName', 'authorInitials', 'isOwn', 'createdAt', 'updatedAt', 'isEdited', 'editCount')
 
     def get_authorName(self, obj):
         return obj.user.get_full_name().strip() or obj.user.username
@@ -210,13 +211,14 @@ class LessonPostSerializer(serializers.ModelSerializer):
     createdAt = serializers.DateTimeField(source='created_at', read_only=True)
     updatedAt = serializers.DateTimeField(source='updated_at', read_only=True)
     isEdited = serializers.SerializerMethodField()
+    editCount = serializers.IntegerField(source='edit_count', read_only=True)
 
     class Meta:
         model = LessonPost
         fields = (
             'id', 'content', 'authorName', 'authorInitials', 'isOwn',
             'isPinned', 'upvoteCount', 'hasUpvoted', 'replyCount', 'replies',
-            'createdAt', 'updatedAt', 'isEdited',
+            'createdAt', 'updatedAt', 'isEdited', 'editCount',
         )
 
     def get_authorName(self, obj):

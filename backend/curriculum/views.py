@@ -270,24 +270,31 @@ def lesson_discussion(request, cohort_slug, lesson_id):
 @api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def edit_or_delete_lesson_post(request, cohort_slug, lesson_id, post_id):
-    # Admins can act on any post; students only on their own
-    if request.user.is_staff:
-        try:
-            post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id)
-        except LessonPost.DoesNotExist:
-            return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
-    else:
-        try:
-            post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
-        except LessonPost.DoesNotExist:
-            # Return 404 (not 403) to avoid leaking whether the post exists
-            return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
-
     if request.method == 'DELETE':
+        # Admins can delete any post; students only their own
+        if request.user.is_staff:
+            try:
+                post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id)
+            except LessonPost.DoesNotExist:
+                return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            try:
+                post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
+            except LessonPost.DoesNotExist:
+                return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    # PATCH — edit content
+    # PATCH — only the post owner can edit (no admin override)
+    try:
+        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
+    except LessonPost.DoesNotExist:
+        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+    if post.edit_count >= 2:
+        return Response(
+            {'error': 'Edit limit reached. Posts can only be edited 2 times.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
     content = request.data.get('content', '').strip()
     if not content:
         return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -295,7 +302,8 @@ def edit_or_delete_lesson_post(request, cohort_slug, lesson_id, post_id):
         return Response({'error': 'content too long (max 5000 characters)'}, status=status.HTTP_400_BAD_REQUEST)
 
     post.content = content
-    post.save()  # auto_now=True on updated_at reflects the edit timestamp
+    post.edit_count += 1
+    post.save()
     return Response(
         {'post': LessonPostSerializer(post, context={'request': request}).data}
     )
@@ -331,23 +339,32 @@ def lesson_post_reply(request, cohort_slug, lesson_id, post_id):
 @api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def edit_or_delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_id):
-    # Admins can act on any reply; students only on their own
-    if request.user.is_staff:
-        try:
-            reply = LessonReply.objects.get(id=reply_id, post_id=post_id)
-        except LessonReply.DoesNotExist:
-            return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
-    else:
-        try:
-            reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
-        except LessonReply.DoesNotExist:
-            return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
-
     if request.method == 'DELETE':
+        # Admins can delete any reply; students only their own
+        if request.user.is_staff:
+            try:
+                reply = LessonReply.objects.get(id=reply_id, post_id=post_id)
+            except LessonReply.DoesNotExist:
+                return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+        else:
+            try:
+                reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
+            except LessonReply.DoesNotExist:
+                return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
         reply.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    # PATCH — edit content
+    # PATCH — only the reply owner can edit (no admin override)
+    try:
+        reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
+    except LessonReply.DoesNotExist:
+        return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+    if reply.edit_count >= 2:
+        return Response(
+            {'error': 'Edit limit reached. Replies can only be edited 2 times.'},
+            status=status.HTTP_400_BAD_REQUEST
+        )
+    
     content = request.data.get('content', '').strip()
     if not content:
         return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -355,6 +372,7 @@ def edit_or_delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_
         return Response({'error': 'content too long (max 5000 characters)'}, status=status.HTTP_400_BAD_REQUEST)
 
     reply.content = content
+    reply.edit_count += 1
     reply.save()
     return Response(
         {'reply': LessonReplySerializer(reply, context={'request': request}).data}

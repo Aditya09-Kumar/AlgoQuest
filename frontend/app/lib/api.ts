@@ -1174,6 +1174,7 @@ export interface ShowcaseSubmitData {
   short_description?: string;
   demo_video_link?: string;
   cohort?: number | null;
+  editCount: number;
 }
 
 export interface MyShowcaseSubmission {
@@ -1194,6 +1195,7 @@ export interface LessonReply {
   createdAt: string;
   updatedAt: string;
   isEdited: boolean;
+  editCount: number;
 }
 
 export interface LessonPost {
@@ -1210,6 +1212,7 @@ export interface LessonPost {
   createdAt: string;
   updatedAt: string;
   isEdited: boolean;
+  editCount: number;
 }
 
 // ── Leaderboard types ────────────────────────────────────────────────────────

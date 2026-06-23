@@ -1062,10 +1062,12 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
   // Close modal immediately
   setConfirmDelete(null);
 
-  // Remove from UI immediately
+  // Optimistic UI update
   if (deleteData.type === "post") {
     setPosts((prev) =>
-      prev.filter((p) => p.id !== deleteData.postId)
+      prev.filter(
+        (p) => Number(p.id) !== Number(deleteData.postId)
+      )
     );
 
     try {
@@ -1074,8 +1076,8 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
         lessonId,
         deleteData.postId
       );
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
     }
   } else {
     setPosts((prev) =>
@@ -1084,7 +1086,8 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
           ? {
               ...p,
               replies: p.replies.filter(
-                (r) => r.id !== deleteData.replyId
+                (r) =>
+                  Number(r.id) !== Number(deleteData.replyId)
               ),
               replyCount: p.replyCount - 1,
             }
@@ -1099,12 +1102,11 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
         deleteData.postId,
         deleteData.replyId
       );
-    } catch (err) {
-      console.error(err);
+    } catch (error) {
+      console.error(error);
     }
   }
 };
-
 
   return (
     <div>
@@ -1256,16 +1258,18 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                         )}
                         {post.isOwn && (
                           <>
-                            <button
-                              onClick={() => handleStartEditPost(post)}
-                              className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors"
-                              title="Edit post"
-                            >
-                              <PenLine className="w-3.5 h-3.5" />
-                            </button>
+                            {post.editCount < 2 && (
+                              <button
+                                onClick={() => handleStartEditPost(post)}
+                                className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors"
+                                title={`Edit post (${2 - post.editCount} edit${2 - post.editCount === 1 ? "" : "s"} remaining)`}
+                              >
+                                <PenLine className="w-3.5 h-3.5" />
+                              </button>
+                            )}
                             <button
                               onClick={() => setConfirmDelete({ type: "post", postId: post.id })}
-                              className="flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors"
+                              className={`${post.editCount >= 2 ? "ml-auto " : ""}flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors`}
                               title="Delete post"
                             >
                               <Trash2 className="w-3.5 h-3.5" />
@@ -1325,13 +1329,15 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                                   )}
                                   {reply.isOwn && (
                                     <div className="ml-auto flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
-                                      <button
-                                        onClick={() => handleStartEditReply(reply)}
-                                        className="text-muted hover:text-primary transition-colors"
-                                        title="Edit reply"
-                                      >
-                                        <PenLine className="w-3 h-3" />
-                                      </button>
+                                      {reply.editCount < 2 && (
+                                        <button
+                                          onClick={() => handleStartEditReply(reply)}
+                                          className="text-muted hover:text-primary transition-colors"
+                                          title={`Edit reply (${2 - reply.editCount} edit${2 - reply.editCount === 1 ? "" : "s"} remaining)`}
+                                        >
+                                          <PenLine className="w-3 h-3" />
+                                        </button>
+                                      )}
                                       <button
                                         onClick={() => setConfirmDelete({ type: "reply", postId: post.id, replyId: reply.id })}
                                         className="text-muted hover:text-red-500 transition-colors"
@@ -1396,12 +1402,12 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
           <div className="bg-surface-1 border border-border rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
             <h3 className="text-base font-semibold text-foreground mb-2">
-              Delete {confirmDelete.type === "post" ? "Comment" : "Reply"}?
+              Delete {confirmDelete.type === "post" ? "Post" : "Reply"}?
             </h3>
             <p className="text-sm text-muted mb-6">
               This action cannot be undone.
               {confirmDelete.type === "post" &&
-                " All replies will also be deleted."}
+                " All replies to this post will also be deleted."}
             </p>
             <div className="flex gap-3 justify-end">
               <button
