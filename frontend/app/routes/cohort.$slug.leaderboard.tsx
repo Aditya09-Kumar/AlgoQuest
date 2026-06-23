@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useRef } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import { api, type LeaderboardEntry, type LeaderboardResponse } from "~/lib/api";
 import {
   Trophy,
@@ -20,6 +21,8 @@ import {
   User,
   LogOut,
   Target,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export function meta() {
@@ -45,6 +48,7 @@ function TopNav({
   cohortName: string;
 }) {
   const { user, logout } = useAuth();
+  const { colorMode, toggleColorMode } = useTheme();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -92,7 +96,15 @@ function TopNav({
           </div>
         </div>
 
-        {/* Right: user avatar + dropdown */}
+        {/* Right: theme toggle + user avatar + dropdown */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleColorMode}
+            aria-label="Toggle color mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+          >
+            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
         <div className="relative shrink-0" ref={dropdownRef}>
           <button
             id="user-menu-btn"
@@ -158,7 +170,8 @@ function TopNav({
               </div>
             </div>
           )}
-        </div>                
+        </div>
+        </div>
 
       </header>
 

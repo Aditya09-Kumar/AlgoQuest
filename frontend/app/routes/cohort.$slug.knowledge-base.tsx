@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, useCallback } from "react";
 import { Link, useParams, useNavigate, useSearchParams } from "react-router";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import { api, type KnowledgeBase, type KnowledgeBaseArticle, type KnowledgeBaseSection } from "~/lib/api";
 import {
   BookOpen,
@@ -14,6 +15,11 @@ import {
   Search,
   ArrowLeft,
   Layers,
+  LayoutDashboard,
+  User,
+  LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export function meta() {
@@ -231,7 +237,10 @@ export default function KnowledgeBasePage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { user, isAuthenticated, isLoading: authLoading, logout } = useAuth();
+  const { colorMode, toggleColorMode } = useTheme();
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const [kb, setKb] = useState<KnowledgeBase | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -249,6 +258,30 @@ export default function KnowledgeBasePage() {
       navigate(`/signin?redirect=/cohort/${slug}/knowledge-base`);
     }
   }, [authLoading, isAuthenticated, navigate, slug]);
+
+  useEffect(() => {
+    function handleClickOutside(e: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, []);
+
+  async function handleLogout() {
+    await logout();
+    navigate("/signin");
+  }
+
+  const userInitials = user
+    ? (user.name || user.email || "U")
+        .split(" ")
+        .map((n: string) => n[0])
+        .join("")
+        .slice(0, 2)
+        .toUpperCase()
+    : "U";
 
   useEffect(() => {
     if (!isAuthenticated || !slug) return;
@@ -368,11 +401,70 @@ export default function KnowledgeBasePage() {
             </Link>
           </div>
         </div>
-        {user && (
-          <div className="w-8 h-8 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center text-primary text-xs font-bold shrink-0">
-            {(user.name?.charAt(0) ?? user.email?.charAt(0) ?? "U").toUpperCase()}
-          </div>
-        )}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleColorMode}
+            aria-label="Toggle color mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+          >
+            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        <div className="relative shrink-0" ref={dropdownRef}>
+          <button
+            onClick={() => setDropdownOpen((o) => !o)}
+            className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background"
+            aria-label="User menu"
+            aria-haspopup="true"
+            aria-expanded={dropdownOpen}
+          >
+            {userInitials}
+          </button>
+
+          {dropdownOpen && (
+            <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-border bg-surface-1 shadow-xl shadow-black/40 overflow-hidden z-50">
+              <div className="px-4 py-3 border-b border-border/50">
+                <p className="text-sm font-semibold text-foreground truncate">{user?.name || "User"}</p>
+                <p className="text-xs text-muted truncate mt-0.5">{user?.email || ""}</p>
+              </div>
+              <div className="py-1.5">
+                <Link
+                  to="/dashboard"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <LayoutDashboard className="w-4 h-4 text-muted" />
+                  Dashboard
+                </Link>
+                <Link
+                  to="/showcase"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <Layers className="w-4 h-4 text-muted" />
+                  Showcase
+                </Link>
+                <Link
+                  to="/profile"
+                  onClick={() => setDropdownOpen(false)}
+                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                >
+                  <User className="w-4 h-4 text-muted" />
+                  Profile
+                </Link>
+              </div>
+              <div className="border-t border-border/50 py-1.5">
+                <button
+                  onClick={handleLogout}
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-primary/5 transition-colors"
+                >
+                  <LogOut className="w-4 h-4" />
+                  Sign out
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+        </div>
       </header>
 
       {/* ── Secondary Nav ── */}
