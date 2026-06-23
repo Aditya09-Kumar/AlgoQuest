@@ -1020,7 +1020,8 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
             />
             <div>
               <h3 className="font-semibold text-white">{cohort.name}</h3>
-              <p className="text-sm text-gray-400">{cohort.duration} </p>
+              <p className="text-sm text-gray-400">{cohort.duration}</p>
+              {/* <p className="text-sm text-gray-400">{cohort.duration} • {cohort.level}</p> */}
             </div>
           </div>
 
