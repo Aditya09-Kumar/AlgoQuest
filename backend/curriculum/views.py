@@ -270,31 +270,23 @@ def lesson_discussion(request, cohort_slug, lesson_id):
 @api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def edit_or_delete_lesson_post(request, cohort_slug, lesson_id, post_id):
+    # Fetch the post by ID only — never trust any user identifier from the request body.
+    # Ownership is determined exclusively from request.user (set by JWT authentication).
+    try:
+        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id)
+    except LessonPost.DoesNotExist:
+        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+    
     if request.method == 'DELETE':
-        # Admins can delete any post; students only their own
-        if request.user.is_staff:
-            try:
-                post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id)
-            except LessonPost.DoesNotExist:
-                return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
-        else:
-            try:
-                post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
-            except LessonPost.DoesNotExist:
-                return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
+        # Admins can delete any post; students only their own.
+        if not request.user.is_staff and post.user_id != request.user.pk:
+            return Response({'error': 'You do not have permission to delete this post.'}, status=status.HTTP_403_FORBIDDEN)
         post.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    # PATCH — only the post owner can edit (no admin override)
-    try:
-        post = LessonPost.objects.get(id=post_id, lesson_id=lesson_id, user=request.user)
-    except LessonPost.DoesNotExist:
-        return Response({'error': 'Post not found'}, status=status.HTTP_404_NOT_FOUND)
-    if post.edit_count >= 2:
-        return Response(
-            {'error': 'Edit limit reached. Posts can only be edited 2 times.'},
-            status=status.HTTP_400_BAD_REQUEST
-        )
+   # PATCH — only the post owner can edit (no admin override).
+    if post.user_id != request.user.pk:
+        return Response({'error': 'You do not have permission to edit this post.'}, status=status.HTTP_403_FORBIDDEN)
     content = request.data.get('content', '').strip()
     if not content:
         return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
@@ -339,26 +331,22 @@ def lesson_post_reply(request, cohort_slug, lesson_id, post_id):
 @api_view(['PATCH', 'DELETE'])
 @permission_classes([IsAuthenticated])
 def edit_or_delete_lesson_reply(request, cohort_slug, lesson_id, post_id, reply_id):
+    # Fetch the reply by ID only — never trust any user identifier from the request body.
+    # Ownership is determined exclusively from request.user (set by JWT authentication).
+    try:
+        reply = LessonReply.objects.get(id=reply_id, post_id=post_id)
+    except LessonReply.DoesNotExist:
+        return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
     if request.method == 'DELETE':
-        # Admins can delete any reply; students only their own
-        if request.user.is_staff:
-            try:
-                reply = LessonReply.objects.get(id=reply_id, post_id=post_id)
-            except LessonReply.DoesNotExist:
-                return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
-        else:
-            try:
-                reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
-            except LessonReply.DoesNotExist:
-                return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+        # Admins can delete any reply; students only their own.
+        if not request.user.is_staff and reply.user_id != request.user.pk:
+            return Response({'error': 'You do not have permission to delete this reply.'}, status=status.HTTP_403_FORBIDDEN)
         reply.delete()
         return Response(status=status.HTTP_204_NO_CONTENT)
 
-    # PATCH — only the reply owner can edit (no admin override)
-    try:
-        reply = LessonReply.objects.get(id=reply_id, post_id=post_id, user=request.user)
-    except LessonReply.DoesNotExist:
-        return Response({'error': 'Reply not found'}, status=status.HTTP_404_NOT_FOUND)
+    # PATCH — only the reply owner can edit (no admin override).
+    if reply.user_id != request.user.pk:
+        return Response({'error': 'You do not have permission to edit this reply.'}, status=status.HTTP_403_FORBIDDEN)
     if reply.edit_count >= 2:
         return Response(
             {'error': 'Edit limit reached. Replies can only be edited 2 times.'},
