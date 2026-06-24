@@ -323,16 +323,15 @@ export default function CohortPage() {
                   <Clock className="w-4 h-4" />
                   {cohort.duration}
                 </div>
-                <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium backdrop-blur-sm ${
-                  cohort.level === "Beginner"
+                {/* <div className={`flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium backdrop-blur-sm ${cohort.level === "Beginner"
                     ? "bg-green-500/80"
                     : cohort.level === "Intermediate"
-                    ? "bg-yellow-500/80 text-black"
-                    : "bg-purple-500/80"
-                }`}>
+                      ? "bg-yellow-500/80 text-black"
+                      : "bg-purple-500/80"
+                  }`}>
                   <Star className="w-4 h-4" />
                   {cohort.level}
-                </div>
+                </div> */}
                 <div className="flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full text-sm font-medium">
                   <Users className="w-4 h-4" />
                   {cohort.enrolledCount.toLocaleString()}+ enrolled
@@ -1021,7 +1020,8 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
             />
             <div>
               <h3 className="font-semibold text-white">{cohort.name}</h3>
-              <p className="text-sm text-gray-400">{cohort.duration} • {cohort.level}</p>
+              <p className="text-sm text-gray-400">{cohort.duration}</p>
+              {/* <p className="text-sm text-gray-400">{cohort.duration} • {cohort.level}</p> */}
             </div>
           </div>
 

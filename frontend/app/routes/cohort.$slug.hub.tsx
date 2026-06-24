@@ -136,11 +136,11 @@ export default function CohortHub() {
           <div className="flex flex-wrap items-start justify-between gap-6">
             <div className="min-w-0">
               <div className="flex items-center gap-3 flex-wrap mb-4">
-                <span
+                {/* <span
                   className={`text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-full ${levelBadgeColor}`}
                 >
                   {cohort.level}
-                </span>
+                </span> */}
                 <span className="inline-flex items-center gap-1.5 text-sm text-muted">
                   <Clock className="w-4 h-4" />
                   {cohort.duration}
