@@ -1,6 +1,7 @@
 import { useNavigate, Link } from "react-router";
 import { SignupForm } from "~/components/auth";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import { useEffect } from "react";
 
 export function meta() {
@@ -13,6 +14,8 @@ export function meta() {
 export default function SignUp() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading } = useAuth();
+  const { colorMode } = useTheme();
+  const isLight = colorMode === 'light';
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
@@ -21,25 +24,27 @@ export default function SignUp() {
   }, [isAuthenticated, isLoading, navigate]);
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center px-4">
+    <div className="min-h-screen bg-background flex items-center justify-center px-4">
       <div className="w-full max-w-md">
-        <div className="mb-5 text-center">
-          <Link to="/">
-            <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-16 mx-auto mb-2 mt-2" />
+        <div className="mb-8 text-center">
+          <Link to="/" className="inline-block mb-6">
+            <div className={isLight ? 'bg-zinc-900 rounded-xl px-3 py-1.5 inline-block' : ''}>
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-9 mx-auto" />
+            </div>
           </Link>
-          <h1 className="text-2xl font-bold text-white mb-2">Create your account</h1>
-          <p className="text-sm text-gray-400">Join 20,000+ engineers leveling up their careers.</p>
+          <h1 className="text-2xl font-bold text-foreground mb-2">Create your account</h1>
+          <p className="text-sm text-muted">Join 20,000+ engineers leveling up their careers.</p>
         </div>
 
-        <div className="bg-[#1a1a1a] border border-gray-800 rounded-2xl p-8">
+        <div className="bg-surface-1 border border-border rounded-2xl p-8">
           <SignupForm
             onSuccess={() => navigate("/dashboard")}
             onSwitchToLogin={() => navigate("/signin")}
           />
         </div>
 
-        <p className="mt-4 mb-2 text-center text-sm text-gray-500">
-          <Link to="/" className="text-gray-400 hover:text-gray-200 transition-colors">
+        <p className="mt-6 text-center text-sm text-muted">
+          <Link to="/" className="text-muted hover:text-foreground transition-colors">
             &larr; Back to home
           </Link>
         </p>

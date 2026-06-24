@@ -53,7 +53,7 @@ export function SubmitModal({ onClose, onSuccess }: { onClose: () => void; onSuc
     }
   }
 
-  const inputCls = "w-full bg-gray-800 border border-gray-700 rounded-xl px-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors";
+  const inputCls = "w-full bg-surface-2 border border-border rounded-xl px-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500 transition-colors";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
@@ -62,46 +62,46 @@ export function SubmitModal({ onClose, onSuccess }: { onClose: () => void; onSuc
         initial={{ opacity: 0, scale: 0.95 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.95 }}
-        className="relative w-full max-w-lg bg-gray-900 border border-white/10 rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
+        className="relative w-full max-w-lg bg-surface-1 border border-border rounded-2xl shadow-2xl max-h-[90vh] overflow-y-auto"
       >
-        <div className="sticky top-0 bg-gray-900 border-b border-white/10 px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
-          <h2 className="text-lg font-semibold text-white">Submit Your Project</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white transition-colors">
+        <div className="sticky top-0 bg-surface-1 border-b border-border px-6 py-4 flex items-center justify-between rounded-t-2xl z-10">
+          <h2 className="text-lg font-semibold text-foreground">Submit Your Project</h2>
+          <button onClick={onClose} className="text-muted hover:text-foreground transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="p-6 space-y-4">
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Your Name *</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Your Name *</label>
             <input className={inputCls} required value={form.name} onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))} placeholder="Arjun Sharma" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Email <span className="text-gray-600">(optional)</span></label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Email <span className="text-muted-foreground">(optional)</span></label>
             <input className={inputCls} type="email" value={form.email} onChange={(e) => setForm((f) => ({ ...f, email: e.target.value }))} placeholder="arjun@example.com" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">GitHub Username *</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">GitHub Username *</label>
             <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-500 text-sm">@</span>
+              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-muted text-sm">@</span>
               <input className={`${inputCls} pl-8`} required value={form.github_id} onChange={(e) => setForm((f) => ({ ...f, github_id: e.target.value }))} placeholder="arjunsharma" />
             </div>
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Project GitHub URL *</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Project GitHub URL *</label>
             <input className={inputCls} required type="url" value={form.project_github_url} onChange={(e) => setForm((f) => ({ ...f, project_github_url: e.target.value }))} placeholder="https://github.com/username/project" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Project Title *</label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Project Title *</label>
             <input className={inputCls} required value={form.project_title} onChange={(e) => setForm((f) => ({ ...f, project_title: e.target.value }))} placeholder="DevConnect" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Tech Stack * <span className="text-gray-600 font-normal">— Enter or comma to add</span></label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Tech Stack * <span className="text-muted-foreground font-normal">— Enter or comma to add</span></label>
             <input className={inputCls} value={techInput} onChange={(e) => setTechInput(e.target.value)} onKeyDown={addTech} placeholder="React, Node.js, PostgreSQL..." />
             {form.tech_stack.length > 0 && (
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {form.tech_stack.map((t) => (
-                  <span key={t} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-900/40 text-emerald-400 border border-emerald-800">
+                  <span key={t} className="flex items-center gap-1 text-xs px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-600 border border-emerald-500/30">
                     {t}<button type="button" onClick={() => removeTech(t)}><X className="w-3 h-3" /></button>
                   </span>
                 ))}
@@ -109,11 +109,11 @@ export function SubmitModal({ onClose, onSuccess }: { onClose: () => void; onSuc
             )}
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Short Description <span className="text-gray-600">(optional)</span></label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Short Description <span className="text-muted-foreground">(optional)</span></label>
             <textarea className={`${inputCls} resize-none`} rows={3} value={form.short_description} onChange={(e) => setForm((f) => ({ ...f, short_description: e.target.value }))} placeholder="What does it do? What did you learn?" />
           </div>
           <div>
-            <label className="block text-xs font-medium text-gray-400 mb-1.5">Demo / Video Link <span className="text-gray-600">(optional)</span></label>
+            <label className="block text-xs font-medium text-muted mb-1.5">Demo / Video Link <span className="text-muted-foreground">(optional)</span></label>
             <input className={inputCls} type="url" value={form.demo_video_link} onChange={(e) => setForm((f) => ({ ...f, demo_video_link: e.target.value }))} placeholder="https://youtu.be/..." />
           </div>
 

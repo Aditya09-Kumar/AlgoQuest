@@ -5,7 +5,10 @@ import {
   GraduationCap,
   StickyNote,
   Trophy,
+  Sun,
+  Moon,
 } from "lucide-react";
+import { useTheme } from "~/lib/theme";
 
 interface CohortPageNavProps {
   slug: string;
@@ -22,14 +25,15 @@ export function CohortPageNav({
   activeTab,
   menuToggle,
 }: CohortPageNavProps) {
+  const { colorMode, toggleColorMode } = useTheme();
   const tabBase =
     "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors";
   const tabActive = "bg-secondary text-foreground";
   const tabInactive = "text-muted hover:text-foreground hover:bg-surface-2";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
+    <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
+      <div className="force-dark max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
         {menuToggle}
 
         <Link
@@ -53,6 +57,14 @@ export function CohortPageNav({
         </span>
 
         <div className="flex-1" />
+
+        <button
+          onClick={toggleColorMode}
+          aria-label="Toggle color mode"
+          className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors mr-1"
+        >
+          {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+        </button>
 
         <nav className="flex items-center gap-1">
           <Link

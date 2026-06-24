@@ -7,6 +7,8 @@ import { ScrollReveal } from "~/components/animations";
 import { Footer } from "~/components/layout";
 import { api } from "~/lib/api";
 import { cn } from "~/lib/utils";
+import { useAuth } from "~/lib/auth";
+import { UserMenu } from "~/components/auth";
 
 export async function loader() {
   const content = await api.getLandingPageContent().catch(() => null);
@@ -169,6 +171,7 @@ export default function FAQPage() {
   const { faqs: apiFaqs } = useLoaderData<typeof loader>();
   const [activeCategory, setActiveCategory] = useState<Category>("All");
   const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
 
   const faqList = (apiFaqs && apiFaqs.length > 0 ? apiFaqs : fallbackFaqs) as FAQ[];
   const filtered =
@@ -182,15 +185,21 @@ export default function FAQPage() {
   return (
     <div className="min-h-screen bg-background">
       {/* Header */}
-      <header className="bg-surface-1/80 backdrop-blur-lg border-b border-border sticky top-0 z-50">
+      <header className="bg-zinc-900/90 backdrop-blur-lg border-b border-zinc-800 sticky top-0 z-50">
         <Container>
-          <div className="flex items-center justify-between h-16">
+          <div className="force-dark flex items-center justify-between h-16">
             <Link to="/">
               <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
             </Link>
-            <Link to="/signin">
-              <Button variant="ghost" size="sm">Sign In</Button>
-            </Link>
+            {!authLoading && (
+              isAuthenticated ? (
+                <UserMenu />
+              ) : (
+                <Link to="/signin">
+                  <Button variant="ghost" size="sm">Sign In</Button>
+                </Link>
+              )
+            )}
           </div>
         </Container>
       </header>

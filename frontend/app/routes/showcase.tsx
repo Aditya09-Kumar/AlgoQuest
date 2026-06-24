@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router";
+import { useTheme } from "~/lib/theme";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   Github, ExternalLink, Search, Filter, X, Loader2,
@@ -279,6 +280,8 @@ function ProjectCard({ project, cols, rows }: { project: ShowcaseProject; cols: 
 
 export default function ShowcasePage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { colorMode } = useTheme();
+  const isLight = colorMode === 'light';
   const navigate = useNavigate();
   const [projects, setProjects] = useState<ShowcaseProject[]>([]);
   const [mySubmission, setMySubmission] = useState<MyShowcaseSubmission | null>(null);
@@ -345,9 +348,9 @@ export default function ShowcasePage() {
   function submissionChip() {
     if (!mySubmission) return null;
     const cfg = {
-      pending: { icon: <Clock className="w-3 h-3" />, label: "Pending review", cls: "text-yellow-400 bg-yellow-900/20 border-yellow-800/40" },
-      approved: { icon: <CheckCircle className="w-3 h-3" />, label: "On the wall!", cls: "text-emerald-400 bg-emerald-900/20 border-emerald-800/40" },
-      rejected: { icon: <XCircle className="w-3 h-3" />, label: "Not approved", cls: "text-red-400 bg-red-900/20 border-red-800/40" },
+      pending: { icon: <Clock className="w-3 h-3" />, label: "Pending review", cls: isLight ? "text-yellow-700 bg-yellow-100 border-yellow-300" : "text-yellow-400 bg-yellow-900/20 border-yellow-800/40" },
+      approved: { icon: <CheckCircle className="w-3 h-3" />, label: "On the wall!", cls: isLight ? "text-emerald-700 bg-emerald-100 border-emerald-300" : "text-emerald-400 bg-emerald-900/20 border-emerald-800/40" },
+      rejected: { icon: <XCircle className="w-3 h-3" />, label: "Not approved", cls: isLight ? "text-red-700 bg-red-100 border-red-300" : "text-red-400 bg-red-900/20 border-red-800/40" },
     }[mySubmission.status];
     return (
       <span className={`hidden sm:inline-flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-full border ${cfg.cls}`}>
@@ -357,22 +360,22 @@ export default function ShowcasePage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-950 text-white">
+    <div className="min-h-screen bg-background text-foreground">
       {/* Nav */}
-      <div className="border-b border-white/5 bg-gray-950/80 sticky top-0 z-30 backdrop-blur-md">
+      <div className="border-b border-border bg-background/80 sticky top-0 z-30 backdrop-blur-md">
         <Container>
           <div className="flex items-center justify-between py-4 gap-4">
             <div className="flex items-center gap-3">
               <Link
                 to={isAuthenticated ? "/dashboard" : "/"}
-                className="text-gray-500 hover:text-white transition-colors text-sm"
+                className="text-muted hover:text-foreground transition-colors text-sm"
               >
                 ← {isAuthenticated ? "Dashboard" : "Home"}
               </Link>
-              <span className="text-gray-700">/</span>
+              <span className="text-border">/</span>
               <div className="flex items-center gap-2">
                 <Layers className="w-4 h-4 text-emerald-400" />
-                <span className="font-semibold text-white">Project Showcase</span>
+                <span className="font-semibold text-foreground">Project Showcase</span>
               </div>
             </div>
             <div className="flex items-center gap-3">
@@ -400,8 +403,8 @@ export default function ShowcasePage() {
 
       <Container className="py-8">
         <div className="mb-8">
-          <h1 className="text-3xl font-bold text-white mb-2">Student Projects</h1>
-          <p className="text-gray-500">Explore what fellow students have built.</p>
+          <h1 className="text-3xl font-bold text-foreground mb-2">Student Projects</h1>
+          <p className="text-muted">Explore what fellow students have built.</p>
         </div>
 
         {/* Success banner */}
@@ -421,7 +424,7 @@ export default function ShowcasePage() {
           <div className="relative flex-1 min-w-48">
             <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
             <input
-              className="w-full bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-4 py-2.5 text-sm text-white placeholder-gray-500 focus:outline-none focus:border-emerald-500 transition-colors"
+              className="w-full bg-surface-2 border border-border rounded-xl pl-10 pr-4 py-2.5 text-sm text-foreground placeholder:text-muted focus:outline-none focus:border-emerald-500 transition-colors"
               placeholder="Search projects, names, technologies..."
               value={search} onChange={(e) => setSearch(e.target.value)}
             />
@@ -430,7 +433,7 @@ export default function ShowcasePage() {
             <div className="relative">
               <Filter className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
               <select
-                className="bg-gray-900 border border-gray-800 rounded-xl pl-10 pr-8 py-2.5 text-sm text-white focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer"
+                className="bg-surface-2 border border-border rounded-xl pl-10 pr-8 py-2.5 text-sm text-foreground focus:outline-none focus:border-emerald-500 appearance-none cursor-pointer"
                 value={filterCohort} onChange={(e) => setFilterCohort(e.target.value)}
               >
                 <option value="">All cohorts</option>
@@ -447,11 +450,11 @@ export default function ShowcasePage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-32 text-center">
-            <Layers className="w-12 h-12 text-gray-700 mb-4" />
-            <p className="text-gray-400 text-lg font-medium mb-2">
+            <Layers className="w-12 h-12 text-muted mb-4" />
+            <p className="text-muted text-lg font-medium mb-2">
               {projects.length === 0 ? "No projects yet" : "No projects match your search"}
             </p>
-            <p className="text-gray-600 text-sm mb-6">
+            <p className="text-muted text-sm mb-6">
               {projects.length === 0 ? "Be the first to submit your project to the showcase!" : "Try a different search term."}
             </p>
             {projects.length === 0 && (

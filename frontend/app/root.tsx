@@ -43,12 +43,21 @@ export const meta: Route.MetaFunction = () => [
 
 export function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-theme="red-500">
+    <html lang="en" data-theme="red-500" data-color-mode="dark">
       <head>
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
         <Meta />
         <Links />
+        {/* Restore persisted theme/color-mode before first paint to prevent flash */}
+        <script dangerouslySetInnerHTML={{ __html: `
+          try {
+            var t = localStorage.getItem('algoquest-theme');
+            var m = localStorage.getItem('algoquest-color-mode');
+            if (t) document.documentElement.setAttribute('data-theme', t);
+            if (m) document.documentElement.setAttribute('data-color-mode', m);
+          } catch(e) {}
+        `}} />
         {/* Razorpay Checkout Script */}
         <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
       </head>

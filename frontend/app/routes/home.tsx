@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useLoaderData, Link } from "react-router";
 import { api, type Cohort } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import { Footer } from "~/components/layout";
 import { StickyHeader, LogoMarquee } from "~/components/vsl";
 import { StatsSection } from "~/components/sections";
@@ -547,9 +548,11 @@ interface HeroProps {
 function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, posterUrl, videoUrl }: HeroProps) {
   const [showVideo, setShowVideo] = useState(false);
   const { isAuthenticated, isLoading: authLoading } = useAuth();
+  const { colorMode } = useTheme();
+  const isLight = colorMode === 'light';
 
   return (
-    <section className="relative bg-black overflow-hidden">
+    <section className={`relative overflow-hidden ${isLight ? 'bg-gray-50' : 'bg-black'}`}>
       {/* Background video */}
       <div className="absolute inset-0 overflow-hidden">
         <video
@@ -557,15 +560,15 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           loop
           muted
           playsInline
-          className="absolute inset-0 w-full h-full object-cover opacity-30"
+          className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-10' : 'opacity-30'}`}
         >
           <source
             src="https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4"
             type="video/mp4"
           />
         </video>
-        {/* Dark overlay so text stays readable */}
-        <div className="absolute inset-0 bg-black/60" />
+        {/* Overlay so text stays readable */}
+        <div className={`absolute inset-0 ${isLight ? 'bg-white/60' : 'bg-black/60'}`} />
       </div>
 
       <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl -translate-x-1/3 -translate-y-1/3 pointer-events-none" />
@@ -586,11 +589,11 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
               </div>
             )}
 
-            <h1 className="text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-bold text-white leading-tight mb-6">
+            <h1 className="text-4xl sm:text-5xl md:text-6xl xl:text-7xl font-bold text-foreground leading-tight mb-6">
               {headline}
             </h1>
 
-            <p className="text-base sm:text-lg md:text-xl text-white/60 mb-8 max-w-xl leading-relaxed">
+            <p className="text-base sm:text-lg md:text-xl text-muted mb-8 max-w-xl leading-relaxed">
               {subheadline}
             </p>
 
@@ -615,7 +618,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           <div className="flex-1 w-full max-w-xl lg:max-w-none">
             <div className="relative">
               <div className="absolute -inset-2 bg-gradient-to-r from-primary/15 via-primary/10 to-primary/15 rounded-2xl blur-xl opacity-70" />
-              <div className="relative aspect-video w-full rounded-2xl overflow-hidden border border-white/10 shadow-2xl shadow-black/60">
+              <div className={`relative aspect-video w-full rounded-2xl overflow-hidden shadow-2xl ${isLight ? 'border border-black/10 shadow-black/10' : 'border border-white/10 shadow-black/60'}`}>
                 {!showVideo ? (
                   <button
                     type="button"
@@ -634,7 +637,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
                     <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
                       <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/30 animate-ping" />
                     </div>
-                    <div className="absolute bottom-0 left-0 right-0 px-4 py-3 bg-gradient-to-t from-black/80 via-black/40 to-transparent">
+                    <div className={`absolute bottom-0 left-0 right-0 px-4 py-3 bg-gradient-to-t ${isLight ? 'from-black/40 via-black/20 to-transparent' : 'from-black/80 via-black/40 to-transparent'}`}>
                       <p className="text-white font-semibold text-sm sm:text-base">Why AlgoUniversity?</p>
                     </div>
                   </button>

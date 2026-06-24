@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import {
   api,
   type CurriculumModule,
@@ -49,6 +50,8 @@ import {
   LayoutDashboard,
   User,
   LogOut,
+  Sun,
+  Moon,
 } from "lucide-react";
 
 export function meta() {
@@ -212,6 +215,7 @@ function TopNav({
   onMobileSidebarToggle: () => void;
 }) {
   const { user, logout } = useAuth();
+  const { colorMode, toggleColorMode } = useTheme();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -239,9 +243,9 @@ function TopNav({
   const tabActive = "text-foreground bg-secondary rounded-md px-3 py-1.5";
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
+    <header className="force-dark sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
       {/* ── Top bar ── */}
-      <div className="bg-surface-1 border-b border-border h-16 flex items-center justify-between px-4 shrink-0 z-10">
+      <div className="bg-zinc-900 border-b border-zinc-800 h-14 flex items-center justify-between px-4 shrink-0 z-10">
         <div className="flex items-center gap-3">
           <button
             onClick={onMobileSidebarToggle}
@@ -257,7 +261,15 @@ function TopNav({
           </div>
         </div>
 
-        {/* Right: user avatar + dropdown */}
+        {/* Right: theme toggle + user avatar + dropdown */}
+        <div className="flex items-center gap-2">
+          <button
+            onClick={toggleColorMode}
+            aria-label="Toggle color mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+          >
+            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
         <div className="relative shrink-0" ref={dropdownRef}>
           <button
             id="curriculum-user-menu-btn"
@@ -319,6 +331,7 @@ function TopNav({
               </div>
             </div>
           )}
+        </div>
         </div>
       </div>
 

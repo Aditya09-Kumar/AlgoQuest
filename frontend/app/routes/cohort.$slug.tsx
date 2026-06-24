@@ -2,8 +2,9 @@ import { useState, useEffect } from "react";
 import { Link, useLoaderData } from "react-router";
 import { api, type Cohort, type PricingPlan, type Enrollment, type Instructor, type Testimonial, type FAQ, type PainPoint, type Transformation, type Achievement, type LandingPageContent } from "~/lib/api";
 import { useAuth } from "~/lib/auth";
+import { useTheme } from "~/lib/theme";
 import { AuthModal, UserMenu } from "~/components/auth";
-import { ArrowLeft, Check, X, Loader2, CheckCircle, XCircle, Clock, Users, Calendar, TrendingUp, Star, Play } from "lucide-react";
+import { ArrowLeft, Check, X, Loader2, CheckCircle, XCircle, Clock, Users, Calendar, TrendingUp, Star, Play, Sun, Moon } from "lucide-react";
 import { Container, Section, Button, Badge } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
 import { InstructorSection } from "~/components/vsl/InstructorSection";
@@ -129,6 +130,7 @@ export async function loader({ params }: { params: { slug: string } }) {
 export default function CohortPage() {
   const { cohort, pricingPlans, landingContent } = useLoaderData<typeof loader>();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
+  const { colorMode, toggleColorMode } = useTheme();
   const [selectedPlan, setSelectedPlan] = useState(pricingPlans[0].id);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
@@ -235,9 +237,9 @@ export default function CohortPage() {
       )}
 
       {/* Header */}
-      <header className="bg-surface-1/95 backdrop-blur-sm border-b border-border sticky top-0 z-40">
+      <header className="bg-zinc-900/90 backdrop-blur-sm border-b border-zinc-800 sticky top-0 z-40">
         <Container>
-          <div className="flex justify-between items-center h-16">
+          <div className="force-dark flex justify-between items-center h-16">
             <Link to="/" className="flex items-center gap-2 text-muted hover:text-foreground transition">
               <ArrowLeft className="w-5 h-5" />
               <span className="hidden sm:inline">Back to Cohorts</span>
@@ -245,8 +247,15 @@ export default function CohortPage() {
             <Link to="/">
               <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8 sm:h-10" />
             </Link>
-            {/* Right side: Auth + CTA */}
+            {/* Right side: theme toggle + Auth + CTA */}
             <div className="flex items-center gap-3">
+              <button
+                onClick={toggleColorMode}
+                aria-label="Toggle color mode"
+                className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+              >
+                {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
               {/* Dashboard button - only shows for enrolled users after scrolling */}
               {isEnrolled && (
                 <div className={cn(
