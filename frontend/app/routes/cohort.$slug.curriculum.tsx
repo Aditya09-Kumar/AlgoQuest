@@ -240,7 +240,7 @@ function TopNav({
   return (
     <header className="sticky top-0 z-30 border-b border-border/50 bg-background/95 backdrop-blur-md">
       {/* ── Top bar ── */}
-      <div className="bg-surface-1 border-b border-border h-14 flex items-center justify-between px-4 shrink-0 z-10">
+      <div className="bg-surface-1 border-b border-border h-16 flex items-center justify-between px-4 shrink-0 z-10">
         <div className="flex items-center gap-3">
           <button
             onClick={onMobileSidebarToggle}
@@ -251,7 +251,7 @@ function TopNav({
           </button>
           <div className="py-3">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
             </Link>
           </div>
         </div>
