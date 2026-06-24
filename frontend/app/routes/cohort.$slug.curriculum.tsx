@@ -11,6 +11,7 @@ import {
   type CurriculumEmbed,
   type VideoNote,
   type LessonPost,
+  type LessonReply,
 } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
@@ -255,7 +256,7 @@ function TopNav({
           </button>
           <div className="py-3">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
             </Link>
           </div>
         </div>
@@ -427,8 +428,17 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
   const [ytEnded, setYtEnded] = useState(false);
   // Whether we are currently in fullscreen
   const [isFullscreen, setIsFullscreen] = useState(false);
+  // Whether the user has clicked the thumbnail to start the player
+  const [started, setStarted] = useState(false);
   // Hides the black iframe until the player signals it's ready
   const [ytReady, setYtReady] = useState(false);
+
+  // Derive thumbnail: prefer backend-provided URL, fall back to YouTube's own image
+  const effectiveThumbnail = youtubeVideoId
+    ? (thumbnailUrl && thumbnailUrl.trim() !== ""
+        ? thumbnailUrl
+        : `https://img.youtube.com/vi/${youtubeVideoId}/maxresdefault.jpg`)
+    : thumbnailUrl;
 
   useImperativeHandle(ref, () => ({
     getCurrentTime: () => {
@@ -452,8 +462,11 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
     };
   }, []);
 
+  // ── YouTube player lifecycle ──────────────────────────────────────────────
+  // Only initialize the player after the user clicks the thumbnail.
+  // This avoids an immediate iframe load and preserves the custom thumbnail.
   useEffect(() => {
-    if (!youtubeVideoId || !ytContainerRef.current) return;
+    if (!youtubeVideoId || !started || !ytContainerRef.current) return;
     // Reset ready state whenever the lesson changes so the thumbnail
     // cover reappears while the new video initialises.
     setYtReady(false);
@@ -465,13 +478,14 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         width: "100%",
         height: "100%",
         playerVars: {
-          rel:           0, // limit related videos to same channel
+          autoplay:       1, // start playback immediately after thumbnail click
+          rel:            0, // limit related videos to same channel
           modestbranding: 1, // reduced YouTube branding
           iv_load_policy: 3, // hide annotations
-          fs:            0, // disable YouTube's own fullscreen button
-                            // → we provide our own button that fullscreens
-                            //   the OUTER container so the canvas watermark
-                            //   stays visible in fullscreen
+          fs:             0, // disable YouTube's own fullscreen button
+                             // → we provide our own button that fullscreens
+                             //   the OUTER container so the canvas watermark
+                             //   stays visible in fullscreen
         },
         events: {
           onReady: () => setYtReady(true),
@@ -488,6 +502,11 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
       ytPlayerRef.current?.destroy?.();
       ytPlayerRef.current = null;
     };
+    }, [youtubeVideoId, started]);
+  // Reset player state when the video changes (user navigates to another lesson)
+  useEffect(() => {
+    setStarted(false);
+    setYtEnded(false);
   }, [youtubeVideoId]);
 
   const blockContextMenu = (e: React.MouseEvent) => e.preventDefault();
@@ -517,7 +536,53 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
         className="relative aspect-video w-full rounded-lg overflow-hidden bg-black"
         onContextMenu={blockContextMenu}
       >
-        {/* YouTube iframe injected here by the IFrame API */}
+        {/* ── Thumbnail preview (shown before user clicks play) ── */}
+        {!started && (
+          <button
+            id={`yt-thumb-play-${youtubeVideoId}`}
+            aria-label="Play video"
+            onClick={() => setStarted(true)}
+            className="absolute inset-0 w-full h-full group focus:outline-none"
+            style={{ zIndex: 20 }}
+          >
+            {/* Thumbnail image */}
+            {effectiveThumbnail && (
+              <img
+                src={effectiveThumbnail}
+                alt="Video thumbnail"
+                className="w-full h-full object-cover"
+                draggable={false}
+                onContextMenu={blockContextMenu}
+              />
+            )}
+            {/* Dark scrim so the play button pops */}
+            <span className="absolute inset-0 bg-black/30 group-hover:bg-black/50 transition-colors duration-200" />
+            {/* Centered play button */}
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span
+                className="
+                  flex items-center justify-center
+                  w-16 h-16 rounded-full
+                  bg-white/90 group-hover:bg-white
+                  shadow-2xl
+                  scale-100 group-hover:scale-110
+                  transition-all duration-200
+                "
+              >
+                {/* Solid play triangle */}
+                <svg
+                  viewBox="0 0 24 24"
+                  className="w-7 h-7 text-black ml-1"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+              </span>
+            </span>
+          </button>
+        )}
+        {/* YouTube iframe injected here by the IFrame API (only after started) */}
         <div ref={ytContainerRef} className="w-full h-full" />
 
         {/* Thumbnail cover — shown until the player fires onReady.
@@ -960,6 +1025,19 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
   const [replyingTo, setReplyingTo] = useState<number | null>(null);
   const [replyContent, setReplyContent] = useState("");
   const [replying, setReplying] = useState(false);
+  // Edit state
+  const [editingPostId, setEditingPostId] = useState<number | null>(null);
+  const [editPostContent, setEditPostContent] = useState("");
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editingReplyId, setEditingReplyId] = useState<number | null>(null);
+  const [editReplyContent, setEditReplyContent] = useState("");
+  const [savingReplyEdit, setSavingReplyEdit] = useState(false);
+  // Delete confirmation state
+  const [confirmDelete, setConfirmDelete] = useState<
+    | { type: "post"; postId: number }
+    | { type: "reply"; postId: number; replyId: number }
+    | null
+  >(null);
 
   useEffect(() => {
     setLoading(true);
@@ -1032,6 +1110,105 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
       )
     );
   };
+
+  const handleStartEditPost = (post: LessonPost) => {
+    setEditingPostId(post.id);
+    setEditPostContent(post.content);
+    setReplyingTo(null);
+  };
+
+  const handleSaveEditPost = async (postId: number) => {
+    if (!editPostContent.trim()) return;
+    setSavingEdit(true);
+    try {
+      const { post } = await api.editPost(cohortSlug, lessonId, postId, editPostContent.trim());
+      setPosts((prev) => prev.map((p) => (p.id === postId ? post : p)));
+      setEditingPostId(null);
+    } catch {
+      // keep editing state open so user can retry
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleStartEditReply = (reply: LessonReply) => {
+    setEditingReplyId(reply.id);
+    setEditReplyContent(reply.content);
+  };
+
+  const handleSaveEditReply = async (postId: number, replyId: number) => {
+    if (!editReplyContent.trim()) return;
+    setSavingReplyEdit(true);
+    try {
+      const { reply } = await api.editReply(cohortSlug, lessonId, postId, replyId, editReplyContent.trim());
+      setPosts((prev) =>
+        prev.map((p) =>
+          p.id === postId
+            ? { ...p, replies: p.replies.map((r) => (r.id === replyId ? reply : r)) }
+            : p
+        )
+      );
+      setEditingReplyId(null);
+    } catch {
+      // keep editing state open so user can retry
+    } finally {
+      setSavingReplyEdit(false);
+    }
+  };
+
+  const handleConfirmDelete = async () => {
+  if (!confirmDelete) return;
+
+  const deleteData = confirmDelete;
+
+  // Close modal immediately
+  setConfirmDelete(null);
+
+  // Optimistic UI update
+  if (deleteData.type === "post") {
+    setPosts((prev) =>
+      prev.filter(
+        (p) => Number(p.id) !== Number(deleteData.postId)
+      )
+    );
+
+    try {
+      await api.deletePost(
+        cohortSlug,
+        lessonId,
+        deleteData.postId
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  } else {
+    setPosts((prev) =>
+      prev.map((p) =>
+        p.id === deleteData.postId
+          ? {
+              ...p,
+              replies: p.replies.filter(
+                (r) =>
+                  Number(r.id) !== Number(deleteData.replyId)
+              ),
+              replyCount: p.replyCount - 1,
+            }
+          : p
+      )
+    );
+
+    try {
+      await api.deleteReply(
+        cohortSlug,
+        lessonId,
+        deleteData.postId,
+        deleteData.replyId
+      );
+    } catch (error) {
+      console.error(error);
+    }
+  }
+};
 
   return (
     <div>
@@ -1109,7 +1286,39 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                             )}
                             <span className="text-xs text-muted ml-auto">{timeAgo(post.createdAt)}</span>
                           </div>
-                          <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+                          {editingPostId === post.id ? (
+                            <div className="space-y-2 mt-1">
+                              <textarea
+                                autoFocus
+                                value={editPostContent}
+                                onChange={(e) => setEditPostContent(e.target.value)}
+                                rows={3}
+                                className="w-full text-sm bg-background border border-primary/50 rounded-md px-3 py-2 text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSaveEditPost(post.id);
+                                  if (e.key === "Escape") setEditingPostId(null);
+                                }}
+                              />
+                              <div className="flex gap-2 justify-end">
+                                <button
+                                  onClick={() => setEditingPostId(null)}
+                                  className="text-xs text-muted hover:text-foreground px-2 py-1 rounded border border-border"
+                                >
+                                  Cancel
+                                </button>
+                                <button
+                                  onClick={() => handleSaveEditPost(post.id)}
+                                  disabled={!editPostContent.trim() || savingEdit}
+                                  className="flex items-center gap-1 text-xs font-medium bg-primary text-white px-3 py-1 rounded disabled:opacity-50"
+                                >
+                                  {savingEdit ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                                  Save
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{post.content}</p>
+                          )}
                         </div>
                       </div>
 
@@ -1146,13 +1355,28 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                           </button>
                         )}
 
+                        {post.isEdited && editingPostId !== post.id && (
+                          <span className="text-[10px] text-muted italic">edited</span>
+                        )}
                         {post.isOwn && (
-                          <button
-                            onClick={() => handleDeletePost(post.id)}
-                            className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5" />
-                          </button>
+                          <>
+                            {post.editCount < 2 && (
+                              <button
+                                onClick={() => handleStartEditPost(post)}
+                                className="ml-auto flex items-center gap-1 text-xs text-muted hover:text-primary transition-colors"
+                                title={`Edit post (${2 - post.editCount} edit${2 - post.editCount === 1 ? "" : "s"} remaining)`}
+                              >
+                                <PenLine className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => setConfirmDelete({ type: "post", postId: post.id })}
+                              className={`${post.editCount >= 2 ? "ml-auto " : ""}flex items-center gap-1 text-xs text-muted hover:text-red-500 transition-colors`}
+                              title="Delete post"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </>
                         )}
                       </div>
                     </div>
@@ -1202,16 +1426,63 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
                                 <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                                   <span className="text-xs font-medium text-foreground">{reply.authorName}</span>
                                   <span className="text-xs text-muted">{timeAgo(reply.createdAt)}</span>
+                                  {reply.isEdited && editingReplyId !== reply.id && (
+                                    <span className="text-[10px] text-muted italic">edited</span>
+                                  )}
                                   {reply.isOwn && (
-                                    <button
-                                      onClick={() => handleDeleteReply(post.id, reply.id)}
-                                      className="ml-auto opacity-0 group-hover:opacity-100 text-muted hover:text-red-500 transition-all"
-                                    >
-                                      <Trash2 className="w-3 h-3" />
-                                    </button>
+                                    <div className="ml-auto flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                                      {reply.editCount < 2 && (
+                                        <button
+                                          onClick={() => handleStartEditReply(reply)}
+                                          className="text-muted hover:text-primary transition-colors"
+                                          title={`Edit reply (${2 - reply.editCount} edit${2 - reply.editCount === 1 ? "" : "s"} remaining)`}
+                                        >
+                                          <PenLine className="w-3 h-3" />
+                                        </button>
+                                      )}
+                                      <button
+                                        onClick={() => setConfirmDelete({ type: "reply", postId: post.id, replyId: reply.id })}
+                                        className="text-muted hover:text-red-500 transition-colors"
+                                        title="Delete reply"
+                                      >
+                                        <Trash2 className="w-3 h-3" />
+                                      </button>
+                                    </div>
                                   )}
                                 </div>
-                                <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{reply.content}</p>
+                                {editingReplyId === reply.id ? (
+                                  <div className="space-y-2 mt-1">
+                                    <textarea
+                                      autoFocus
+                                      value={editReplyContent}
+                                      onChange={(e) => setEditReplyContent(e.target.value)}
+                                      rows={2}
+                                      className="w-full text-sm bg-background border border-primary/50 rounded-md px-3 py-2 text-foreground resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                                      onKeyDown={(e) => {
+                                        if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) handleSaveEditReply(post.id, reply.id);
+                                        if (e.key === "Escape") setEditingReplyId(null);
+                                      }}
+                                    />
+                                    <div className="flex gap-2 justify-end">
+                                      <button
+                                        onClick={() => setEditingReplyId(null)}
+                                        className="text-xs text-muted hover:text-foreground px-2 py-1 rounded border border-border"
+                                      >
+                                        Cancel
+                                      </button>
+                                      <button
+                                        onClick={() => handleSaveEditReply(post.id, reply.id)}
+                                        disabled={!editReplyContent.trim() || savingReplyEdit}
+                                        className="flex items-center gap-1 text-xs font-medium bg-primary text-white px-3 py-1 rounded disabled:opacity-50"
+                                      >
+                                        {savingReplyEdit ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                                        Save
+                                      </button>
+                                    </div>
+                                  </div>
+                                ) : (
+                                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap break-words">{reply.content}</p>
+                                )}
                               </div>
                             </div>
                           </div>
@@ -1226,6 +1497,36 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
             </div>
           </div>
         </>
+      )}
+
+      {/* Delete Confirmation Modal */}
+      {confirmDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm">
+          <div className="bg-surface-1 border border-border rounded-xl p-6 max-w-sm w-full mx-4 shadow-xl">
+            <h3 className="text-base font-semibold text-foreground mb-2">
+              Delete {confirmDelete.type === "post" ? "Post" : "Reply"}?
+            </h3>
+            <p className="text-sm text-muted mb-6">
+              This action cannot be undone.
+              {confirmDelete.type === "post" &&
+                " All replies to this post will also be deleted."}
+            </p>
+            <div className="flex gap-3 justify-end">
+              <button
+                onClick={() => setConfirmDelete(null)}
+                className="text-sm text-muted hover:text-foreground px-4 py-2 rounded-lg border border-border transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmDelete}
+                className="text-sm font-medium bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg transition-colors"
+              >
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

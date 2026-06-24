@@ -682,10 +682,10 @@ function EnrolledCohortCard({ cohort }: { cohort: Cohort }) {
                   <Clock className="w-3 h-3" />
                   {cohort.duration}
                 </span>
-                <span className="text-muted/40">·</span>
-                <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${levelStyle}`}>
+                {/* <span className="text-muted/40">·</span> */}
+                {/* <span className={`text-xs font-medium px-2 py-0.5 rounded-full border ${levelStyle}`}>
                   {cohort.level}
-                </span>
+                </span> */}
               </div>
             </div>
           </div>
@@ -746,10 +746,10 @@ function CohortInfoCard({ cohort, isFeatured }: { cohort: Cohort; isFeatured?: b
 
         {/* Level row — no button */}
         <div className="flex items-center justify-between pt-5 mt-5 border-t border-border">
-          <span className="text-xs text-muted uppercase tracking-wider">Level</span>
-          <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${levelStyle}`}>
+          {/* <span className="text-xs text-muted uppercase tracking-wider">Level</span> */}
+          {/* <span className={`text-xs font-semibold px-3 py-1 rounded-full border ${levelStyle}`}>
             {cohort.level}
-          </span>
+          </span> */}
         </div>
       </CardContent>
     </Card>

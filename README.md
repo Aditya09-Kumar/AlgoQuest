@@ -99,18 +99,12 @@ make seed
 ```
 AlgoQuest-LMS/
 ├── backend/                 # Django REST API
-│   ├── config/             # Project settings, root URLs, WSGI/ASGI
-│   ├── users/              # Custom user model, JWT auth, password reset, OTP login
-│   ├── cohorts/            # Cohort & pricing plan models
+│   ├── config/             # Project settings
+│   ├── users/              # User model & auth
+│   ├── cohorts/            # Cohort & pricing models
+│   ├── content/            # Landing page content (testimonials, FAQs, etc.)
 │   ├── enrollments/        # User enrollments
 │   ├── payments/           # Razorpay integration
-│   ├── content/            # Landing page content (testimonials, FAQs, etc.)
-│   ├── batches/            # Batches & batch enrollments within a cohort
-│   ├── curriculum/         # Modules, lessons, videos, notes, MCQs, discussions
-│   ├── progress/           # Lesson progress, streaks, MCQ attempts, daily activity
-│   ├── knowledge_base/     # Per-cohort knowledge base articles
-│   ├── security/           # Content-protection event logging
-│   ├── showcase/           # Student project submissions & feedback
 │   └── requirements.txt
 ├── frontend/               # React Router 7 app
 │   ├── app/

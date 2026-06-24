@@ -521,7 +521,7 @@ export const api = {
     });
   },
 
-  /**
+   /**
    * Request a login OTP be sent to an existing account's email
    */
   async requestLoginOtp(email: string): Promise<{ message: string }> {
@@ -889,6 +889,32 @@ export const api = {
       headers: { Authorization: `Bearer ${token}` },
     });
   },
+
+  async editPost(cohortSlug: string, lessonId: number, postId: number, content: string): Promise<{ post: LessonPost }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ post: LessonPost }>(
+      `/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}`,
+      {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ content }),
+      }
+    );
+  },
+
+  async editReply(cohortSlug: string, lessonId: number, postId: number, replyId: number, content: string): Promise<{ reply: LessonReply }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ reply: LessonReply }>(
+      `/api/curriculum/${cohortSlug}/lesson/${lessonId}/discussion/${postId}/reply/${replyId}`,
+      {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ content }),
+      }
+    );
+  },
 };
 
 
@@ -1153,6 +1179,7 @@ export interface ShowcaseSubmitData {
   short_description?: string;
   demo_video_link?: string;
   cohort?: number | null;
+  editCount: number;
 }
 
 export interface MyShowcaseSubmission {
@@ -1171,6 +1198,9 @@ export interface LessonReply {
   authorInitials: string;
   isOwn: boolean;
   createdAt: string;
+  updatedAt: string;
+  isEdited: boolean;
+  editCount: number;
 }
 
 export interface LessonPost {
@@ -1185,6 +1215,9 @@ export interface LessonPost {
   replyCount: number;
   replies: LessonReply[];
   createdAt: string;
+  updatedAt: string;
+  isEdited: boolean;
+  editCount: number;
 }
 
 // ── Leaderboard types ────────────────────────────────────────────────────────

@@ -10,8 +10,8 @@ urlpatterns = [
     path('/<slug:cohort_slug>/lesson/<int:lesson_id>/notes/<int:note_id>', views.delete_lesson_note, name='delete-lesson-note'),
     # Discussion / Lecture Thread
     path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion', views.lesson_discussion, name='lesson-discussion'),
-    path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>', views.delete_lesson_post, name='delete-lesson-post'),
+    path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>', views.edit_or_delete_lesson_post, name='edit-delete-lesson-post'),
     path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>/reply', views.lesson_post_reply, name='lesson-post-reply'),
-    path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>/reply/<int:reply_id>', views.delete_lesson_reply, name='delete-lesson-reply'),
+    path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>/reply/<int:reply_id>', views.edit_or_delete_lesson_reply, name='edit-delete-lesson-reply'),
     path('/<slug:cohort_slug>/lesson/<int:lesson_id>/discussion/<int:post_id>/upvote', views.upvote_lesson_post, name='upvote-lesson-post'),
 ]

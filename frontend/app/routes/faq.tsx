@@ -189,7 +189,7 @@ export default function FAQPage() {
         <Container>
           <div className="force-dark flex items-center justify-between h-16">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
             </Link>
             {!authLoading && (
               isAuthenticated ? (

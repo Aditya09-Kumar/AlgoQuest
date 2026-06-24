@@ -35,7 +35,7 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/">
-            <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-9 mx-auto mb-6" />
+            <img src="/AlgoU_yc_white.png" alt="AlgoElevate" className="h-16 mx-auto mb-4" />
           </Link>
           <h1 className="text-2xl font-bold text-white mb-2">Forgot your password?</h1>
           <p className="text-sm text-gray-400">
@@ -71,7 +71,7 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 px-4 rounded-lg bg-indigo-600 hover:bg-indigo-500
+                className="w-full py-2.5 px-4 rounded-lg bg-primary text-primary-foreground hover:bg-primary-hover active:scale-[0.98]
                            disabled:opacity-60 disabled:cursor-not-allowed
                            text-white text-sm font-semibold transition-colors"
               >

@@ -91,7 +91,7 @@ function TopNav({
           </button>
           <div className="py-3">
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8" />
+              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
             </Link>
           </div>
         </div>

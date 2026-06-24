@@ -77,11 +77,11 @@ export function Footer({ variant = "default", contact }: FooterProps) {
                   Cohorts
                 </a>
               </li>
-              <li>
+              {/* <li>
                 <a href="/#features" className="text-gray-400 hover:text-primary transition-colors text-sm">
                   Features
                 </a>
-              </li>
+              </li> */}
               <li>
                 <Link to="/faq" className="text-gray-400 hover:text-primary transition-colors text-sm">
                   FAQ
