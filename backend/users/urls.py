@@ -11,4 +11,7 @@ urlpatterns = [
     path('reset-password', views.reset_password_view, name='reset-password'),
     path('otp/request', views.request_otp_view, name='request-otp'),
     path('otp/verify', views.verify_otp_view, name='verify-otp'),
+    path('password-reset/request', views.password_reset_request_view, name='password-reset-request'),
+    path('password-reset/verify-otp', views.password_reset_verify_otp_view, name='password-reset-verify-otp'),
+    path('password-reset/set-password', views.password_reset_set_password_view, name='password-reset-set-password'),
 ]

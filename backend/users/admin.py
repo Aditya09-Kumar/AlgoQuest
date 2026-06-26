@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from import_export import resources
 from import_export.admin import ImportExportMixin
-from .models import User, LoginAttempt, LoginOTP
+from .models import User, LoginAttempt, LoginOTP, PasswordResetOTP
 
 
 class UserResource(resources.ModelResource):
@@ -58,6 +58,22 @@ class LoginOTPAdmin(admin.ModelAdmin):
     @admin.display(boolean=True, description='Valid now?')
     def is_valid_now(self, obj):
         return obj.is_valid()
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(PasswordResetOTP)
+class PasswordResetOTPAdmin(admin.ModelAdmin):
+    list_display = ('user', 'created_at', 'expires_at', 'used', 'attempts', 'has_reset_session', 'reset_session_expires_at')
+    list_filter = ('used',)
+    search_fields = ('user__email',)
+    readonly_fields = ('user', 'code_hash', 'created_at', 'expires_at', 'used', 'attempts', 'reset_session_token', 'reset_session_expires_at')
+    ordering = ('-created_at',)
+
+    @admin.display(boolean=True, description='Session issued?')
+    def has_reset_session(self, obj):
+        return obj.reset_session_token is not None
 
     def has_add_permission(self, request):
         return False

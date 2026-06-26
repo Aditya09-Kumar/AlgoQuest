@@ -118,3 +118,46 @@ class LoginOTP(models.Model):
         ordering = ['-created_at']
         verbose_name = "Login OTP"
         verbose_name_plural = "Login OTPs"
+
+
+PASSWORD_RESET_SESSION_MINUTES = 15
+
+
+class PasswordResetOTP(models.Model):
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='password_reset_otps'
+    )
+    code_hash = models.CharField(max_length=64)
+    created_at = models.DateTimeField(auto_now_add=True)
+    expires_at = models.DateTimeField()
+    used = models.BooleanField(default=False)
+    attempts = models.PositiveSmallIntegerField(default=0)
+    reset_session_token = models.UUIDField(null=True, blank=True, db_index=True)
+    reset_session_expires_at = models.DateTimeField(null=True, blank=True)
+
+    def is_valid(self):
+        return (
+            not self.used
+            and timezone.now() <= self.expires_at
+            and self.attempts < settings.OTP_MAX_ATTEMPTS
+        )
+
+    def matches(self, code):
+        return hmac.compare_digest(self.code_hash, hash_otp_code(code))
+
+    def is_reset_session_valid(self):
+        return (
+            self.used
+            and self.reset_session_token is not None
+            and self.reset_session_expires_at is not None
+            and timezone.now() <= self.reset_session_expires_at
+        )
+
+    def __str__(self):
+        return f"PasswordResetOTP for {self.user.email} (created {self.created_at})"
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Password Reset OTP"
+        verbose_name_plural = "Password Reset OTPs"
