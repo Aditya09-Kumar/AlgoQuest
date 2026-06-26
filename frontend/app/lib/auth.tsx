@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { api, type User } from "~/lib/api";
+import { getDeviceIdentity } from "~/lib/device";
 
 const AUTH_TOKEN_KEY = "auth_token";
 
@@ -43,14 +44,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     checkAuth();
   }, []);
 
+  // The api.ts fetch interceptor dispatches this when a silent token refresh
+  // fails (expired/revoked/reused refresh cookie) — force the user back to
+  // a logged-out state without an import cycle between api.ts and this module.
+  useEffect(() => {
+    const handleForcedLogout = () => setUser(null);
+    window.addEventListener("auth:logout", handleForcedLogout);
+    return () => window.removeEventListener("auth:logout", handleForcedLogout);
+  }, []);
+
   const login = useCallback(async (email: string, password: string) => {
-    const response = await api.login(email, password);
+    const { deviceUuid, fingerprintHash } = await getDeviceIdentity();
+    const response = await api.login(email, password, deviceUuid, fingerprintHash);
     localStorage.setItem(AUTH_TOKEN_KEY, response.token);
     setUser(response.user);
   }, []);
 
   const signup = useCallback(async (name: string, email: string, phone: string, password: string) => {
-    const response = await api.signup(name, email, phone, password);
+    const { deviceUuid, fingerprintHash } = await getDeviceIdentity();
+    const response = await api.signup(name, email, phone, password, deviceUuid, fingerprintHash);
     localStorage.setItem(AUTH_TOKEN_KEY, response.token);
     setUser(response.user);
   }, []);
@@ -60,7 +72,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const loginWithOtp = useCallback(async (email: string, otp: string) => {
-    const response = await api.verifyLoginOtp(email, otp);
+    const { deviceUuid, fingerprintHash } = await getDeviceIdentity();
+    const response = await api.verifyLoginOtp(email, otp, deviceUuid, fingerprintHash);
     localStorage.setItem(AUTH_TOKEN_KEY, response.token);
     setUser(response.user);
   }, []);

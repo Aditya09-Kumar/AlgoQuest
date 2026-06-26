@@ -52,6 +52,7 @@ INSTALLED_APPS = [
     'progress',
     'knowledge_base',
     'security',
+    'devices',
     'showcase',
 ]
 
@@ -164,11 +165,11 @@ REST_FRAMEWORK = {
 }
 
 # JWT Configuration
+# Access tokens are short-lived now that refresh is handled by the device-bound
+# opaque refresh-token cookie (see `devices` app) — SimpleJWT's own refresh
+# token machinery is no longer used at all.
 SIMPLE_JWT = {
-    'ACCESS_TOKEN_LIFETIME': timedelta(days=7),
-    'REFRESH_TOKEN_LIFETIME': timedelta(days=30),
-    'ROTATE_REFRESH_TOKENS': False,
-    'BLACKLIST_AFTER_ROTATION': True,
+    'ACCESS_TOKEN_LIFETIME': timedelta(minutes=int(os.getenv('ACCESS_TOKEN_LIFETIME_MINUTES', '20'))),
     'AUTH_HEADER_TYPES': ('Bearer',),
 }
 
@@ -226,3 +227,17 @@ OTP_MAX_REQUESTS_PER_HOUR = int(os.getenv('OTP_MAX_REQUESTS_PER_HOUR', '5'))
 SECURITY_ADMIN_EMAILS = [
     e.strip() for e in os.getenv('SECURITY_ADMIN_EMAILS', '').split(',') if e.strip()
 ]
+
+# Device binding (single-device account login) settings
+DEVICE_REFRESH_TOKEN_LIFETIME = timedelta(days=int(os.getenv('REFRESH_TOKEN_LIFETIME_DAYS', '30')))
+DEVICE_REFRESH_COOKIE_NAME = os.getenv('DEVICE_REFRESH_COOKIE_NAME', 'refresh_token')
+# Secure cookies are rejected by browsers over plain http://localhost, so this is
+# tied to DEBUG the same way SESSION_COOKIE_SECURE/CSRF_COOKIE_SECURE are above.
+DEVICE_REFRESH_COOKIE_SECURE = not DEBUG
+DEVICE_REFRESH_COOKIE_SAMESITE = os.getenv('DEVICE_REFRESH_COOKIE_SAMESITE', 'Strict')
+DEVICE_SUPPORT_EMAIL = os.getenv('DEVICE_SUPPORT_EMAIL', 'support@algouniversity.com')
+DEVICE_TRANSFER_MAX_APPROVED_PER_30_DAYS = int(os.getenv('DEVICE_TRANSFER_MAX_APPROVED_PER_30_DAYS', '2'))
+DEVICE_TRANSFER_TICKET_MAX_AGE_SECONDS = int(os.getenv('DEVICE_TRANSFER_TICKET_MAX_AGE_SECONDS', '600'))
+# Set to True to disable device-mismatch blocking while still registering/logging
+# devices (Phase 3 "shadow mode" of the rollout) — flip to False to enforce.
+DEVICE_BINDING_SHADOW_MODE = os.getenv('DEVICE_BINDING_SHADOW_MODE', 'True').lower() == 'true'
