@@ -621,6 +621,27 @@ export const api = {
     });
   },
 
+  async requestPasswordResetOtp(email: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/api/auth/password-reset/request", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    });
+  },
+
+  async verifyPasswordResetOtp(email: string, otp: string): Promise<{ reset_token: string }> {
+    return apiFetch<{ reset_token: string }>("/api/auth/password-reset/verify-otp", {
+      method: "POST",
+      body: JSON.stringify({ email, otp }),
+    });
+  },
+
+  async setNewPassword(resetToken: string, password: string, confirmPassword: string): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/api/auth/password-reset/set-password", {
+      method: "POST",
+      body: JSON.stringify({ reset_token: resetToken, password, confirm_password: confirmPassword }),
+    });
+  },
+
    /**
    * Request a login OTP be sent to an existing account's email
    */
