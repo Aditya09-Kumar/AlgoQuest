@@ -6,12 +6,20 @@ import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { useToast } from "~/lib/toast";
+import { ApiError } from "~/lib/api";
+import { DeviceBlockedModal } from "~/components/auth/DeviceBlockedModal";
 
 const OTP_RESEND_COOLDOWN_SECONDS = 60;
 
 interface LoginFormProps {
   onSuccess?: () => void;
   onSwitchToSignup?: () => void;
+}
+
+interface DeviceBlockedInfo {
+  supportEmail: string;
+  canSubmitTransferRequest: boolean;
+  transferTicket: string;
 }
 
 export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
@@ -22,10 +30,19 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [deviceBlocked, setDeviceBlocked] = useState<DeviceBlockedInfo | null>(null);
 
   const [otpSent, setOtpSent] = useState(false);
   const [otpCode, setOtpCode] = useState("");
   const [otpCooldown, setOtpCooldown] = useState(0);
+
+  const handleDeviceMismatch = (err: ApiError) => {
+    setDeviceBlocked({
+      supportEmail: String(err.data.support_email ?? "support@algouniversity.com"),
+      canSubmitTransferRequest: Boolean(err.data.can_submit_transfer_request),
+      transferTicket: String(err.data.transfer_ticket ?? ""),
+    });
+  };
 
   useEffect(() => {
     if (otpCooldown <= 0) return;
@@ -54,7 +71,11 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
       toast.success("Welcome back!");
       onSuccess?.();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Login failed");
+      if (err instanceof ApiError && err.code === "DEVICE_MISMATCH") {
+        handleDeviceMismatch(err);
+      } else {
+        toast.error(err instanceof Error ? err.message : "Login failed");
+      }
     } finally {
       setIsLoading(false);
     }
@@ -86,14 +107,29 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
       toast.success("Welcome back!");
       onSuccess?.();
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Invalid or expired code");
+      if (err instanceof ApiError && err.code === "DEVICE_MISMATCH") {
+        handleDeviceMismatch(err);
+      } else {
+        toast.error(err instanceof Error ? err.message : "Invalid or expired code");
+      }
     } finally {
       setIsLoading(false);
     }
   };
 
+  const deviceBlockedModal = deviceBlocked && (
+    <DeviceBlockedModal
+      isOpen
+      onClose={() => setDeviceBlocked(null)}
+      supportEmail={deviceBlocked.supportEmail}
+      canSubmitTransferRequest={deviceBlocked.canSubmitTransferRequest}
+      transferTicket={deviceBlocked.transferTicket}
+    />
+  );
+
   if (loginMethod === "otp") {
     return (
+      <>
       <form onSubmit={otpSent ? handleVerifyOtp : handleSendOtp} className="space-y-4">
         <Input
           type="email"
@@ -155,10 +191,13 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
           </button>
         </p>
       </form>
+      {deviceBlockedModal}
+      </>
     );
   }
 
   return (
+    <>
     <form onSubmit={handlePasswordSubmit} className="space-y-4">
 
       <Input
@@ -232,5 +271,7 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
         </button>
       </p>
     </form>
+    {deviceBlockedModal}
+    </>
   );
 }

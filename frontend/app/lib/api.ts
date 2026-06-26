@@ -122,6 +122,25 @@ export interface AuthError {
   error: string;
 }
 
+/**
+ * Thrown by apiFetch on any non-OK response. Carries the structured error body
+ * (code, support_email, transfer_ticket, etc.) instead of collapsing everything
+ * to a plain message, so callers like LoginForm can branch on `code`.
+ */
+export class ApiError extends Error {
+  status: number;
+  code?: string;
+  data: Record<string, unknown>;
+
+  constructor(message: string, status: number, data: Record<string, unknown> = {}) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.data = data;
+    this.code = typeof data.code === "string" ? data.code : undefined;
+  }
+}
+
 // Enrollment types
 export interface Enrollment {
   id: string;
@@ -302,22 +321,61 @@ export interface LandingPageContent {
   guarantee: GuaranteeConfig | null;
 }
 
+const AUTH_TOKEN_KEY = "auth_token";
+
+// De-dupes concurrent refresh attempts so multiple simultaneous 401s only
+// trigger one /api/auth/refresh call.
+let refreshPromise: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  if (!refreshPromise) {
+    refreshPromise = apiFetch<{ token: string }>("/api/auth/refresh", { method: "POST" })
+      .then((r) => {
+        if (typeof window !== "undefined") localStorage.setItem(AUTH_TOKEN_KEY, r.token);
+        return r.token;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
+}
+
 /**
- * Fetch wrapper with error handling
+ * Fetch wrapper with error handling, credentialed cookies (needed for the
+ * device-bound refresh-token cookie), and a one-shot silent-refresh retry on 401.
  */
-async function apiFetch<T>(endpoint: string, options?: RequestInit): Promise<T> {
+async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = false): Promise<T> {
   const url = `${API_BASE_URL}${endpoint}`;
   const response = await fetch(url, {
     ...options,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...options?.headers,
     },
   });
 
+  if (response.status === 401 && !_retried && !endpoint.startsWith("/api/auth/")) {
+    try {
+      const newToken = await refreshAccessToken();
+      return apiFetch<T>(
+        endpoint,
+        { ...options, headers: { ...options?.headers, Authorization: `Bearer ${newToken}` } },
+        true,
+      );
+    } catch {
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(AUTH_TOKEN_KEY);
+        window.dispatchEvent(new CustomEvent("auth:logout"));
+      }
+      // Fall through to the original 401 below.
+    }
+  }
+
   if (!response.ok) {
-    const error = await response.json().catch(() => ({ error: "Request failed" }));
-    throw new Error(error.error || `HTTP ${response.status}`);
+    const data = await response.json().catch(() => ({ error: "Request failed" }));
+    throw new ApiError(data.error || `HTTP ${response.status}`, response.status, data);
   }
 
   return response.json();
@@ -387,20 +445,62 @@ export const api = {
   /**
    * Login with email and password
    */
-  async login(email: string, password: string): Promise<AuthResponse> {
+  async login(
+    email: string,
+    password: string,
+    deviceUuid: string,
+    fingerprintHash: string,
+  ): Promise<AuthResponse> {
     return apiFetch<AuthResponse>("/api/auth/login", {
       method: "POST",
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, device_uuid: deviceUuid, fingerprint_hash: fingerprintHash }),
     });
   },
 
   /**
    * Sign up with name, email, phone, and password
    */
-  async signup(name: string, email: string, phone: string, password: string): Promise<AuthResponse> {
+  async signup(
+    name: string,
+    email: string,
+    phone: string,
+    password: string,
+    deviceUuid: string,
+    fingerprintHash: string,
+  ): Promise<AuthResponse> {
     return apiFetch<AuthResponse>("/api/auth/signup", {
       method: "POST",
-      body: JSON.stringify({ name, email, phone, password }),
+      body: JSON.stringify({
+        name, email, phone, password, device_uuid: deviceUuid, fingerprint_hash: fingerprintHash,
+      }),
+    });
+  },
+
+  /**
+   * Mint a new access token from the HttpOnly device refresh-token cookie.
+   */
+  async refreshToken(): Promise<{ token: string }> {
+    return apiFetch<{ token: string }>("/api/auth/refresh", { method: "POST" });
+  },
+
+  /**
+   * Submit a Device Transfer Request after a DEVICE_MISMATCH login error.
+   * Authenticated via the signed transfer_ticket from that error, not a Bearer token.
+   */
+  async submitDeviceTransferRequest(data: {
+    transferTicket: string;
+    reason: string;
+    deviceUuid: string;
+    fingerprintHash: string;
+  }): Promise<{ message: string }> {
+    return apiFetch<{ message: string }>("/api/devices/transfer-requests", {
+      method: "POST",
+      body: JSON.stringify({
+        transfer_ticket: data.transferTicket,
+        reason: data.reason,
+        device_uuid: data.deviceUuid,
+        fingerprint_hash: data.fingerprintHash,
+      }),
     });
   },
 
@@ -534,10 +634,17 @@ export const api = {
   /**
    * Verify a login OTP and sign in
    */
-  async verifyLoginOtp(email: string, otp: string): Promise<AuthResponse> {
+  async verifyLoginOtp(
+    email: string,
+    otp: string,
+    deviceUuid: string,
+    fingerprintHash: string,
+  ): Promise<AuthResponse> {
     return apiFetch<AuthResponse>("/api/auth/otp/verify", {
       method: "POST",
-      body: JSON.stringify({ email, otp }),
+      body: JSON.stringify({
+        email, otp, device_uuid: deviceUuid, fingerprint_hash: fingerprintHash,
+      }),
     });
   },
 

@@ -10,7 +10,18 @@ from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
-from rest_framework_simplejwt.tokens import RefreshToken
+
+from devices.models import RefreshToken as DeviceRefreshToken
+from devices.models import hash_token
+from devices.views import (
+    check_device_for_login,
+    clear_refresh_cookie,
+    is_exempt_from_device_binding,
+    issue_tokens_for_device,
+    rotate_refresh_token,
+    set_refresh_cookie,
+)
+from devices.views import _log_audit as log_device_audit
 
 from .models import (
     PasswordResetToken,
@@ -36,16 +47,34 @@ User = get_user_model()
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def signup_view(request):
-    """Register a new user and return JWT token."""
+    """Register a new user, register their device (always first-time — a brand
+    new account can never have a mismatch), and return a JWT access token plus
+    a device-bound refresh-token cookie."""
     serializer = SignupSerializer(data=request.data)
-    if serializer.is_valid():
-        user = serializer.save()
-        refresh = RefreshToken.for_user(user)
-        return Response({
-            'user': UserSerializer(user).data,
-            'token': str(refresh.access_token),
-        }, status=status.HTTP_201_CREATED)
-    return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+    if not serializer.is_valid():
+        return Response({'error': serializer.errors}, status=status.HTTP_400_BAD_REQUEST)
+
+    user = serializer.save()
+
+    device = None
+    if not is_exempt_from_device_binding(user):
+        device, error_response = check_device_for_login(
+            user,
+            device_uuid=request.data.get('device_uuid'),
+            fingerprint_hash=request.data.get('fingerprint_hash', ''),
+            user_agent=request.META.get('HTTP_USER_AGENT', ''),
+            platform=request.data.get('platform', ''),
+            request=request,
+        )
+        if error_response is not None:
+            return error_response
+
+    access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
+    response = Response(
+        {'user': UserSerializer(user).data, 'token': access}, status=status.HTTP_201_CREATED
+    )
+    set_refresh_cookie(response, raw_refresh)
+    return response
 
 
 @api_view(['POST'])
@@ -86,11 +115,23 @@ def login_view(request):
 
     if user is not None:
         attempt_record.reset()
-        refresh = RefreshToken.for_user(user)
-        return Response({
-            'user': UserSerializer(user).data,
-            'token': str(refresh.access_token),
-        })
+
+        device, error_response = check_device_for_login(
+            user,
+            device_uuid=request.data.get('device_uuid'),
+            fingerprint_hash=request.data.get('fingerprint_hash', ''),
+            user_agent=request.META.get('HTTP_USER_AGENT', ''),
+            platform=request.data.get('platform', ''),
+            request=request,
+        )
+        if error_response is not None:
+            return error_response
+
+        log_device_audit(user, 'login_success', device=device, request=request)
+        access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
+        response = Response({'user': UserSerializer(user).data, 'token': access})
+        set_refresh_cookie(response, raw_refresh)
+        return response
 
     attempt_record.record_failure()
 
@@ -119,10 +160,16 @@ def login_view(request):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def logout_view(request):
-    """Logout the user (client should remove token)."""
-    # JWT tokens are stateless, so we just return success
-    # In production, you might want to blacklist the token
-    return Response({'success': True})
+    """Logout the user: revoke the presented device refresh token and clear its cookie."""
+    raw_refresh = request.COOKIES.get(settings.DEVICE_REFRESH_COOKIE_NAME)
+    if raw_refresh:
+        DeviceRefreshToken.objects.filter(
+            token_hash=hash_token(raw_refresh), user=request.user, revoked_at__isnull=True
+        ).update(revoked_at=timezone.now())
+
+    response = Response({'success': True})
+    clear_refresh_cookie(response)
+    return response
 
 
 @api_view(['GET'])
@@ -399,8 +446,55 @@ def verify_otp_view(request):
     if attempt_record:
         attempt_record.reset()
 
-    refresh = RefreshToken.for_user(user)
-    return Response({
-        'user': UserSerializer(user).data,
-        'token': str(refresh.access_token),
-    })
+    device, error_response = check_device_for_login(
+        user,
+        device_uuid=request.data.get('device_uuid'),
+        fingerprint_hash=request.data.get('fingerprint_hash', ''),
+        user_agent=request.META.get('HTTP_USER_AGENT', ''),
+        platform=request.data.get('platform', ''),
+        request=request,
+    )
+    if error_response is not None:
+        return error_response
+
+    log_device_audit(user, 'login_success', device=device, request=request)
+    access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
+    response = Response({'user': UserSerializer(user).data, 'token': access})
+    set_refresh_cookie(response, raw_refresh)
+    return response
+
+
+@api_view(['POST'])
+@permission_classes([AllowAny])
+def refresh_view(request):
+    """Mint a new access token from the HttpOnly device refresh-token cookie.
+    AllowAny because the cookie — not a Bearer header — is the credential here."""
+    raw_refresh = request.COOKIES.get(settings.DEVICE_REFRESH_COOKIE_NAME)
+    if not raw_refresh:
+        return Response({'error': 'No refresh token.', 'code': 'REFRESH_MISSING'}, status=status.HTTP_401_UNAUTHORIZED)
+
+    token_row = DeviceRefreshToken.objects.select_related('user', 'device').filter(
+        token_hash=hash_token(raw_refresh)
+    ).first()
+    if token_row is None:
+        response = Response({'error': 'Invalid refresh token.', 'code': 'REFRESH_INVALID'}, status=status.HTTP_401_UNAUTHORIZED)
+        clear_refresh_cookie(response)
+        return response
+
+    outcome, new_access, new_raw_refresh = rotate_refresh_token(token_row, request)
+
+    if outcome == 'ok':
+        response = Response({'token': new_access})
+        set_refresh_cookie(response, new_raw_refresh)
+        return response
+
+    error_by_outcome = {
+        'reuse_detected': ('Session invalidated. Please log in again.', 'REFRESH_REUSE_DETECTED'),
+        'expired': ('Refresh token expired.', 'REFRESH_EXPIRED'),
+        'device_inactive': ('Device no longer active.', 'DEVICE_INACTIVE'),
+        'device_mismatch': ('Device mismatch.', 'DEVICE_MISMATCH'),
+    }
+    message, code = error_by_outcome[outcome]
+    response = Response({'error': message, 'code': code}, status=status.HTTP_401_UNAUTHORIZED)
+    clear_refresh_cookie(response)
+    return response
