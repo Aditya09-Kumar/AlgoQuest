@@ -1398,12 +1398,13 @@ export interface SearchItem {
   lessonId: number;
   moduleId: number;
   moduleTitle: string;
+  cohortSlug?: string;
 }
 
 export interface SearchIndexResponse {
   items: SearchItem[];
 }
 
-export async function fetchSearchIndex(cohortSlug: string): Promise<SearchIndexResponse> {
-  return apiFetch<SearchIndexResponse>(`/api/curriculum/${cohortSlug}/search-index`);
+export async function fetchSearchIndex(cohortSlug?: string): Promise<SearchIndexResponse> {
+  return apiFetch<SearchIndexResponse>(`/api/curriculum/${cohortSlug || 'all'}/search-index`);
 }

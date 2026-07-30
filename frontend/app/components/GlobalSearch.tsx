@@ -3,7 +3,7 @@ import { Search, PlayCircle, BookOpen, FileQuestion, X, FileText, Loader2 } from
 import { useNavigate } from "react-router";
 import { fetchSearchIndex, type SearchItem } from "~/lib/api";
 
-export function GlobalSearch({ cohortSlug }: { cohortSlug: string }) {
+export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<SearchItem[]>([]);
@@ -59,9 +59,12 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug: string }) {
     return <BookOpen className="w-4 h-4 text-primary" />;
   };
 
-  const handleSelect = (lessonId: number) => {
+  const handleSelect = (item: SearchItem) => {
     setIsOpen(false);
-    navigate(`/cohort/${cohortSlug}/curriculum?lessonId=${lessonId}`);
+    const targetSlug = item.cohortSlug || cohortSlug;
+    if (targetSlug) {
+      navigate(`/cohort/${targetSlug}/curriculum?lessonId=${item.lessonId}`);
+    }
   };
 
   return (
@@ -117,7 +120,7 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug: string }) {
                   {filteredItems.map(item => (
                     <button
                       key={item.id}
-                      onClick={() => handleSelect(item.lessonId)}
+                      onClick={() => handleSelect(item)}
                       className="flex items-center gap-4 p-3 rounded-lg hover:bg-surface-2 transition-colors text-left w-full group"
                     >
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
