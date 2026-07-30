@@ -90,6 +90,14 @@ export function CohortPageNav({
           </Link>
 
           <Link
+            to={`/cohort/${slug}/notes`}
+            className={`${tabBase} ${activeTab === "notes" ? tabActive : tabInactive}`}
+          >
+            <StickyNote className="w-4 h-4 shrink-0" />
+            <span className="hidden xs:inline sm:inline">My Notes</span>
+          </Link>
+
+          <Link
             to={`/cohort/${slug}/bookmarks`}
             className={`${tabBase} ${activeTab === "bookmarks" ? tabActive : tabInactive}`}
           >
