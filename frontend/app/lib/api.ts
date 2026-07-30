@@ -738,6 +738,16 @@ export const api = {
     });
   },
 
+  async getContinueLearning(
+    cohortSlug: string,
+  ): Promise<{ nextLessonId: number | null; progressPercent: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch(`/api/progress/${cohortSlug}/continue-learning`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   async updateProfile(data: Partial<{
     name: string;
     phone: string;

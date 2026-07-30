@@ -36,6 +36,7 @@ export default function CohortHub() {
   const [currentUserEntry, setCurrentUserEntry] =
     useState<LeaderboardEntry | null>(null);
   const [progressPercent, setProgressPercent] = useState<number | null>(null);
+  const [nextLessonId, setNextLessonId] = useState<number | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +74,17 @@ export default function CohortHub() {
             .getLeaderboard(slug)
             .then((res) => setCurrentUserEntry(res.currentUserEntry))
             .catch(() => setCurrentUserEntry(null));
+
+          api
+            .getContinueLearning(slug)
+            .then((res) => {
+              setNextLessonId(res.nextLessonId);
+              setProgressPercent(res.progressPercent);
+            })
+            .catch(() => {
+              setNextLessonId(null);
+              setProgressPercent(null);
+            });
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
@@ -163,7 +175,11 @@ export default function CohortHub() {
 
             {isEnrolled && (
               <Link
-                to={`/cohort/${slug}/curriculum`}
+                to={
+                  nextLessonId
+                    ? `/cohort/${slug}/curriculum?lesson=${nextLessonId}`
+                    : `/cohort/${slug}/curriculum`
+                }
                 className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
               >
                 Continue Learning

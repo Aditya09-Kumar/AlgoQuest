@@ -36,6 +36,54 @@ def _modules_for_user(cohort, user):
     )
 
 
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def continue_learning_view(request, cohort_slug):
+    """Next lesson after the user's most recently completed lesson in this cohort."""
+    user = request.user
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not Enrollment.objects.filter(
+        user=user, cohort=cohort, status__in=['active', 'completed']
+    ).exists():
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    modules = _modules_for_user(cohort, user)
+    lesson_ids = [
+        l.id for module in modules for l in module.lessons.all() if l.is_published
+    ]
+
+    completed_ids = set(
+        LessonProgress.objects.filter(
+            user=user, completed=True, lesson_id__in=lesson_ids
+        ).values_list('lesson_id', flat=True)
+    )
+    total = len(lesson_ids)
+    progress_percent = round(len(completed_ids) / total * 100, 1) if total > 0 else 0.0
+
+    most_recent_completed = (
+        LessonProgress.objects.filter(user=user, completed=True, lesson_id__in=lesson_ids)
+        .order_by('-completed_at')
+        .first()
+    )
+
+    next_lesson_id = None
+    if most_recent_completed:
+        idx = lesson_ids.index(most_recent_completed.lesson_id)
+        if idx + 1 < total:
+            next_lesson_id = lesson_ids[idx + 1]
+    elif lesson_ids:
+        next_lesson_id = lesson_ids[0]
+
+    return Response({
+        'nextLessonId': next_lesson_id,
+        'progressPercent': progress_percent,
+    })
+
+
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def mark_lesson_complete(request, lesson_id):
