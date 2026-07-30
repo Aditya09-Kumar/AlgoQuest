@@ -411,62 +411,7 @@ export default function Dashboard() {
             )}
           </div>
 
-          {/* Saved Lessons */}
-          <div className="mt-12">
-            <h2 className="text-xl font-semibold text-foreground mb-4">
-              Saved Lessons
-            </h2>
 
-            {isLoading ? (
-              <CourseCardsSkeleton />
-            ) : bookmarks.length === 0 ? (
-              <Card>
-                <CardContent className="p-8 text-center">
-                  <div className="w-16 h-16 rounded-full bg-surface-2 flex items-center justify-center mx-auto mb-4">
-                    <Bookmark className="w-8 h-8 text-muted" />
-                  </div>
-                  <h3 className="text-lg font-semibold text-foreground mb-2">
-                    No saved lessons
-                  </h3>
-                  <p className="text-muted">
-                    When you bookmark lessons in your courses, they will appear here for quick access.
-                  </p>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {bookmarks.map((bookmark) => (
-                  <Card key={bookmark.id} className="flex flex-col">
-                    <CardContent className="p-5 flex flex-col h-full">
-                      <div className="flex items-start gap-4 mb-4 flex-1">
-                        <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-red-500/10 to-red-500/5 border border-red-500/20 flex items-center justify-center shrink-0">
-                          {getCohortIcon(bookmark.cohortName)}
-                        </div>
-                        <div className="min-w-0">
-                          <h3 className="text-base font-bold text-foreground line-clamp-2">
-                            {bookmark.lessonTitle}
-                          </h3>
-                          <p className="text-xs text-muted mt-1 truncate">
-                            {bookmark.cohortName}
-                          </p>
-                        </div>
-                      </div>
-
-                      <Link
-                        to={`/cohort/${bookmark.cohortSlug}/curriculum?lesson=${bookmark.lessonId}`}
-                        className="block w-full mt-auto"
-                      >
-                        <Button variant="outline" className="w-full gap-1">
-                          Continue Learning
-                          <ArrowRight className="w-3 h-3" />
-                        </Button>
-                      </Link>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </div>
 
           {/* Browse More Courses */}
           {enrolledCohorts.length > 0 && (
