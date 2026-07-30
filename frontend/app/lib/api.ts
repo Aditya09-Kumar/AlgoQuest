@@ -346,12 +346,22 @@ async function refreshAccessToken(): Promise<string> {
  * device-bound refresh-token cookie), and a one-shot silent-refresh retry on 401.
  */
 async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = false): Promise<T> {
+  // Retrieve token from localStorage if available
+  let authHeader = {};
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      authHeader = { Authorization: `Bearer ${token}` };
+    }
+  }
+
   const url = `${API_BASE_URL}${endpoint}`;
   const response = await fetch(url, {
     ...options,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...authHeader,
       ...options?.headers,
     },
   });
@@ -1378,4 +1388,22 @@ export interface LeaderboardResponse {
   page: number;
   totalPages: number;
   hasNextPage: boolean;
+}
+
+// ── Search types ─────────────────────────────────────────────────────────────
+export interface SearchItem {
+  id: string;
+  type: "video" | "notes" | "mcq" | "mixed" | "lesson" | "assignment";
+  title: string;
+  lessonId: number;
+  moduleId: number;
+  moduleTitle: string;
+}
+
+export interface SearchIndexResponse {
+  items: SearchItem[];
+}
+
+export async function fetchSearchIndex(cohortSlug: string): Promise<SearchIndexResponse> {
+  return apiFetch<SearchIndexResponse>(`/api/curriculum/${cohortSlug}/search-index`);
 }

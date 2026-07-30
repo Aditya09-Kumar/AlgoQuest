@@ -18,6 +18,7 @@ export function SubmitModal({ onClose, onSuccess }: { onClose: () => void; onSuc
     project_title: "",
     short_description: "",
     demo_video_link: "",
+    editCount: 0,
   });
   const [techInput, setTechInput] = useState("");
   const [submitting, setSubmitting] = useState(false);

@@ -79,7 +79,7 @@ class Command(BaseCommand):
             lesson=video_lesson,
             defaults={
                 "title": "[E2E] Test Video",
-                "video_url": "https://www.youtube.com/embed/dQw4w9WgXcQ",
+                "video_url": "https://www.youtube.com/embed/shdZxDCQffU",
                 "provider": "other",
             },
         )

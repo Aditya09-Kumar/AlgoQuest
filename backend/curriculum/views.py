@@ -415,3 +415,64 @@ def admin_curriculum_detail(request, cohort_slug):
         'isEnrolled': True,
         'modules': serializer.data,
     })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def search_index(request, cohort_slug):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    enrolled = _is_enrolled(request.user, cohort)
+    batch = _user_batch(request.user, cohort)
+    modules = _module_queryset(cohort, batch)
+
+    print(f"[search_index] user={request.user} (auth={request.user.is_authenticated}) enrolled={enrolled} batch={batch} modules_count={modules.count()}")
+
+    items = []
+    
+    for module in modules:
+        for lesson in module.lessons.all():
+            if not lesson.is_published:
+                continue
+                
+            # If student is not enrolled and lesson isn't free preview, skip
+            if not enrolled and not lesson.is_free_preview:
+                continue
+                
+            items.append({
+                'id': f"lesson-{lesson.id}",
+                'type': lesson.lesson_type,  # video, notes, mcq, mixed
+                'title': lesson.title,
+                'lessonId': lesson.id,
+                'moduleId': module.id,
+                'moduleTitle': module.title
+            })
+            
+            # If there's a specific title for the video, note, or MCQ we could add them separately,
+            # but usually the lesson title itself is what we want.
+            # However, if we want to search inner content like Video Title or Notes Title:
+            if hasattr(lesson, 'video') and lesson.video.title and lesson.video.title != lesson.title:
+                items.append({
+                    'id': f"video-{lesson.video.id}",
+                    'type': 'video',
+                    'title': lesson.video.title,
+                    'lessonId': lesson.id,
+                    'moduleId': module.id,
+                    'moduleTitle': module.title
+                })
+            
+            for note in lesson.notes.all():
+                if note.title and note.title != lesson.title:
+                    items.append({
+                        'id': f"note-{note.id}",
+                        'type': 'notes',
+                        'title': note.title,
+                        'lessonId': lesson.id,
+                        'moduleId': module.id,
+                        'moduleTitle': module.title
+                    })
+
+    return Response({'items': items})
