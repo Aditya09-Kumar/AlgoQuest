@@ -56,6 +56,7 @@ import {
   Sun,
   Moon,
   Bookmark,
+  Lightbulb,
 } from "lucide-react";
 
 export function meta() {
@@ -248,11 +249,13 @@ function TopNav({
   onMobileSidebarToggle,
   activeView,
   onChangeView,
+  onToggleFocusMode,
 }: {
   slug: string;
   onMobileSidebarToggle: () => void;
   activeView: "lesson" | "roadmap";
   onChangeView: (view: "lesson" | "roadmap") => void;
+  onToggleFocusMode: () => void;
 }) {
   const { user, logout } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
@@ -426,6 +429,15 @@ function TopNav({
           >
             Leaderboard
           </Link>
+
+          <button
+            onClick={onToggleFocusMode}
+            aria-label="Enter focus mode"
+            title="Focus mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            <Lightbulb className="w-4 h-4" />
+          </button>
         </nav>
       </div>
     </header>
@@ -1598,12 +1610,14 @@ function LessonContent({
   onLessonComplete,
   isBookmarked,
   onToggleBookmark,
+  focusMode = false,
 }: {
   lesson: CurriculumLesson;
   cohortSlug: string;
   onLessonComplete?: () => void;
   isBookmarked?: boolean;
   onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
+  focusMode?: boolean;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
@@ -1663,45 +1677,47 @@ function LessonContent({
 
   return (
     <div className="space-y-8 select-none">
-      {/* Lesson title + Add Note button */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground leading-tight">
-              {lesson.title}
-            </h1>
-            <button
-              onClick={(e) => onToggleBookmark?.(lesson.id, e)}
-              disabled={!onToggleBookmark}
-              title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
-              className={`
-                flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
-                ${
-                  isBookmarked
-                    ? "text-primary bg-primary/10 hover:bg-primary/20"
-                    : "text-muted hover:text-foreground hover:bg-surface-2"
-                }
-                ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
-              `}
-              aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
-            >
-              <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
-            </button>
+      {/* Lesson title + Add Note button — hidden in focus mode so only the video remains */}
+      {!focusMode && (
+        <div className="flex items-start justify-between gap-4">
+          <div className="min-w-0">
+            <div className="flex items-center gap-3">
+              <h1 className="text-2xl font-bold text-foreground leading-tight">
+                {lesson.title}
+              </h1>
+              <button
+                onClick={(e) => onToggleBookmark?.(lesson.id, e)}
+                disabled={!onToggleBookmark}
+                title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+                className={`
+                  flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
+                  ${
+                    isBookmarked
+                      ? "text-primary bg-primary/10 hover:bg-primary/20"
+                      : "text-muted hover:text-foreground hover:bg-surface-2"
+                  }
+                  ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
+                `}
+                aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+              >
+                <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
+              </button>
+            </div>
+            {lesson.description && (
+              <p className="text-muted text-sm mt-1">{lesson.description}</p>
+            )}
           </div>
-          {lesson.description && (
-            <p className="text-muted text-sm mt-1">{lesson.description}</p>
+          {showVideo && !addingNote && (
+            <button
+              onClick={handleAddNote}
+              className="flex items-center gap-1.5 text-sm font-medium border border-border rounded-lg px-3 py-2 text-foreground hover:border-primary/60 hover:text-primary transition-colors shrink-0"
+            >
+              <PenLine className="w-4 h-4" />
+              Add Note
+            </button>
           )}
         </div>
-        {showVideo && !addingNote && (
-          <button
-            onClick={handleAddNote}
-            className="flex items-center gap-1.5 text-sm font-medium border border-border rounded-lg px-3 py-2 text-foreground hover:border-primary/60 hover:text-primary transition-colors shrink-0"
-          >
-            <PenLine className="w-4 h-4" />
-            Add Note
-          </button>
-        )}
-      </div>
+      )}
 
       {showVideo && lesson.video && (
         <div className="space-y-3">
@@ -1713,7 +1729,7 @@ function LessonContent({
           />
 
           {/* Meta row */}
-          {(lesson.video.instructorName || lesson.video.createdAt) && (
+          {!focusMode && (lesson.video.instructorName || lesson.video.createdAt) && (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted pt-1 border-t border-border">
               {lesson.video.instructorName && (
                 <>
@@ -1743,7 +1759,7 @@ function LessonContent({
           )}
 
           {/* Inline note form */}
-          {addingNote && (
+          {!focusMode && addingNote && (
             <div className="rounded-lg border border-primary/40 bg-surface-1 p-3 space-y-2">
               <p className="text-xs text-muted">
                 Note at{" "}
@@ -1777,7 +1793,7 @@ function LessonContent({
           )}
 
           {/* Notes panel */}
-          {videoNotes.length > 0 && (
+          {!focusMode && videoNotes.length > 0 && (
             <div className="rounded-lg border border-border bg-surface-1">
               <div className="flex items-center justify-between px-4 py-3 border-b border-border">
                 <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
@@ -1814,7 +1830,7 @@ function LessonContent({
         </div>
       )}
 
-      {showNotes && lesson.notes && (
+      {!focusMode && showNotes && lesson.notes && (
         <div>
           <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
             <FileText className="w-4 h-4" /> Study Notes
@@ -1823,9 +1839,9 @@ function LessonContent({
         </div>
       )}
 
-      {showEmbeds && lesson.embeds && <EmbedViewer embeds={lesson.embeds} />}
+      {!focusMode && showEmbeds && lesson.embeds && <EmbedViewer embeds={lesson.embeds} />}
 
-      {showMCQ && lesson.mcqs && (
+      {!focusMode && showMCQ && lesson.mcqs && (
         <div>
           <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
             <HelpCircle className="w-4 h-4" /> Practice Questions
@@ -1839,9 +1855,11 @@ function LessonContent({
         </div>
       )}
 
-      <div className="border-t border-border pt-8">
-        <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
-      </div>
+      {!focusMode && (
+        <div className="border-t border-border pt-8">
+          <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
+        </div>
+      )}
     </div>
   );
 }
@@ -1873,6 +1891,15 @@ export default function CurriculumPage() {
   const [activeView, setActiveView] = useState<"lesson" | "roadmap">(() =>
     searchParams.get("view") === "roadmap" ? "roadmap" : "lesson",
   );
+  const [focusMode, setFocusMode] = useState(false);
+
+  const toggleFocusMode = () => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      if (next) setMobileSidebarOpen(false);
+      return next;
+    });
+  };
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -2090,13 +2117,28 @@ export default function CurriculumPage() {
         </div>
       )}
 
-      {/* ── Top Navigation ── */}
-      <TopNav
-        slug={curriculum.cohort.slug}
-        onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
-        activeView={activeView}
-        onChangeView={setActiveView}
-      />
+      {/* ── Top Navigation — hidden while Focus Mode is on ── */}
+      {!focusMode && (
+        <TopNav
+          slug={curriculum.cohort.slug}
+          onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
+          activeView={activeView}
+          onChangeView={setActiveView}
+          onToggleFocusMode={toggleFocusMode}
+        />
+      )}
+
+      {/* Floating exit button — the only way back once the navbar is hidden */}
+      {focusMode && (
+        <button
+          onClick={toggleFocusMode}
+          aria-label="Exit focus mode"
+          title="Exit focus mode"
+          className="fixed top-4 right-4 z-40 flex items-center justify-center w-11 h-11 rounded-full bg-primary text-white glow-primary hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background"
+        >
+          <Lightbulb className="w-5 h-5" />
+        </button>
+      )}
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
@@ -2135,17 +2177,19 @@ export default function CurriculumPage() {
 
       {/* Main Layout */}
       <div className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar */}
-        <aside className="w-72 shrink-0 hidden lg:block overflow-hidden">
-          <Sidebar
-            modules={curriculum.modules}
-            currentLessonId={currentLesson?.id ?? null}
-            onSelectLesson={handleSelectLesson}
-            onCompleteLesson={handleCompleteLesson}
-            bookmarkedLessonIds={bookmarkedLessonIds}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        </aside>
+        {/* Desktop Sidebar — hidden while Focus Mode is on */}
+        {!focusMode && (
+          <aside className="w-72 shrink-0 hidden lg:block overflow-hidden">
+            <Sidebar
+              modules={curriculum.modules}
+              currentLessonId={currentLesson?.id ?? null}
+              onSelectLesson={handleSelectLesson}
+              onCompleteLesson={handleCompleteLesson}
+              bookmarkedLessonIds={bookmarkedLessonIds}
+              onToggleBookmark={handleToggleBookmark}
+            />
+          </aside>
+        )}
 
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
@@ -2158,7 +2202,13 @@ export default function CurriculumPage() {
               />
             </div>
           ) : (
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+            <div
+              className={
+                focusMode
+                  ? "max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 h-full flex flex-col justify-center"
+                  : "max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
+              }
+            >
               {lessonLoading ? (
                 <div className="flex items-center justify-center py-24">
                   <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -2170,6 +2220,7 @@ export default function CurriculumPage() {
                   onLessonComplete={() => {}}
                   isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
                   onToggleBookmark={handleToggleBookmark}
+                  focusMode={focusMode}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center py-24 text-center">
