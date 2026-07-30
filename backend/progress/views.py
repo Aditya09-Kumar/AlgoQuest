@@ -16,7 +16,7 @@ from cohorts.models import Cohort
 from curriculum.models import Lesson, Module, VideoNote
 from enrollments.models import Enrollment
 
-from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak
+from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak, BookmarkedLesson
 
 def _modules_for_user(cohort, user):
     """Returns visible published modules for a user in a given cohort."""
@@ -233,7 +233,9 @@ def lesson_checklist(request, lesson_id):
             streak.month_unlocked_at = timezone.now()
         streak.save()
         current_streak = streak.current_streak
-    return Response({'completed': progress.completed, 'streakDay': current_streak})
+        
+    is_bookmarked = BookmarkedLesson.objects.filter(user=request.user, lesson=lesson).exists()
+    return Response({'completed': progress.completed, 'streakDay': current_streak, 'isBookmarked': is_bookmarked})
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def submit_mcq(request, lesson_id):
@@ -798,3 +800,42 @@ def cohort_leaderboard(request, slug):
         'totalPages': total_pages,
         'hasNextPage': page < total_pages,
     })
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_bookmarks(request):
+    """GET /api/progress/bookmarks"""
+    bookmarks = BookmarkedLesson.objects.filter(user=request.user).select_related('lesson__module__cohort')
+    data = [
+        {
+            'id': b.id,
+            'lessonId': b.lesson.id,
+            'lessonTitle': b.lesson.title,
+            'cohortName': b.lesson.module.cohort.name,
+            'cohortSlug': b.lesson.module.cohort.slug,
+            'cohortIcon': b.lesson.module.cohort.icon,
+            'bookmarkedAt': b.created_at.isoformat(),
+        }
+        for b in bookmarks
+    ]
+    return Response({'bookmarks': data})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def toggle_bookmark(request, lesson_id):
+    """POST /api/progress/lesson/<id>/bookmark"""
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    bookmark, created = BookmarkedLesson.objects.get_or_create(user=request.user, lesson=lesson)
+    if not created:
+        bookmark.delete()
+        is_bookmarked = False
+    else:
+        is_bookmarked = True
+
+    return Response({'isBookmarked': is_bookmarked})

@@ -71,3 +71,18 @@ class DailyActivity(models.Model):
 
     def __str__(self):
         return f"{self.user.email} — {self.date} ({self.lessons_completed} lessons)"
+
+
+class BookmarkedLesson(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name='bookmarked_lessons'
+    )
+    lesson = models.ForeignKey('curriculum.Lesson', on_delete=models.CASCADE, related_name='bookmarks')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('user', 'lesson')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f"{self.user.email} bookmarked {self.lesson.title}"

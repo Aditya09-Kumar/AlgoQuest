@@ -909,6 +909,23 @@ export const api = {
     );
   },
 
+  async getBookmarks(): Promise<{ bookmarks: BookmarkedLesson[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ bookmarks: BookmarkedLesson[] }>("/api/progress/bookmarks", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async toggleBookmark(lessonId: number): Promise<{ isBookmarked: boolean }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ isBookmarked: boolean }>(`/api/progress/lesson/${lessonId}/bookmark`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   /**
    * Fetch the leaderboard for a cohort.
    */
@@ -1180,6 +1197,17 @@ export interface LessonChecklist {
   completedCount: number;
   totalCount: number;
   lessonComplete: boolean;
+  isBookmarked: boolean;
+}
+
+export interface BookmarkedLesson {
+  id: number;
+  lessonId: number;
+  lessonTitle: string;
+  cohortName: string;
+  cohortSlug: string;
+  cohortIcon: string;
+  bookmarkedAt: string;
 }
 
 export interface ProfileUser {
