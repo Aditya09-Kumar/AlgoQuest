@@ -73,7 +73,7 @@ class Command(BaseCommand):
         config = LandingPageConfig.objects.create(
             hero_headline="Elevate Your Skills, Elevate Your Career",
             hero_subheadline="Learn From FAANG Mentors in Live Cohorts & Self-Paced Courses!",
-            hero_video_url="https://www.youtube.com/embed/shdZxDCQffU",
+            hero_video_url="https://www.youtube.com/embed/dQw4w9WgXcQ",
             hero_poster_url="https://img.youtube.com/vi/shdZxDCQffU/maxresdefault.jpg",
             hero_cta_text="Explore Cohorts - Limited Seats",
             hero_cta_href="#cohorts",
@@ -715,7 +715,7 @@ class Command(BaseCommand):
                     {"icon": "MapPin", "text": "NeurIPS 2024"},
                     {"icon": "Crown", "text": "Global Rank #1"},
                 ],
-                "video_url": "https://www.youtube.com/embed/shdZxDCQffU",
+                "video_url": "https://www.youtube.com/embed/dQw4w9WgXcQ",
                 "video_thumbnail": "https://img.youtube.com/vi/shdZxDCQffU/maxresdefault.jpg",
             },
             {

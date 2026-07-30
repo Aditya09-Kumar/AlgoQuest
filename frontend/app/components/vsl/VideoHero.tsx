@@ -26,7 +26,7 @@ interface VideoHeroProps {
 }
 
 export function VideoHero({
-  videoUrl = "https://www.youtube.com/embed/shdZxDCQffU",
+  videoUrl = "https://www.youtube.com/embed/dQw4w9WgXcQ",
   posterUrl,
   headline,
   subheadline,
