@@ -74,7 +74,7 @@ class Command(BaseCommand):
             hero_headline="Elevate Your Skills, Elevate Your Career",
             hero_subheadline="Learn From FAANG Mentors in Live Cohorts & Self-Paced Courses!",
             hero_video_url="https://www.youtube.com/embed/dQw4w9WgXcQ",
-            hero_poster_url="https://img.youtube.com/vi/shdZxDCQffU/maxresdefault.jpg",
+            hero_poster_url="https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
             hero_cta_text="Explore Cohorts - Limited Seats",
             hero_cta_href="#cohorts",
             hero_urgency_text="",
@@ -716,7 +716,7 @@ class Command(BaseCommand):
                     {"icon": "Crown", "text": "Global Rank #1"},
                 ],
                 "video_url": "https://www.youtube.com/embed/dQw4w9WgXcQ",
-                "video_thumbnail": "https://img.youtube.com/vi/shdZxDCQffU/maxresdefault.jpg",
+                "video_thumbnail": "https://img.youtube.com/vi/dQw4w9WgXcQ/maxresdefault.jpg",
             },
             {
                 "badge_text": "OPEN SOURCE SUCCESS",
