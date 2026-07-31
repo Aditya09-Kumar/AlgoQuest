@@ -1767,6 +1767,7 @@ function LessonContent({
 export default function CurriculumPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
 
@@ -1774,6 +1775,31 @@ export default function CurriculumPage() {
   const [currentLesson, setCurrentLesson] = useState<CurriculumLesson | null>(
     null,
   );
+  const { addRecentLesson } = useRecentLessons();
+
+  useEffect(() => {
+    if (currentLesson && curriculum && slug) {
+      // Find the module containing this lesson to get its ID
+      let moduleId = 0;
+      for (const mod of curriculum.modules) {
+        if (mod.lessons.some(l => l.id === currentLesson.id)) {
+          moduleId = mod.id;
+          break;
+        }
+      }
+
+      addRecentLesson({
+        lessonId: currentLesson.id,
+        lessonTitle: currentLesson.title,
+        lessonUrl: `/cohort/${slug}/curriculum?lesson=${currentLesson.id}`,
+        cohortSlug: slug,
+        cohortName: curriculum.cohortName || "Course",
+        type: "video" in currentLesson ? "video" : "notes" in currentLesson ? "notes" : "mcqs" in currentLesson ? "mcq" : "unknown",
+        moduleId,
+      });
+    }
+  }, [currentLesson?.id]);
+
 
   const { isBlackedOut } = useScreenProtection({
     user,
