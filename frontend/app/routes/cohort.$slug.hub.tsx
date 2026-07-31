@@ -7,7 +7,6 @@ import {
   type Enrollment,
   type CalendarEvent,
   type LeaderboardEntry,
-  type BookmarkedLesson,
 } from "~/lib/api";
 import {
   ArrowRight,
@@ -38,7 +37,6 @@ export default function CohortHub() {
   const [currentUserEntry, setCurrentUserEntry] =
     useState<LeaderboardEntry | null>(null);
   const [progressPercent, setProgressPercent] = useState<number | null>(null);
-  const [bookmarks, setBookmarks] = useState<BookmarkedLesson[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -53,13 +51,11 @@ export default function CohortHub() {
 
     const load = async () => {
       try {
-        const [cohortRes, enrollmentsRes, bookmarksRes] = await Promise.all([
+        const [cohortRes, enrollmentsRes] = await Promise.all([
           api.getCohortBySlug(slug),
           api.getEnrollments(),
-          api.getBookmarks().catch(() => ({ bookmarks: [] })),
         ]);
         setCohort(cohortRes.cohort);
-        setBookmarks(bookmarksRes.bookmarks.filter(b => b.cohortSlug === slug));
 
         const enrolled = enrollmentsRes.enrollments.some(
           (e: Enrollment) =>
@@ -261,44 +257,42 @@ export default function CohortHub() {
               )}
             </section>
 
-            {/* Saved Lessons */}
-            <section id="bookmarks" className="pt-2">
-              <h3 className="font-bold text-foreground text-lg mb-4 flex items-center gap-2">
-                <Bookmark className="w-5 h-5 text-primary" />
-                Saved Lessons
-              </h3>
-              
-              {bookmarks.length === 0 ? (
-                <div className="rounded-2xl border border-border bg-surface-1 p-8 text-center">
-                  <div className="w-12 h-12 rounded-full bg-surface-2 flex items-center justify-center mx-auto mb-3">
-                    <Bookmark className="w-6 h-6 text-muted" />
+            {/* Saved Lessons Card */}
+            <section id="bookmarks">
+              {isEnrolled ? (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
                   </div>
-                  <h4 className="text-sm font-semibold text-foreground mb-1">
-                    No saved lessons
-                  </h4>
-                  <p className="text-xs text-muted">
-                    Bookmark lessons to easily find them later.
+                  <p className="text-sm text-muted mb-5">
+                    Quickly revisit lessons you've bookmarked for later.
                   </p>
+
+                  <Link
+                    to={`/cohort/${slug}/bookmarks`}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground bg-surface-2 hover:bg-surface-2/70 px-4 py-2.5 rounded-lg transition-colors"
+                  >
+                    Browse Bookmarks
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {bookmarks.map((bookmark) => (
-                    <div key={bookmark.id} className="flex flex-col rounded-xl border border-border bg-surface-1 p-4 hover:border-primary/50 transition-colors">
-                      <h4 className="text-sm font-bold text-foreground line-clamp-2 mb-1">
-                        {bookmark.lessonTitle}
-                      </h4>
-                      <p className="text-xs text-muted mb-4 truncate">
-                        {bookmark.cohortName}
-                      </p>
-                      <Link
-                        to={`/cohort/${slug}/curriculum?lesson=${bookmark.lessonId}`}
-                        className="mt-auto inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 px-3 py-2 rounded-lg transition-colors"
-                      >
-                        Review Lesson
-                        <ArrowRight className="w-3.5 h-3.5" />
-                      </Link>
-                    </div>
-                  ))}
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-4">
+                    Quickly revisit lessons you've bookmarked for later.
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
                 </div>
               )}
             </section>
