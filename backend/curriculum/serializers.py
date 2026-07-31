@@ -86,7 +86,7 @@ class LessonSerializer(serializers.ModelSerializer):
      
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -118,7 +118,6 @@ class LessonSerializer(serializers.ModelSerializer):
 
 class LockedLessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
-    estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
     estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
     isFreePreview = serializers.BooleanField(source='is_free_preview')
 

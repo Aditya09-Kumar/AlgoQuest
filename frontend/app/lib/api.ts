@@ -1093,6 +1093,7 @@ export interface CurriculumLesson {
   order: number;
   lessonType: "video" | "notes" | "mcq" | "mixed";
   isFreePreview: boolean;
+  estimatedDurationSeconds?: number;
 
   completed?: boolean;
 
@@ -1108,6 +1109,7 @@ export interface CurriculumModule {
   description: string;
   order: number;
   isPublished: boolean;
+  durationSeconds: number;
   batches: { id: number; name: string }[];
   lessons: CurriculumLesson[];
 }
@@ -1210,6 +1212,9 @@ export interface ProfileModule {
   order: number;
   lessonsCompleted: number;
   totalLessons: number;
+  totalDuration: number;
+  completedDuration: number;
+  remainingDuration: number;
   lessons: ProfileLesson[];
 }
 
@@ -1224,6 +1229,9 @@ export interface ProfileEnrollment {
   batchStartDate: string | null;
   lessonsCompleted: number;
   totalLessons: number;
+  totalDuration: number;
+  completedDuration: number;
+  remainingDuration: number;
   progressPercent: number;
   modules: ProfileModule[];
 }

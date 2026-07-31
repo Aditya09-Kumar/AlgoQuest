@@ -326,21 +326,21 @@ def _get_profile(request):
         cohort_total = 0
         cohort_completed_count = 0
 
-            cohort_total_duration = 0
-            cohort_completed_duration = 0
+        cohort_total_duration = 0
+        cohort_completed_duration = 0
 
-            for module in modules:
-                lessons = [l for l in module.lessons.all() if l.is_published]
-                m_total = len(lessons)
-                m_completed = sum(1 for l in lessons if l.id in completed_lesson_ids)
-                
-                m_total_duration = sum(l.estimated_duration_seconds for l in lessons)
-                m_completed_duration = sum(l.estimated_duration_seconds for l in lessons if l.id in completed_lesson_ids)
-                
-                cohort_total += m_total
-                cohort_completed_count += m_completed
-                cohort_total_duration += m_total_duration
-                cohort_completed_duration += m_completed_duration
+        for module in modules:
+            lessons = [l for l in module.lessons.all() if l.is_published]
+            m_total = len(lessons)
+            m_completed = sum(1 for l in lessons if l.id in completed_lesson_ids)
+            
+            m_total_duration = sum(l.estimated_duration_seconds for l in lessons)
+            m_completed_duration = sum(l.estimated_duration_seconds for l in lessons if l.id in completed_lesson_ids)
+            
+            cohort_total += m_total
+            cohort_completed_count += m_completed
+            cohort_total_duration += m_total_duration
+            cohort_completed_duration += m_completed_duration
 
             modules_data.append({
                 'id': module.id,

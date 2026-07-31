@@ -1,3 +1,5 @@
+import mutagen
+import yt_dlp
 import datetime
 from django.conf import settings
 from django.db import models
@@ -134,6 +136,25 @@ class Video(models.Model):
 
 
     def save(self, *args, **kwargs):
+        # Extract duration before saving if it is 0
+        if not self.duration_seconds or self.duration_seconds == 0:
+            try:
+                # 1. Check local file upload
+                if self.video_file:
+                    self.video_file.open()
+                    audio_info = mutagen.File(self.video_file, easy=True)
+                    if audio_info and audio_info.info:
+                        self.duration_seconds = int(audio_info.info.length)
+                # 2. Check YouTube URL
+                elif self.video_url and ('youtube.com' in self.video_url or 'youtu.be' in self.video_url):
+                    ydl_opts = {'quiet': True, 'no_warnings': True}
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        info_dict = ydl.extract_info(self.video_url, download=False)
+                        if info_dict and 'duration' in info_dict:
+                            self.duration_seconds = int(info_dict['duration'])
+            except Exception as e:
+                pass # Fail silently and keep it at 0 if extraction fails
+
         super().save(*args, **kwargs)
         # Sync duration back to the lesson
         if self.lesson and self.lesson.estimated_duration_seconds != self.duration_seconds:
