@@ -22,6 +22,9 @@ import {
   type BatchEnrollment,
   type ProfileData,
 } from "~/lib/api";
+import { useRecentLessons } from "~/hooks/useRecentLessons";
+import { formatRelativeTime } from "~/lib/utils";
+import { Play, FileText, HelpCircle, Layers } from "lucide-react";
 import { StickyHeader } from "~/components/vsl";
 import {
   Clock,
@@ -81,6 +84,8 @@ const getCohortIcon = (name: string) => {
 export default function Dashboard() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const navigate = useNavigate();
+  const { recentLessons } = useRecentLessons();
+
   const [enrollments, setEnrollments] = useState<Enrollment[]>([]);
   const [cohorts, setCohorts] = useState<Cohort[]>([]);
   const [batches, setBatches] = useState<BatchEnrollment[]>([]);
@@ -404,6 +409,50 @@ export default function Dashboard() {
               </div>
             )}
           </div>
+
+          
+          {/* Recently Viewed Lessons */}
+          {recentLessons.length > 0 && (
+            <div className="mt-12 mb-12">
+              <h2 className="text-xl font-semibold text-foreground mb-4">
+                Recently Viewed
+              </h2>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+                {recentLessons.slice(0, 5).map((lesson, idx) => (
+                  <Link key={`${lesson.lessonId}-${idx}`} to={lesson.lessonUrl} className="block group">
+                    <Card className="h-full hover:border-primary/50 transition-colors flex flex-col">
+                      <CardContent className="p-4 flex flex-col h-full">
+                        <div className="flex items-start gap-3 mb-3 flex-1">
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0 group-hover:bg-primary/20 transition-colors">
+                            {lesson.type === 'video' ? <Play className="w-5 h-5 text-primary" /> : 
+                             lesson.type === 'notes' ? <FileText className="w-5 h-5 text-primary" /> :
+                             lesson.type === 'mcq' ? <HelpCircle className="w-5 h-5 text-primary" /> :
+                             <Layers className="w-5 h-5 text-primary" />}
+                          </div>
+                          <div className="min-w-0">
+                            <h3 className="text-sm font-bold text-foreground line-clamp-2 leading-tight group-hover:text-primary transition-colors">
+                              {lesson.lessonTitle}
+                            </h3>
+                            <p className="text-xs text-muted mt-1 truncate">
+                              {lesson.cohortName}
+                            </p>
+                          </div>
+                        </div>
+                        <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/50">
+                          <span className="text-[10px] font-medium text-muted uppercase tracking-wider">
+                            {formatRelativeTime(lesson.viewedAt)}
+                          </span>
+                          <div className="flex items-center gap-1 text-xs font-semibold text-primary">
+                            Resume <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
+                          </div>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Browse More Courses */}
           {enrolledCohorts.length > 0 && (

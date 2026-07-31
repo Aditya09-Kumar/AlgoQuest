@@ -13,6 +13,7 @@ import {
   type LessonPost,
   type LessonReply,
 } from "~/lib/api";
+import { useRecentLessons } from "~/hooks/useRecentLessons";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 
