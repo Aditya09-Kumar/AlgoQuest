@@ -44,6 +44,10 @@ class Lesson(models.Model):
     lesson_type = models.CharField(max_length=10, choices=LESSON_TYPE_CHOICES, default='video')
     is_published = models.BooleanField(default=False)
     is_free_preview = models.BooleanField(default=False)
+    estimated_duration_seconds = models.PositiveIntegerField(
+        default=0,
+        help_text="Estimated duration in seconds (e.g., 300 for 5 mins). For videos, this can be synced with the video duration."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -51,6 +55,15 @@ class Lesson(models.Model):
         ordering = ['order']
         unique_together = ('module', 'order')
 
+    
+    def save(self, *args, **kwargs):
+        # Initialize default duration if not set
+        if not self.estimated_duration_seconds:
+            if self.lesson_type == 'notes':
+                self.estimated_duration_seconds = 300  # 5 mins
+            elif self.lesson_type == 'mcq':
+                self.estimated_duration_seconds = 600  # 10 mins (we can refine this based on question count later)
+        super().save(*args, **kwargs)
     def __str__(self):
         return f"{self.module.title} — Lesson {self.order}: {self.title}"
 
@@ -118,6 +131,14 @@ class Video(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+    def save(self, *args, **kwargs):
+        super().save(*args, **kwargs)
+        # Sync duration back to the lesson
+        if self.lesson and self.lesson.estimated_duration_seconds != self.duration_seconds:
+            self.lesson.estimated_duration_seconds = self.duration_seconds
+            self.lesson.save(update_fields=['estimated_duration_seconds'])
 
     @property
     def effective_video_url(self):
