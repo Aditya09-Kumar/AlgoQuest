@@ -458,7 +458,7 @@ export default function CohortHub() {
         {/* ── Learning Roadmap — featured banner, not another grid widget ── */}
         {isEnrolled ? (
           <Link
-            to={`/cohort/${slug}/roadmap`}
+            to={`/cohort/${slug}/curriculum?view=roadmap`}
             className="group block rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-6 hover:border-primary/40 hover:bg-surface-2 transition-all"
           >
             <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">

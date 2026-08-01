@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import { ArrowRight, CheckCircle, PlayCircle, Circle } from "lucide-react";
 import type { CurriculumModule, CurriculumLesson } from "~/lib/api";
 import { getModuleStatus, getModuleProgress, isLessonComplete } from "~/lib/roadmap";
@@ -9,26 +8,30 @@ interface ModuleDetailsPanelProps {
   /** The learner's actual next incomplete lesson — never derived from `module`. */
   nextLesson: CurriculumLesson | null;
   isCourseComplete: boolean;
-  cohortSlug: string;
+  /** Jumps straight to a lesson and switches the page back to the lesson view. */
+  onSelectLesson: (lessonId: number) => void;
+  /** Switches back to the lesson view without changing which lesson is loaded. */
+  onBackToLesson: () => void;
 }
 
 function LessonRow({
   lesson,
-  cohortSlug,
   isNext,
+  onSelect,
 }: {
   lesson: CurriculumLesson;
-  cohortSlug: string;
   isNext: boolean;
+  onSelect: () => void;
 }) {
   const completed = isLessonComplete(lesson);
   const Icon = completed ? CheckCircle : isNext ? PlayCircle : Circle;
   const iconClass = completed ? "text-green-500" : isNext ? "text-primary" : "text-muted";
 
   return (
-    <Link
-      to={`/cohort/${cohortSlug}/curriculum?lesson=${lesson.id}`}
-      className="flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-surface-2 transition-colors group"
+    <button
+      type="button"
+      onClick={onSelect}
+      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg hover:bg-surface-2 transition-colors group text-left"
     >
       <Icon className={`w-4 h-4 shrink-0 ${iconClass}`} />
       <span
@@ -38,7 +41,7 @@ function LessonRow({
       >
         {lesson.title}
       </span>
-    </Link>
+    </button>
   );
 }
 
@@ -46,7 +49,8 @@ export function ModuleDetailsPanel({
   module,
   nextLesson,
   isCourseComplete,
-  cohortSlug,
+  onSelectLesson,
+  onBackToLesson,
 }: ModuleDetailsPanelProps) {
   if (!module) {
     return (
@@ -97,8 +101,8 @@ export function ModuleDetailsPanel({
             <LessonRow
               key={lesson.id}
               lesson={lesson}
-              cohortSlug={cohortSlug}
               isNext={nextLesson?.id === lesson.id}
+              onSelect={() => onSelectLesson(lesson.id)}
             />
           ))}
         </div>
@@ -108,17 +112,16 @@ export function ModuleDetailsPanel({
 
       {/* Continue Learning / Review Course */}
       {showContinueButton && (
-        <Link
-          to={
-            isCourseComplete
-              ? `/cohort/${cohortSlug}/curriculum`
-              : `/cohort/${cohortSlug}/curriculum?lesson=${nextLesson!.id}`
+        <button
+          type="button"
+          onClick={() =>
+            isCourseComplete ? onBackToLesson() : onSelectLesson(nextLesson!.id)
           }
           className="inline-flex items-center gap-2 w-full justify-center bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-4 py-2.5 rounded-xl transition-colors"
         >
           {isCourseComplete ? "Review Course" : "Continue Learning"}
           <ArrowRight className="w-4 h-4" />
-        </Link>
+        </button>
       )}
     </div>
   );
