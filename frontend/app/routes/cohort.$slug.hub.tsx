@@ -11,10 +11,8 @@ import {
 import { getOverallProgress, type OverallProgress } from "~/lib/roadmap";
 import {
   ArrowRight,
-  ArrowLeft,
   Loader2,
   Lock,
-  Map,
   PlayCircle,
   BookOpen,
   Trophy,
@@ -454,75 +452,6 @@ export default function CohortHub() {
             )}
           </div>
         </div>
-
-        {/* ── Learning Roadmap — featured banner, not another grid widget ── */}
-        {isEnrolled ? (
-          <Link
-            to={`/cohort/${slug}/curriculum?view=roadmap`}
-            className="group block rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-6 hover:border-primary/40 hover:bg-surface-2 transition-all"
-          >
-            <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
-              {/* Left */}
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-                  <Map className="w-6 h-6 text-primary" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-foreground text-lg">
-                    Learning Roadmap
-                  </h3>
-                  <p className="text-sm text-muted">
-                    See your full path through the course, module by module.
-                  </p>
-                </div>
-              </div>
-
-              {/* Center */}
-              <div className="flex-1 sm:max-w-xs">
-                <div className="w-full bg-surface-2 rounded-full h-2 mb-1.5">
-                  <div
-                    className="h-full bg-primary rounded-full transition-all duration-500"
-                    style={{
-                      width: `${Math.min(progress?.percent ?? 0, 100)}%`,
-                    }}
-                  />
-                </div>
-                <p className="text-xs text-muted">
-                  {progress && progress.totalLessons > 0
-                    ? `${progress.completedLessons} of ${progress.totalLessons} lessons complete`
-                    : "No lessons published yet"}
-                </p>
-              </div>
-
-              {/* Right */}
-              <span className="shrink-0 inline-flex items-center gap-2 text-sm font-semibold text-primary">
-                View Roadmap
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
-              </span>
-            </div>
-          </Link>
-        ) : (
-          <div className="rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-6 opacity-60">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-5 sm:gap-6">
-              <div className="flex items-center gap-4 min-w-0">
-                <div className="w-12 h-12 rounded-xl bg-primary/15 flex items-center justify-center shrink-0">
-                  <Map className="w-6 h-6 text-primary" />
-                </div>
-                <div className="min-w-0">
-                  <h3 className="font-bold text-foreground text-lg">
-                    Learning Roadmap
-                  </h3>
-                  <p className="text-sm text-muted">
-                    See your full path through the course, module by module.
-                  </p>
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-xs text-muted">
-                <Lock className="w-3.5 h-3.5" /> Enroll to unlock
-              </span>
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
