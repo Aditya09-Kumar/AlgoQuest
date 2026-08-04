@@ -18,6 +18,7 @@ import {
   Trophy,
   Clock,
   Users,
+  Bookmark,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
 
@@ -264,6 +265,46 @@ export default function CohortHub() {
                   <p className="text-sm text-muted mb-4">
                     Access all your video lectures, reading materials, and
                     practice problems.
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
+                </div>
+              )}
+            </section>
+
+            {/* Saved Lessons Card */}
+            <section id="bookmarks">
+              {isEnrolled ? (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-5">
+                    Quickly revisit lessons you've bookmarked for later.
+                  </p>
+
+                  <Link
+                    to={`/cohort/${slug}/bookmarks`}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground bg-surface-2 hover:bg-surface-2/70 px-4 py-2.5 rounded-lg transition-colors"
+                  >
+                    Browse Bookmarks
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-4">
+                    Quickly revisit lessons you've bookmarked for later.
                   </p>
                   <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                     <Lock className="w-3.5 h-3.5" /> Enroll to unlock

@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { CheckCircle2, Circle, Loader2 } from "lucide-react";
+import { CheckCircle2, Circle, Loader2, Bookmark } from "lucide-react";
 import { api, type LessonChecklist as ChecklistData } from "~/lib/api";
 
 const ITEMS = [
@@ -18,6 +18,7 @@ export function LessonChecklist({ lessonId, onComplete }: Props) {
   const [data, setData]       = useState<ChecklistData | null>(null);
   const [loading, setLoading] = useState(true);
   const [updating, setUpdating] = useState<string | null>(null);
+  const [togglingBookmark, setTogglingBookmark] = useState(false);
 
   useEffect(() => {
     setLoading(true);
@@ -60,6 +61,25 @@ export function LessonChecklist({ lessonId, onComplete }: Props) {
     }
   };
 
+  const handleToggleBookmark = async () => {
+    if (!data || togglingBookmark) return;
+    
+    // Optimistic update
+    const previousState = data.isBookmarked;
+    setData(prev => prev ? { ...prev, isBookmarked: !previousState } : prev);
+    setTogglingBookmark(true);
+    
+    try {
+      const res = await api.toggleBookmark(lessonId);
+      setData(prev => prev ? { ...prev, isBookmarked: res.isBookmarked } : prev);
+    } catch {
+      // Revert on error
+      setData(prev => prev ? { ...prev, isBookmarked: previousState } : prev);
+    } finally {
+      setTogglingBookmark(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center gap-2 text-xs text-muted py-2">
@@ -80,9 +100,24 @@ export function LessonChecklist({ lessonId, onComplete }: Props) {
   <div className="mb-6 rounded-xl border border-border bg-surface-1 p-4">
     <div className="flex items-center justify-between mb-3">
       <div>
-        <h3 className="font-medium text-foreground">
-          Lesson Progress
-        </h3>
+        <div className="flex items-center gap-2">
+          <h3 className="font-medium text-foreground">
+            Lesson Progress
+          </h3>
+          <button
+            onClick={handleToggleBookmark}
+            disabled={togglingBookmark}
+            className={`p-1.5 rounded-md transition-colors ${
+              data.isBookmarked 
+                ? "text-primary bg-primary/10 hover:bg-primary/20" 
+                : "text-muted hover:text-foreground hover:bg-surface-2"
+            }`}
+            title={data.isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+            aria-label={data.isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+          >
+            <Bookmark className={`w-4 h-4 ${data.isBookmarked ? "fill-current" : ""}`} />
+          </button>
+        </div>
         <p className="text-xs text-muted">
           {data.completedCount} of {data.totalCount} tasks completed
         </p>

@@ -7,6 +7,7 @@ import {
   Trophy,
   Sun,
   Moon,
+  Bookmark,
 } from "lucide-react";
 import { useTheme } from "~/lib/theme";
 import { GlobalSearch } from "./GlobalSearch";
@@ -14,7 +15,7 @@ import { GlobalSearch } from "./GlobalSearch";
 interface CohortPageNavProps {
   slug: string;
   cohortName: string;
-  activeTab: "curriculum" | "knowledge-base" | "leaderboard" | "notes";
+  activeTab: "curriculum" | "knowledge-base" | "leaderboard" | "notes" | "bookmarks";
 
   /** Mobile sidebar toggle button rendered on the left */
   menuToggle?: React.ReactNode;
@@ -37,7 +38,6 @@ export function CohortPageNav({
     <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
       <div className="force-dark max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
         {menuToggle}
-
         <Link
           to={`/cohort/${slug}/hub`}
           className="hidden sm:flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
@@ -81,6 +81,13 @@ export function CohortPageNav({
             <span className="hidden xs:inline sm:inline">Course</span>
           </Link>
           <Link
+            to={`/cohort/${slug}/bookmarks`}
+            className={`${tabBase} ${activeTab === "bookmarks" ? tabActive : tabInactive}`}
+          >
+            <Bookmark className="w-4 h-4 shrink-0" />
+            <span className="hidden xs:inline sm:inline">Bookmarks</span>
+          </Link>
+          <Link
             to={`/cohort/${slug}/knowledge-base`}
             className={`${tabBase} ${activeTab === "knowledge-base" ? tabActive : tabInactive}`}
           >
@@ -94,7 +101,6 @@ export function CohortPageNav({
             <Trophy className="w-4 h-4 shrink-0" />
             <span className="hidden xs:inline sm:inline">Leaderboard</span>
           </Link>
-
           <Link
             to={`/cohort/${slug}/notes`}
             className={`${tabBase} ${activeTab === "notes" ? tabActive : tabInactive}`}

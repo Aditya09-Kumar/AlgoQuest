@@ -405,6 +405,7 @@ export default function Dashboard() {
             )}
           </div>
 
+
           {/* Browse More Courses */}
           {enrolledCohorts.length > 0 && (
             <div className="mt-8 text-center">

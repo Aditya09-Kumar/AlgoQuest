@@ -53,6 +53,7 @@ import {
   LogOut,
   Sun,
   Moon,
+  Bookmark,
 } from "lucide-react";
 
 export function meta() {
@@ -83,11 +84,17 @@ function Sidebar({
   currentLessonId,
   onSelectLesson,
   onCompleteLesson,
+  onMobileSidebarToggle,
+  bookmarkedLessonIds,
+  onToggleBookmark,
 }: {
   modules: CurriculumModule[];
   currentLessonId: number | null;
   onSelectLesson: (lessonId: number) => void;
   onCompleteLesson: (lessonId: number, completed: boolean) => void;
+  onMobileSidebarToggle?: () => void;
+  bookmarkedLessonIds?: Set<number>;
+  onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
 
@@ -175,9 +182,24 @@ function Sidebar({
 
                         {/* Title + meta */}
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm leading-snug ${isActive ? "text-primary font-medium" : "text-foreground"}`}>
-                            {lesson.title}
-                          </p>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className={`text-sm leading-snug ${isActive ? "text-primary font-medium" : "text-foreground"}`}>
+                              {lesson.title}
+                            </p>
+                            {onToggleBookmark && bookmarkedLessonIds && (
+                              <button
+                                onClick={(e) => onToggleBookmark(lesson.id, e)}
+                                className={`shrink-0 p-1 -mt-0.5 -mr-1 rounded-full transition-colors ${
+                                  bookmarkedLessonIds.has(lesson.id)
+                                    ? "text-primary bg-primary/10 hover:bg-primary/20"
+                                    : "text-muted hover:text-foreground hover:bg-surface-2"
+                                }`}
+                                title={bookmarkedLessonIds.has(lesson.id) ? "Remove bookmark" : "Bookmark"}
+                              >
+                                <Bookmark className={`w-3.5 h-3.5 transition-transform ${bookmarkedLessonIds.has(lesson.id) ? "fill-current scale-110" : ""}`} />
+                              </button>
+                            )}
+                          </div>
                           <p className="flex items-center gap-1 text-xs text-muted mt-0.5">
                             <LessonIcon type={lesson.lessonType} className="w-3 h-3" />
                             <span className="capitalize">{lesson.lessonType}</span>
@@ -355,6 +377,13 @@ function TopNav({
           <span className={`${tabBase} ${tabActive}`}>
             Course
           </span>
+
+          <Link
+            to={`/cohort/${slug}/bookmarks`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Bookmarks
+          </Link>
 
           <Link
             to={`/cohort/${slug}/knowledge-base`}
@@ -1539,10 +1568,14 @@ function LessonContent({
   lesson,
   cohortSlug,
   onLessonComplete,
+  isBookmarked,
+  onToggleBookmark,
 }: {
   lesson: CurriculumLesson;
   cohortSlug: string;
   onLessonComplete?: () => void;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
@@ -1605,9 +1638,28 @@ function LessonContent({
       {/* Lesson title + Add Note button */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-foreground leading-tight">
-            {lesson.title}
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-foreground leading-tight">
+              {lesson.title}
+            </h1>
+            <button
+              onClick={(e) => onToggleBookmark?.(lesson.id, e)}
+              disabled={!onToggleBookmark}
+              title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+              className={`
+                flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
+                ${
+                  isBookmarked
+                    ? "text-primary bg-primary/10 hover:bg-primary/20"
+                    : "text-muted hover:text-foreground hover:bg-surface-2"
+                }
+                ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
+              `}
+              aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+            >
+              <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
+            </button>
+          </div>
           {lesson.description && (
             <p className="text-muted text-sm mt-1">{lesson.description}</p>
           )}
@@ -1786,6 +1838,7 @@ export default function CurriculumPage() {
   const [lessonLoading, setLessonLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<Set<number>>(new Set());
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -1804,7 +1857,12 @@ export default function CurriculumPage() {
     loadYouTubeAPI();
     const load = async () => {
       try {
-        const data = await api.getCurriculum(slug);
+        const [data, bookmarksRes] = await Promise.all([
+          api.getCurriculum(slug),
+          api.getBookmarks().catch(() => ({ bookmarks: [] }))
+        ]);
+        setBookmarkedLessonIds(new Set(bookmarksRes.bookmarks.map(b => b.lessonId)));
+
         if (!data.isEnrolled) {
           navigate(`/cohort/${slug}?enroll=true`);
           return;
@@ -1873,6 +1931,29 @@ export default function CurriculumPage() {
   const handleSelectLesson = (lessonId: number) => {
     if (!slug) return;
     loadLesson(slug, lessonId);
+  };
+
+  const handleToggleBookmark = async (lessonId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Optimistic update
+    setBookmarkedLessonIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(lessonId)) next.delete(lessonId);
+      else next.add(lessonId);
+      return next;
+    });
+    try {
+      await api.toggleBookmark(lessonId);
+    } catch (err) {
+      console.error(err);
+      // Rollback
+      setBookmarkedLessonIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(lessonId)) next.delete(lessonId);
+        else next.add(lessonId);
+        return next;
+      });
+    }
   };
 
   const handleCompleteLesson = async (lessonId: number, completed: boolean) => {
@@ -2007,6 +2088,8 @@ export default function CurriculumPage() {
                 currentLessonId={currentLesson?.id ?? null}
                 onSelectLesson={handleSelectLesson}
                 onCompleteLesson={handleCompleteLesson}
+                bookmarkedLessonIds={bookmarkedLessonIds}
+                onToggleBookmark={handleToggleBookmark}
               />
             </div>
           </div>
@@ -2022,6 +2105,8 @@ export default function CurriculumPage() {
             currentLessonId={currentLesson?.id ?? null}
             onSelectLesson={handleSelectLesson}
             onCompleteLesson={handleCompleteLesson}
+            bookmarkedLessonIds={bookmarkedLessonIds}
+            onToggleBookmark={handleToggleBookmark}
           />
         </aside>
 
@@ -2037,6 +2122,8 @@ export default function CurriculumPage() {
                 lesson={currentLesson}
                 cohortSlug={slug!}
                 onLessonComplete={() => {}}
+                isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
+                onToggleBookmark={handleToggleBookmark}
               />
             ) : (
               <div className="flex flex-col items-center justify-center py-24 text-center">
