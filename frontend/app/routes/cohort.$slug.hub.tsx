@@ -8,9 +8,9 @@ import {
   type CalendarEvent,
   type LeaderboardEntry,
 } from "~/lib/api";
+import { getOverallProgress, type OverallProgress } from "~/lib/roadmap";
 import {
   ArrowRight,
-  ArrowLeft,
   Loader2,
   Lock,
   PlayCircle,
@@ -36,8 +36,8 @@ export default function CohortHub() {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [currentUserEntry, setCurrentUserEntry] =
     useState<LeaderboardEntry | null>(null);
-  const [progressPercent, setProgressPercent] = useState<number | null>(null);
   const [nextLessonId, setNextLessonId] = useState<number | null>(null);
+  const [progress, setProgress] = useState<OverallProgress | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -78,14 +78,13 @@ export default function CohortHub() {
 
           api
             .getContinueLearning(slug)
-            .then((res) => {
-              setNextLessonId(res.nextLessonId);
-              setProgressPercent(res.progressPercent);
-            })
-            .catch(() => {
-              setNextLessonId(null);
-              setProgressPercent(null);
-            });
+            .then((res) => setNextLessonId(res.nextLessonId))
+            .catch(() => setNextLessonId(null));
+
+          api
+            .getCurriculum(slug)
+            .then((res) => setProgress(getOverallProgress(res)))
+            .catch(() => setProgress(null));
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
@@ -225,21 +224,21 @@ export default function CohortHub() {
                     practice problems.
                   </p>
 
-                  {progressPercent !== null && (
+                  {progress && progress.totalLessons > 0 && (
                     <div className="mb-5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-muted">
                           Overall Progress
                         </span>
                         <span className="text-sm font-bold text-primary">
-                          {Math.round(progressPercent)}%
+                          {progress.percent}%
                         </span>
                       </div>
                       <div className="w-full bg-surface-2 rounded-full h-2">
                         <div
                           className="h-full bg-primary rounded-full transition-all duration-500"
                           style={{
-                            width: `${Math.min(progressPercent, 100)}%`,
+                            width: `${Math.min(progress.percent, 100)}%`,
                           }}
                         />
                       </div>

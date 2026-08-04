@@ -17,6 +17,7 @@ import {
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 import { GlobalSearch } from "~/components/GlobalSearch";
+import { RoadmapView } from "~/components/roadmap/RoadmapView";
 
 import {
   Play,
@@ -245,9 +246,13 @@ function getInitials(name: string) {
 function TopNav({
   slug,
   onMobileSidebarToggle,
+  activeView,
+  onChangeView,
 }: {
   slug: string;
   onMobileSidebarToggle: () => void;
+  activeView: "lesson" | "roadmap";
+  onChangeView: (view: "lesson" | "roadmap") => void;
 }) {
   const { user, logout } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
@@ -385,10 +390,21 @@ function TopNav({
 
           <span className="hidden sm:block text-border mx-1">|</span>
 
-          {/* Active: Course */}
-          <span className={`${tabBase} ${tabActive}`}>
+          {/* Course / Roadmap switch content in place — no navigation */}
+          <button
+            type="button"
+            onClick={() => onChangeView("lesson")}
+            className={`${tabBase} px-3 py-1.5 ${activeView === "lesson" ? tabActive : tabInactive}`}
+          >
             Course
-          </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeView("roadmap")}
+            className={`${tabBase} px-3 py-1.5 ${activeView === "roadmap" ? tabActive : tabInactive}`}
+          >
+            Roadmap
+          </button>
 
           <Link
             to={`/cohort/${slug}/bookmarks`}
@@ -1851,6 +1867,12 @@ export default function CurriculumPage() {
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<Set<number>>(new Set());
+  // Initialized from the URL so the Hub page can deep-link straight into the
+  // roadmap (?view=roadmap) — not kept in sync afterward, tab clicks are just
+  // local state so they don't fight with the `lesson` search param.
+  const [activeView, setActiveView] = useState<"lesson" | "roadmap">(() =>
+    searchParams.get("view") === "roadmap" ? "roadmap" : "lesson",
+  );
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -1943,6 +1965,7 @@ export default function CurriculumPage() {
   const handleSelectLesson = (lessonId: number) => {
     if (!slug) return;
     loadLesson(slug, lessonId);
+    setActiveView("lesson");
   };
 
   const handleToggleBookmark = async (lessonId: number, e: React.MouseEvent) => {
@@ -2071,6 +2094,8 @@ export default function CurriculumPage() {
       <TopNav
         slug={curriculum.cohort.slug}
         onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
+        activeView={activeView}
+        onChangeView={setActiveView}
       />
 
       {/* Mobile Sidebar Overlay */}
@@ -2124,31 +2149,41 @@ export default function CurriculumPage() {
 
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-            {lessonLoading ? (
-              <div className="flex items-center justify-center py-24">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
-            ) : currentLesson ? (
-              <LessonContent
-                lesson={currentLesson}
-                cohortSlug={slug!}
-                onLessonComplete={() => {}}
-                isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
-                onToggleBookmark={handleToggleBookmark}
+          {activeView === "roadmap" ? (
+            <div className="px-4 sm:px-6 py-6 sm:py-8">
+              <RoadmapView
+                curriculum={curriculum}
+                onSelectLesson={handleSelectLesson}
+                onBackToLesson={() => setActiveView("lesson")}
               />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-24 text-center">
-                <BookOpen className="w-12 h-12 text-muted mb-4" />
-                <h2 className="text-lg font-semibold text-foreground mb-2">
-                  No lessons yet
-                </h2>
-                <p className="text-muted text-sm">
-                  This course has no published content yet. Check back soon!
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+              {lessonLoading ? (
+                <div className="flex items-center justify-center py-24">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : currentLesson ? (
+                <LessonContent
+                  lesson={currentLesson}
+                  cohortSlug={slug!}
+                  onLessonComplete={() => {}}
+                  isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
+                  onToggleBookmark={handleToggleBookmark}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-24 text-center">
+                  <BookOpen className="w-12 h-12 text-muted mb-4" />
+                  <h2 className="text-lg font-semibold text-foreground mb-2">
+                    No lessons yet
+                  </h2>
+                  <p className="text-muted text-sm">
+                    This course has no published content yet. Check back soon!
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </main>
       </div>
     </div>
