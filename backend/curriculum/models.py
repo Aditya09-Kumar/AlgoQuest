@@ -1,8 +1,12 @@
 import mutagen
 import yt_dlp
 import datetime
+import logging
 from django.conf import settings
 from django.db import models
+
+logger = logging.getLogger(__name__)
+
 
 
 class Module(models.Model):
@@ -164,7 +168,8 @@ class Video(models.Model):
                         if info_dict and 'duration' in info_dict:
                             self.duration_seconds = int(info_dict['duration'])
             except Exception as e:
-                pass # Fail silently and keep it at 0 if extraction fails
+                logger.warning(f"Failed to extract video duration for {self.video_url or self.video_file}: {e}")
+                # Keep it at 0 if extraction fails
 
         super().save(*args, **kwargs)
         # Sync duration back to the lesson
