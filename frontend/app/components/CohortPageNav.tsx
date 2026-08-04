@@ -7,13 +7,15 @@ import {
   Trophy,
   Sun,
   Moon,
+  Bookmark,
 } from "lucide-react";
 import { useTheme } from "~/lib/theme";
+import { GlobalSearch } from "./GlobalSearch";
 
 interface CohortPageNavProps {
   slug: string;
   cohortName: string;
-  activeTab: "curriculum" | "knowledge-base" | "leaderboard" | "notes";
+  activeTab: "curriculum" | "knowledge-base" | "leaderboard" | "notes" | "bookmarks";
 
   /** Mobile sidebar toggle button rendered on the left */
   menuToggle?: React.ReactNode;
@@ -26,6 +28,7 @@ export function CohortPageNav({
   menuToggle,
 }: CohortPageNavProps) {
   const { colorMode, toggleColorMode } = useTheme();
+  const isDark = colorMode === "dark";
   const tabBase =
     "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors";
   const tabActive = "bg-secondary text-foreground";
@@ -35,7 +38,6 @@ export function CohortPageNav({
     <header className="sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
       <div className="force-dark max-w-[1200px] mx-auto px-4 sm:px-6 h-14 flex items-center gap-4">
         {menuToggle}
-
         <Link
           to={`/cohort/${slug}/hub`}
           className="hidden sm:flex items-center gap-1.5 text-sm text-muted hover:text-foreground transition-colors"
@@ -58,13 +60,17 @@ export function CohortPageNav({
 
         <div className="flex-1" />
 
-        <button
-          onClick={toggleColorMode}
-          aria-label="Toggle color mode"
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors mr-1"
-        >
-          {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        <div className={`${isDark ? "force-dark" : ""} flex items-center gap-2`}>
+          <GlobalSearch cohortSlug={slug} />
+
+          <button
+            onClick={toggleColorMode}
+            aria-label="Toggle color mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors mr-1"
+          >
+            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
 
         <nav className="flex items-center gap-1">
           <Link
@@ -73,6 +79,13 @@ export function CohortPageNav({
           >
             <GraduationCap className="w-4 h-4 shrink-0" />
             <span className="hidden xs:inline sm:inline">Course</span>
+          </Link>
+          <Link
+            to={`/cohort/${slug}/bookmarks`}
+            className={`${tabBase} ${activeTab === "bookmarks" ? tabActive : tabInactive}`}
+          >
+            <Bookmark className="w-4 h-4 shrink-0" />
+            <span className="hidden xs:inline sm:inline">Bookmarks</span>
           </Link>
           <Link
             to={`/cohort/${slug}/knowledge-base`}
@@ -88,7 +101,6 @@ export function CohortPageNav({
             <Trophy className="w-4 h-4 shrink-0" />
             <span className="hidden xs:inline sm:inline">Leaderboard</span>
           </Link>
-
           <Link
             to={`/cohort/${slug}/notes`}
             className={`${tabBase} ${activeTab === "notes" ? tabActive : tabInactive}`}

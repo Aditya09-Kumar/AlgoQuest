@@ -76,6 +76,7 @@ class MCQWithAnswerSerializer(serializers.ModelSerializer):
 
 class LessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
+    estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
     isFreePreview = serializers.BooleanField(source='is_free_preview')
     completed = serializers.SerializerMethodField()
     video = serializers.SerializerMethodField()
@@ -85,7 +86,7 @@ class LessonSerializer(serializers.ModelSerializer):
      
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'completed', 'video', 'notes', 'mcqs', 'embeds')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -117,11 +118,12 @@ class LessonSerializer(serializers.ModelSerializer):
 
 class LockedLessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
+    estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
     isFreePreview = serializers.BooleanField(source='is_free_preview')
 
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'order', 'lessonType', 'isFreePreview')
+        fields = ('id', 'title', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds')
 
 
 class LessonAdminSerializer(LessonSerializer):
@@ -131,12 +133,16 @@ class LessonAdminSerializer(LessonSerializer):
 
 class ModuleSerializer(serializers.ModelSerializer):
     isPublished = serializers.BooleanField(source='is_published')
+    durationSeconds = serializers.SerializerMethodField()
     batches = serializers.SerializerMethodField()
     lessons = serializers.SerializerMethodField()
 
     class Meta:
         model = Module
-        fields = ('id', 'title', 'description', 'order', 'isPublished', 'batches', 'lessons')
+        fields = ('id', 'title', 'description', 'order', 'isPublished', 'durationSeconds', 'batches', 'lessons')
+
+    def get_durationSeconds(self, obj):
+        return sum(l.estimated_duration_seconds for l in obj.lessons.all() if l.is_published)
 
     def get_batches(self, obj):
         return [{'id': b.id, 'name': b.name} for b in obj.batches.all()]

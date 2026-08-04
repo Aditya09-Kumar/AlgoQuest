@@ -31,7 +31,7 @@ import { cn } from "~/lib/utils";
 //   Rocket, Zap, Package, Briefcase, Users, Target, Award, TrendingUp, Code, Brain, BookOpen,
 // };
 
-const LANDING_VIDEO_URL = "https://www.youtube.com/embed/shdZxDCQffU";
+const LANDING_VIDEO_URL = "https://www.youtube.com/embed/dQw4w9WgXcQ";
 
 const LEVEL_STYLES: Record<string, string> = {
   Beginner: "bg-green-500/20 text-green-400 border-green-500/30",

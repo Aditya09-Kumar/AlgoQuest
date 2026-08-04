@@ -8,9 +8,9 @@ import {
   type CalendarEvent,
   type LeaderboardEntry,
 } from "~/lib/api";
+import { getOverallProgress, type OverallProgress } from "~/lib/roadmap";
 import {
   ArrowRight,
-  ArrowLeft,
   Loader2,
   Lock,
   PlayCircle,
@@ -18,6 +18,7 @@ import {
   Trophy,
   Clock,
   Users,
+  Bookmark,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
 
@@ -35,7 +36,8 @@ export default function CohortHub() {
   const [calendarEvents, setCalendarEvents] = useState<CalendarEvent[]>([]);
   const [currentUserEntry, setCurrentUserEntry] =
     useState<LeaderboardEntry | null>(null);
-  const [progressPercent, setProgressPercent] = useState<number | null>(null);
+  const [nextLessonId, setNextLessonId] = useState<number | null>(null);
+  const [progress, setProgress] = useState<OverallProgress | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -73,6 +75,16 @@ export default function CohortHub() {
             .getLeaderboard(slug)
             .then((res) => setCurrentUserEntry(res.currentUserEntry))
             .catch(() => setCurrentUserEntry(null));
+
+          api
+            .getContinueLearning(slug)
+            .then((res) => setNextLessonId(res.nextLessonId))
+            .catch(() => setNextLessonId(null));
+
+          api
+            .getCurriculum(slug)
+            .then((res) => setProgress(getOverallProgress(res)))
+            .catch(() => setProgress(null));
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : "Failed to load cohort");
@@ -163,7 +175,11 @@ export default function CohortHub() {
 
             {isEnrolled && (
               <Link
-                to={`/cohort/${slug}/curriculum`}
+                to={
+                  nextLessonId
+                    ? `/cohort/${slug}/curriculum?lesson=${nextLessonId}`
+                    : `/cohort/${slug}/curriculum`
+                }
                 className="shrink-0 inline-flex items-center gap-2 bg-primary hover:bg-primary/90 text-white font-semibold text-sm px-5 py-3 rounded-xl transition-colors"
               >
                 Continue Learning
@@ -208,21 +224,21 @@ export default function CohortHub() {
                     practice problems.
                   </p>
 
-                  {progressPercent !== null && (
+                  {progress && progress.totalLessons > 0 && (
                     <div className="mb-5">
                       <div className="flex items-center justify-between mb-2">
                         <span className="text-sm text-muted">
                           Overall Progress
                         </span>
                         <span className="text-sm font-bold text-primary">
-                          {Math.round(progressPercent)}%
+                          {progress.percent}%
                         </span>
                       </div>
                       <div className="w-full bg-surface-2 rounded-full h-2">
                         <div
                           className="h-full bg-primary rounded-full transition-all duration-500"
                           style={{
-                            width: `${Math.min(progressPercent, 100)}%`,
+                            width: `${Math.min(progress.percent, 100)}%`,
                           }}
                         />
                       </div>
@@ -248,6 +264,46 @@ export default function CohortHub() {
                   <p className="text-sm text-muted mb-4">
                     Access all your video lectures, reading materials, and
                     practice problems.
+                  </p>
+                  <span className="inline-flex items-center gap-1.5 text-xs text-muted">
+                    <Lock className="w-3.5 h-3.5" /> Enroll to unlock
+                  </span>
+                </div>
+              )}
+            </section>
+
+            {/* Saved Lessons Card */}
+            <section id="bookmarks">
+              {isEnrolled ? (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-5">
+                    Quickly revisit lessons you've bookmarked for later.
+                  </p>
+
+                  <Link
+                    to={`/cohort/${slug}/bookmarks`}
+                    className="inline-flex items-center gap-2 text-sm font-semibold text-foreground bg-surface-2 hover:bg-surface-2/70 px-4 py-2.5 rounded-lg transition-colors"
+                  >
+                    Browse Bookmarks
+                    <ArrowRight className="w-4 h-4" />
+                  </Link>
+                </div>
+              ) : (
+                <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6 opacity-60">
+                  <div className="flex items-center gap-3 mb-2">
+                    <Bookmark className="w-5 h-5 text-primary" />
+                    <h3 className="font-bold text-foreground text-lg">
+                      Saved Lessons
+                    </h3>
+                  </div>
+                  <p className="text-sm text-muted mb-4">
+                    Quickly revisit lessons you've bookmarked for later.
                   </p>
                   <span className="inline-flex items-center gap-1.5 text-xs text-muted">
                     <Lock className="w-3.5 h-3.5" /> Enroll to unlock

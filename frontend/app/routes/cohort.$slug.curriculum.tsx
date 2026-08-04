@@ -1,3 +1,4 @@
+import { formatDuration } from "~/lib/utils";
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
@@ -16,6 +17,8 @@ import {
 import { useRecentLessons } from "~/hooks/useRecentLessons";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
+import { GlobalSearch } from "~/components/GlobalSearch";
+import { RoadmapView } from "~/components/roadmap/RoadmapView";
 
 import {
   Play,
@@ -53,6 +56,7 @@ import {
   LogOut,
   Sun,
   Moon,
+  Bookmark,
 } from "lucide-react";
 
 export function meta() {
@@ -83,11 +87,17 @@ function Sidebar({
   currentLessonId,
   onSelectLesson,
   onCompleteLesson,
+  onMobileSidebarToggle,
+  bookmarkedLessonIds,
+  onToggleBookmark,
 }: {
   modules: CurriculumModule[];
   currentLessonId: number | null;
   onSelectLesson: (lessonId: number) => void;
   onCompleteLesson: (lessonId: number, completed: boolean) => void;
+  onMobileSidebarToggle?: () => void;
+  bookmarkedLessonIds?: Set<number>;
+  onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
 }) {
   const [collapsed, setCollapsed] = useState<Record<number, boolean>>({});
 
@@ -117,6 +127,11 @@ function Sidebar({
                   <span className="text-sm font-semibold text-foreground line-clamp-2">
                     {mod.title}
                   </span>
+                  {mod.durationSeconds > 0 && (
+                    <span className="block text-xs text-muted mt-1">
+                      {formatDuration(mod.durationSeconds)}
+                    </span>
+                  )}
                   {mod.batches.length > 0 && (
                     <span className="flex flex-wrap gap-1 mt-1">
                       {mod.batches.map((b) => (
@@ -175,12 +190,33 @@ function Sidebar({
 
                         {/* Title + meta */}
                         <div className="flex-1 min-w-0">
-                          <p className={`text-sm leading-snug ${isActive ? "text-primary font-medium" : "text-foreground"}`}>
-                            {lesson.title}
-                          </p>
+                          <div className="flex items-start justify-between gap-2">
+                            <p className={`text-sm leading-snug ${isActive ? "text-primary font-medium" : "text-foreground"}`}>
+                              {lesson.title}
+                            </p>
+                            {onToggleBookmark && bookmarkedLessonIds && (
+                              <button
+                                onClick={(e) => onToggleBookmark(lesson.id, e)}
+                                className={`shrink-0 p-1 -mt-0.5 -mr-1 rounded-full transition-colors ${
+                                  bookmarkedLessonIds.has(lesson.id)
+                                    ? "text-primary bg-primary/10 hover:bg-primary/20"
+                                    : "text-muted hover:text-foreground hover:bg-surface-2"
+                                }`}
+                                title={bookmarkedLessonIds.has(lesson.id) ? "Remove bookmark" : "Bookmark"}
+                              >
+                                <Bookmark className={`w-3.5 h-3.5 transition-transform ${bookmarkedLessonIds.has(lesson.id) ? "fill-current scale-110" : ""}`} />
+                              </button>
+                            )}
+                          </div>
                           <p className="flex items-center gap-1 text-xs text-muted mt-0.5">
                             <LessonIcon type={lesson.lessonType} className="w-3 h-3" />
                             <span className="capitalize">{lesson.lessonType}</span>
+                            {(lesson.estimatedDurationSeconds ?? 0) > 0 && (
+                              <>
+                                <span className="mx-1">&#8226;</span>
+                                <span>{formatDuration(lesson.estimatedDurationSeconds ?? 0)}</span>
+                              </>
+                            )}
                           </p>
                         </div>
                       </li>
@@ -211,12 +247,17 @@ function getInitials(name: string) {
 function TopNav({
   slug,
   onMobileSidebarToggle,
+  activeView,
+  onChangeView,
 }: {
   slug: string;
   onMobileSidebarToggle: () => void;
+  activeView: "lesson" | "roadmap";
+  onChangeView: (view: "lesson" | "roadmap") => void;
 }) {
   const { user, logout } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
+  const isDark = colorMode === "dark";
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -263,7 +304,8 @@ function TopNav({
         </div>
 
         {/* Right: theme toggle + user avatar + dropdown */}
-        <div className="flex items-center gap-2">
+        <div className={`${isDark ? "force-dark" : ""} flex items-center gap-2`}>
+          <GlobalSearch cohortSlug={slug} />
           <button
             onClick={toggleColorMode}
             aria-label="Toggle color mode"
@@ -349,10 +391,28 @@ function TopNav({
 
           <span className="hidden sm:block text-border mx-1">|</span>
 
-          {/* Active: Course */}
-          <span className={`${tabBase} ${tabActive}`}>
+          {/* Course / Roadmap switch content in place — no navigation */}
+          <button
+            type="button"
+            onClick={() => onChangeView("lesson")}
+            className={`${tabBase} px-3 py-1.5 ${activeView === "lesson" ? tabActive : tabInactive}`}
+          >
             Course
-          </span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onChangeView("roadmap")}
+            className={`${tabBase} px-3 py-1.5 ${activeView === "roadmap" ? tabActive : tabInactive}`}
+          >
+            Roadmap
+          </button>
+
+          <Link
+            to={`/cohort/${slug}/bookmarks`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Bookmarks
+          </Link>
 
           <Link
             to={`/cohort/${slug}/knowledge-base`}
@@ -1537,10 +1597,14 @@ function LessonContent({
   lesson,
   cohortSlug,
   onLessonComplete,
+  isBookmarked,
+  onToggleBookmark,
 }: {
   lesson: CurriculumLesson;
   cohortSlug: string;
   onLessonComplete?: () => void;
+  isBookmarked?: boolean;
+  onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
@@ -1603,9 +1667,28 @@ function LessonContent({
       {/* Lesson title + Add Note button */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold text-foreground leading-tight">
-            {lesson.title}
-          </h1>
+          <div className="flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-foreground leading-tight">
+              {lesson.title}
+            </h1>
+            <button
+              onClick={(e) => onToggleBookmark?.(lesson.id, e)}
+              disabled={!onToggleBookmark}
+              title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+              className={`
+                flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
+                ${
+                  isBookmarked
+                    ? "text-primary bg-primary/10 hover:bg-primary/20"
+                    : "text-muted hover:text-foreground hover:bg-surface-2"
+                }
+                ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
+              `}
+              aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+            >
+              <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
+            </button>
+          </div>
           {lesson.description && (
             <p className="text-muted text-sm mt-1">{lesson.description}</p>
           )}
@@ -1810,6 +1893,13 @@ export default function CurriculumPage() {
   const [lessonLoading, setLessonLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
+  const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<Set<number>>(new Set());
+  // Initialized from the URL so the Hub page can deep-link straight into the
+  // roadmap (?view=roadmap) — not kept in sync afterward, tab clicks are just
+  // local state so they don't fight with the `lesson` search param.
+  const [activeView, setActiveView] = useState<"lesson" | "roadmap">(() =>
+    searchParams.get("view") === "roadmap" ? "roadmap" : "lesson",
+  );
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -1828,7 +1918,12 @@ export default function CurriculumPage() {
     loadYouTubeAPI();
     const load = async () => {
       try {
-        const data = await api.getCurriculum(slug);
+        const [data, bookmarksRes] = await Promise.all([
+          api.getCurriculum(slug),
+          api.getBookmarks().catch(() => ({ bookmarks: [] }))
+        ]);
+        setBookmarkedLessonIds(new Set(bookmarksRes.bookmarks.map(b => b.lessonId)));
+
         if (!data.isEnrolled) {
           navigate(`/cohort/${slug}?enroll=true`);
           return;
@@ -1897,6 +1992,30 @@ export default function CurriculumPage() {
   const handleSelectLesson = (lessonId: number) => {
     if (!slug) return;
     loadLesson(slug, lessonId);
+    setActiveView("lesson");
+  };
+
+  const handleToggleBookmark = async (lessonId: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    // Optimistic update
+    setBookmarkedLessonIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(lessonId)) next.delete(lessonId);
+      else next.add(lessonId);
+      return next;
+    });
+    try {
+      await api.toggleBookmark(lessonId);
+    } catch (err) {
+      console.error(err);
+      // Rollback
+      setBookmarkedLessonIds((prev) => {
+        const next = new Set(prev);
+        if (next.has(lessonId)) next.delete(lessonId);
+        else next.add(lessonId);
+        return next;
+      });
+    }
   };
 
   const handleCompleteLesson = async (lessonId: number, completed: boolean) => {
@@ -2002,6 +2121,8 @@ export default function CurriculumPage() {
       <TopNav
         slug={curriculum.cohort.slug}
         onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
+        activeView={activeView}
+        onChangeView={setActiveView}
       />
 
       {/* Mobile Sidebar Overlay */}
@@ -2031,6 +2152,8 @@ export default function CurriculumPage() {
                 currentLessonId={currentLesson?.id ?? null}
                 onSelectLesson={handleSelectLesson}
                 onCompleteLesson={handleCompleteLesson}
+                bookmarkedLessonIds={bookmarkedLessonIds}
+                onToggleBookmark={handleToggleBookmark}
               />
             </div>
           </div>
@@ -2046,34 +2169,48 @@ export default function CurriculumPage() {
             currentLessonId={currentLesson?.id ?? null}
             onSelectLesson={handleSelectLesson}
             onCompleteLesson={handleCompleteLesson}
+            bookmarkedLessonIds={bookmarkedLessonIds}
+            onToggleBookmark={handleToggleBookmark}
           />
         </aside>
 
         {/* Content */}
         <main className="flex-1 overflow-y-auto">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
-            {lessonLoading ? (
-              <div className="flex items-center justify-center py-24">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
-            ) : currentLesson ? (
-              <LessonContent
-                lesson={currentLesson}
-                cohortSlug={slug!}
-                onLessonComplete={() => {}}
+          {activeView === "roadmap" ? (
+            <div className="px-4 sm:px-6 py-6 sm:py-8">
+              <RoadmapView
+                curriculum={curriculum}
+                onSelectLesson={handleSelectLesson}
+                onBackToLesson={() => setActiveView("lesson")}
               />
-            ) : (
-              <div className="flex flex-col items-center justify-center py-24 text-center">
-                <BookOpen className="w-12 h-12 text-muted mb-4" />
-                <h2 className="text-lg font-semibold text-foreground mb-2">
-                  No lessons yet
-                </h2>
-                <p className="text-muted text-sm">
-                  This course has no published content yet. Check back soon!
-                </p>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : (
+            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+              {lessonLoading ? (
+                <div className="flex items-center justify-center py-24">
+                  <Loader2 className="w-6 h-6 animate-spin text-primary" />
+                </div>
+              ) : currentLesson ? (
+                <LessonContent
+                  lesson={currentLesson}
+                  cohortSlug={slug!}
+                  onLessonComplete={() => {}}
+                  isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
+                  onToggleBookmark={handleToggleBookmark}
+                />
+              ) : (
+                <div className="flex flex-col items-center justify-center py-24 text-center">
+                  <BookOpen className="w-12 h-12 text-muted mb-4" />
+                  <h2 className="text-lg font-semibold text-foreground mb-2">
+                    No lessons yet
+                  </h2>
+                  <p className="text-muted text-sm">
+                    This course has no published content yet. Check back soon!
+                  </p>
+                </div>
+              )}
+            </div>
+          )}
         </main>
       </div>
     </div>

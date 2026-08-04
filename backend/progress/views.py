@@ -16,7 +16,7 @@ from cohorts.models import Cohort
 from curriculum.models import Lesson, Module, VideoNote
 from enrollments.models import Enrollment
 
-from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak, RecentlyViewedLesson
+from .models import DailyActivity, LessonProgress, MCQAttempt, UserStreak, RecentlyViewedLesson, BookmarkedLesson
 
 def _modules_for_user(cohort, user):
     """Returns visible published modules for a user in a given cohort."""
@@ -34,6 +34,54 @@ def _modules_for_user(cohort, user):
         .prefetch_related('lessons')
         .order_by('order')
     )
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def continue_learning_view(request, cohort_slug):
+    """Next lesson after the user's most recently completed lesson in this cohort."""
+    user = request.user
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not Enrollment.objects.filter(
+        user=user, cohort=cohort, status__in=['active', 'completed']
+    ).exists():
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
+
+    modules = _modules_for_user(cohort, user)
+    lesson_ids = [
+        l.id for module in modules for l in module.lessons.all() if l.is_published
+    ]
+
+    completed_ids = set(
+        LessonProgress.objects.filter(
+            user=user, completed=True, lesson_id__in=lesson_ids
+        ).values_list('lesson_id', flat=True)
+    )
+    total = len(lesson_ids)
+    progress_percent = round(len(completed_ids) / total * 100, 1) if total > 0 else 0.0
+
+    most_recent_completed = (
+        LessonProgress.objects.filter(user=user, completed=True, lesson_id__in=lesson_ids)
+        .order_by('-completed_at')
+        .first()
+    )
+
+    next_lesson_id = None
+    if most_recent_completed:
+        idx = lesson_ids.index(most_recent_completed.lesson_id)
+        if idx + 1 < total:
+            next_lesson_id = lesson_ids[idx + 1]
+    elif lesson_ids:
+        next_lesson_id = lesson_ids[0]
+
+    return Response({
+        'nextLessonId': next_lesson_id,
+        'progressPercent': progress_percent,
+    })
 
 
 @api_view(['PATCH'])
@@ -233,7 +281,9 @@ def lesson_checklist(request, lesson_id):
             streak.month_unlocked_at = timezone.now()
         streak.save()
         current_streak = streak.current_streak
-    return Response({'completed': progress.completed, 'streakDay': current_streak})
+        
+    is_bookmarked = BookmarkedLesson.objects.filter(user=request.user, lesson=lesson).exists()
+    return Response({'completed': progress.completed, 'streakDay': current_streak, 'isBookmarked': is_bookmarked})
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def submit_mcq(request, lesson_id):
@@ -326,12 +376,21 @@ def _get_profile(request):
         cohort_total = 0
         cohort_completed_count = 0
 
+        cohort_total_duration = 0
+        cohort_completed_duration = 0
+
         for module in modules:
             lessons = [l for l in module.lessons.all() if l.is_published]
             m_total = len(lessons)
             m_completed = sum(1 for l in lessons if l.id in completed_lesson_ids)
+            
+            m_total_duration = sum(l.estimated_duration_seconds for l in lessons)
+            m_completed_duration = sum(l.estimated_duration_seconds for l in lessons if l.id in completed_lesson_ids)
+            
             cohort_total += m_total
             cohort_completed_count += m_completed
+            cohort_total_duration += m_total_duration
+            cohort_completed_duration += m_completed_duration
 
             modules_data.append({
                 'id': module.id,
@@ -339,6 +398,9 @@ def _get_profile(request):
                 'order': module.order,
                 'lessonsCompleted': m_completed,
                 'totalLessons': m_total,
+                'totalDuration': m_total_duration,
+                'completedDuration': m_completed_duration,
+                'remainingDuration': m_total_duration - m_completed_duration,
                 'lessons': [
                     {
                         'id': l.id,
@@ -378,6 +440,9 @@ def _get_profile(request):
             'lessonsCompleted': cohort_completed_count,
             'totalLessons': cohort_total,
             'progressPercent': progress_pct,
+            'totalDuration': cohort_total_duration,
+            'completedDuration': cohort_completed_duration,
+            'remainingDuration': cohort_total_duration - cohort_completed_duration,
             'modules': modules_data,
         })
 
@@ -799,6 +864,7 @@ def cohort_leaderboard(request, slug):
         'hasNextPage': page < total_pages,
     })
 
+<<<<<<< HEAD
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def recent_lessons_view(request):
@@ -852,3 +918,41 @@ def recent_lessons_view(request):
             RecentlyViewedLesson.objects.filter(user=request.user).exclude(id__in=list(ids_to_keep)).delete()
             
         return Response({'success': True})
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def list_bookmarks(request):
+    """GET /api/progress/bookmarks"""
+    bookmarks = BookmarkedLesson.objects.filter(user=request.user).select_related('lesson__module__cohort')
+    data = [
+        {
+            'id': b.id,
+            'lessonId': b.lesson.id,
+            'lessonTitle': b.lesson.title,
+            'cohortName': b.lesson.module.cohort.name,
+            'cohortSlug': b.lesson.module.cohort.slug,
+            'cohortIcon': b.lesson.module.cohort.icon,
+            'bookmarkedAt': b.created_at.isoformat(),
+        }
+        for b in bookmarks
+    ]
+    return Response({'bookmarks': data})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def toggle_bookmark(request, lesson_id):
+    """POST /api/progress/lesson/<id>/bookmark"""
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    bookmark, created = BookmarkedLesson.objects.get_or_create(user=request.user, lesson=lesson)
+    if not created:
+        bookmark.delete()
+        is_bookmarked = False
+    else:
+        is_bookmarked = True
+
+    return Response({'isBookmarked': is_bookmarked})

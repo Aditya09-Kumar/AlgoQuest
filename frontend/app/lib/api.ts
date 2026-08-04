@@ -346,12 +346,22 @@ async function refreshAccessToken(): Promise<string> {
  * device-bound refresh-token cookie), and a one-shot silent-refresh retry on 401.
  */
 async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = false): Promise<T> {
+  // Retrieve token from localStorage if available
+  let authHeader = {};
+  if (typeof window !== "undefined") {
+    const token = localStorage.getItem(AUTH_TOKEN_KEY);
+    if (token) {
+      authHeader = { Authorization: `Bearer ${token}` };
+    }
+  }
+
   const url = `${API_BASE_URL}${endpoint}`;
   const response = await fetch(url, {
     ...options,
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...authHeader,
       ...options?.headers,
     },
   });
@@ -738,6 +748,16 @@ export const api = {
     });
   },
 
+  async getContinueLearning(
+    cohortSlug: string,
+  ): Promise<{ nextLessonId: number | null; progressPercent: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch(`/api/progress/${cohortSlug}/continue-learning`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   async updateProfile(data: Partial<{
     name: string;
     phone: string;
@@ -907,6 +927,23 @@ export const api = {
         }),
       }
     );
+  },
+
+  async getBookmarks(): Promise<{ bookmarks: BookmarkedLesson[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ bookmarks: BookmarkedLesson[] }>("/api/progress/bookmarks", {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async toggleBookmark(lessonId: number): Promise<{ isBookmarked: boolean }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ isBookmarked: boolean }>(`/api/progress/lesson/${lessonId}/bookmark`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
   },
 
   /**
@@ -1120,6 +1157,7 @@ export interface CurriculumLesson {
   order: number;
   lessonType: "video" | "notes" | "mcq" | "mixed";
   isFreePreview: boolean;
+  estimatedDurationSeconds?: number;
 
   completed?: boolean;
 
@@ -1135,6 +1173,7 @@ export interface CurriculumModule {
   description: string;
   order: number;
   isPublished: boolean;
+  durationSeconds: number;
   batches: { id: number; name: string }[];
   lessons: CurriculumLesson[];
 }
@@ -1207,6 +1246,17 @@ export interface LessonChecklist {
   completedCount: number;
   totalCount: number;
   lessonComplete: boolean;
+  isBookmarked: boolean;
+}
+
+export interface BookmarkedLesson {
+  id: number;
+  lessonId: number;
+  lessonTitle: string;
+  cohortName: string;
+  cohortSlug: string;
+  cohortIcon: string;
+  bookmarkedAt: string;
 }
 
 export interface ProfileUser {
@@ -1237,6 +1287,9 @@ export interface ProfileModule {
   order: number;
   lessonsCompleted: number;
   totalLessons: number;
+  totalDuration: number;
+  completedDuration: number;
+  remainingDuration: number;
   lessons: ProfileLesson[];
 }
 
@@ -1251,6 +1304,9 @@ export interface ProfileEnrollment {
   batchStartDate: string | null;
   lessonsCompleted: number;
   totalLessons: number;
+  totalDuration: number;
+  completedDuration: number;
+  remainingDuration: number;
   progressPercent: number;
   modules: ProfileModule[];
 }
@@ -1405,4 +1461,23 @@ export interface LeaderboardResponse {
   page: number;
   totalPages: number;
   hasNextPage: boolean;
+}
+
+// ── Search types ─────────────────────────────────────────────────────────────
+export interface SearchItem {
+  id: string;
+  type: "video" | "notes" | "mcq" | "mixed" | "lesson" | "assignment";
+  title: string;
+  lessonId: number;
+  moduleId: number;
+  moduleTitle: string;
+  cohortSlug?: string;
+}
+
+export interface SearchIndexResponse {
+  items: SearchItem[];
+}
+
+export async function fetchSearchIndex(cohortSlug?: string): Promise<SearchIndexResponse> {
+  return apiFetch<SearchIndexResponse>(`/api/curriculum/${cohortSlug || 'all'}/search-index`);
 }

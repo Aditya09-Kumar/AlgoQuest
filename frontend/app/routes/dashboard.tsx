@@ -1,3 +1,4 @@
+import { formatDuration } from "~/lib/utils";
 "use client";
 
 import { useEffect, useState } from "react";
@@ -53,6 +54,7 @@ type ProgressInfo = {
   progressPercent: number;
   lessonsCompleted: number;
   totalLessons: number;
+  remainingDuration: number;
 };
 
 const getCohortIcon = (name: string) => {
@@ -132,6 +134,7 @@ export default function Dashboard() {
               progressPercent: e.progressPercent ?? 0,
               lessonsCompleted: e.lessonsCompleted ?? 0,
               totalLessons: e.totalLessons ?? 0,
+              remainingDuration: e.remainingDuration ?? 0,
             };
             if (e.cohortSlug) map[e.cohortSlug] = info;
             if ((e as { cohortId?: string }).cohortId) {
@@ -382,14 +385,22 @@ export default function Dashboard() {
                           )}
                         </div>
                         {hasProgress && (
-                          <div className="w-full bg-surface-2 rounded-full h-2 mb-4">
-                            <div
-                              className="h-full bg-primary rounded-full transition-all duration-500"
-                              style={{
-                                width: `${Math.min(progress.progressPercent, 100)}%`,
-                              }}
-                            />
-                          </div>
+                          <>
+                            <div className="w-full bg-surface-2 rounded-full h-2 mb-2">
+                              <div
+                                className="h-full bg-primary rounded-full transition-all duration-500"
+                                style={{
+                                  width: `${Math.min(progress.progressPercent, 100)}%`,
+                                }}
+                              />
+                            </div>
+                            {progress.remainingDuration > 0 && (
+                              <div className="text-xs text-muted text-right mb-4">
+                                <Clock className="w-3 h-3 inline mr-1" />
+                                Estimated Time Left: {formatDuration(progress.remainingDuration)}
+                              </div>
+                            )}
+                          </>
                         )}
 
                         {/* Full-width button */}
@@ -410,7 +421,6 @@ export default function Dashboard() {
             )}
           </div>
 
-          
           {/* Recently Viewed Lessons */}
           {recentLessons.length > 0 && (
             <div className="mt-12 mb-12">
