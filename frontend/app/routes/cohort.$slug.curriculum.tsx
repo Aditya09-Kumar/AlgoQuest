@@ -1,3 +1,4 @@
+import { formatDuration } from "~/lib/utils";
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
@@ -124,6 +125,11 @@ function Sidebar({
                   <span className="text-sm font-semibold text-foreground line-clamp-2">
                     {mod.title}
                   </span>
+                  {mod.durationSeconds > 0 && (
+                    <span className="block text-xs text-muted mt-1">
+                      {formatDuration(mod.durationSeconds)}
+                    </span>
+                  )}
                   {mod.batches.length > 0 && (
                     <span className="flex flex-wrap gap-1 mt-1">
                       {mod.batches.map((b) => (
@@ -203,6 +209,12 @@ function Sidebar({
                           <p className="flex items-center gap-1 text-xs text-muted mt-0.5">
                             <LessonIcon type={lesson.lessonType} className="w-3 h-3" />
                             <span className="capitalize">{lesson.lessonType}</span>
+                            {(lesson.estimatedDurationSeconds ?? 0) > 0 && (
+                              <>
+                                <span className="mx-1">&#8226;</span>
+                                <span>{formatDuration(lesson.estimatedDurationSeconds ?? 0)}</span>
+                              </>
+                            )}
                           </p>
                         </div>
                       </li>

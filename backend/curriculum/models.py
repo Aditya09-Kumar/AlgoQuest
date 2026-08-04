@@ -1,6 +1,12 @@
+import mutagen
+import yt_dlp
 import datetime
+import logging
 from django.conf import settings
 from django.db import models
+
+logger = logging.getLogger(__name__)
+
 
 
 class Module(models.Model):
@@ -44,6 +50,10 @@ class Lesson(models.Model):
     lesson_type = models.CharField(max_length=10, choices=LESSON_TYPE_CHOICES, default='video')
     is_published = models.BooleanField(default=False)
     is_free_preview = models.BooleanField(default=False)
+    estimated_duration_seconds = models.PositiveIntegerField(
+        default=0,
+        help_text="Estimated duration in seconds (e.g., 300 for 5 mins). For videos, this can be synced with the video duration."
+    )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -51,6 +61,26 @@ class Lesson(models.Model):
         ordering = ['order']
         unique_together = ('module', 'order')
 
+    
+    def update_estimated_duration(self, save=True):
+        total = 0
+        if hasattr(self, 'video') and self.video.duration_seconds:
+            total += self.video.duration_seconds
+        if self.pk:
+            total += self.mcqs.count() * 120
+        if self.lesson_type == 'notes' and total == 0:
+            total = 300
+            
+        if self.estimated_duration_seconds != total:
+            self.estimated_duration_seconds = total
+            if save and self.pk:
+                self.save(update_fields=['estimated_duration_seconds'])
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        super().save(*args, **kwargs)
+        if is_new:
+            self.update_estimated_duration(save=True)
     def __str__(self):
         return f"{self.module.title} — Lesson {self.order}: {self.title}"
 
@@ -118,6 +148,33 @@ class Video(models.Model):
     )
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+
+    def save(self, *args, **kwargs):
+        # Extract duration before saving if it is 0
+        if not self.duration_seconds or self.duration_seconds == 0:
+            try:
+                # 1. Check local file upload
+                if self.video_file:
+                    self.video_file.open()
+                    audio_info = mutagen.File(self.video_file, easy=True)
+                    if audio_info and audio_info.info:
+                        self.duration_seconds = int(audio_info.info.length)
+                # 2. Check YouTube URL
+                elif self.video_url and ('youtube.com' in self.video_url or 'youtu.be' in self.video_url):
+                    ydl_opts = {'quiet': True, 'no_warnings': True}
+                    with yt_dlp.YoutubeDL(ydl_opts) as ydl:
+                        info_dict = ydl.extract_info(self.video_url, download=False)
+                        if info_dict and 'duration' in info_dict:
+                            self.duration_seconds = int(info_dict['duration'])
+            except Exception as e:
+                logger.warning(f"Failed to extract video duration for {self.video_url or self.video_file}: {e}")
+                
+
+        super().save(*args, **kwargs)
+        # Sync duration back to the lesson
+        if self.lesson:
+            self.lesson.update_estimated_duration(save=True)
 
     @property
     def effective_video_url(self):
