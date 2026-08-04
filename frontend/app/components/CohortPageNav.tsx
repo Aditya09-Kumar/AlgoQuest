@@ -9,6 +9,7 @@ import {
   Moon,
 } from "lucide-react";
 import { useTheme } from "~/lib/theme";
+import { GlobalSearch } from "./GlobalSearch";
 
 interface CohortPageNavProps {
   slug: string;
@@ -26,6 +27,7 @@ export function CohortPageNav({
   menuToggle,
 }: CohortPageNavProps) {
   const { colorMode, toggleColorMode } = useTheme();
+  const isDark = colorMode === "dark";
   const tabBase =
     "flex items-center gap-1.5 px-3 py-1.5 rounded-md text-sm font-medium transition-colors";
   const tabActive = "bg-secondary text-foreground";
@@ -58,13 +60,17 @@ export function CohortPageNav({
 
         <div className="flex-1" />
 
-        <button
-          onClick={toggleColorMode}
-          aria-label="Toggle color mode"
-          className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors mr-1"
-        >
-          {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-        </button>
+        <div className={`${isDark ? "force-dark" : ""} flex items-center gap-2`}>
+          <GlobalSearch cohortSlug={slug} />
+
+          <button
+            onClick={toggleColorMode}
+            aria-label="Toggle color mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors mr-1"
+          >
+            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+        </div>
 
         <nav className="flex items-center gap-1">
           <Link

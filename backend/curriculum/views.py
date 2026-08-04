@@ -415,3 +415,77 @@ def admin_curriculum_detail(request, cohort_slug):
         'isEnrolled': True,
         'modules': serializer.data,
     })
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def search_index(request, cohort_slug):
+    items = []
+    
+    if cohort_slug == 'all':
+        if not request.user.is_authenticated:
+            return Response({'items': []})
+        
+        # Get all active cohorts the user is enrolled in
+        enrolled_cohort_ids = request.user.enrollments.filter(
+            status__in=['active', 'completed']
+        ).values_list('cohort_id', flat=True)
+        
+        cohorts = Cohort.objects.filter(
+            is_active=True,
+            id__in=enrolled_cohort_ids
+        )
+    else:
+        try:
+            cohorts = [Cohort.objects.get(slug=cohort_slug, is_active=True)]
+        except Cohort.DoesNotExist:
+            return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    for cohort in cohorts:
+        enrolled = _is_enrolled(request.user, cohort)
+        batch = _user_batch(request.user, cohort)
+        modules = _module_queryset(cohort, batch)
+
+        for module in modules:
+            for lesson in module.lessons.all():
+                if not lesson.is_published:
+                    continue
+                    
+                # If student is not enrolled and lesson isn't free preview, skip
+                if not enrolled and not lesson.is_free_preview:
+                    continue
+                    
+                items.append({
+                    'id': f"lesson-{lesson.id}",
+                    'type': lesson.lesson_type,  # video, notes, mcq, mixed
+                    'title': lesson.title,
+                    'lessonId': lesson.id,
+                    'moduleId': module.id,
+                    'moduleTitle': module.title,
+                    'cohortSlug': cohort.slug,
+                })
+                
+                if hasattr(lesson, 'video') and lesson.video.title and lesson.video.title != lesson.title:
+                    items.append({
+                        'id': f"video-{lesson.video.id}",
+                        'type': 'video',
+                        'title': lesson.video.title,
+                        'lessonId': lesson.id,
+                        'moduleId': module.id,
+                        'moduleTitle': module.title,
+                        'cohortSlug': cohort.slug,
+                    })
+                
+                for note in lesson.notes.all():
+                    if note.title and note.title != lesson.title:
+                        items.append({
+                            'id': f"note-{note.id}",
+                            'type': 'notes',
+                            'title': note.title,
+                            'lessonId': lesson.id,
+                            'moduleId': module.id,
+                            'moduleTitle': module.title,
+                            'cohortSlug': cohort.slug,
+                        })
+
+    return Response({'items': items})

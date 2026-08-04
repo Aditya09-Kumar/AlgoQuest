@@ -15,6 +15,7 @@ import {
 } from "~/lib/api";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
+import { GlobalSearch } from "~/components/GlobalSearch";
 
 import {
   Play,
@@ -216,6 +217,7 @@ function TopNav({
 }) {
   const { user, logout } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
+  const isDark = colorMode === "dark";
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -262,7 +264,8 @@ function TopNav({
         </div>
 
         {/* Right: theme toggle + user avatar + dropdown */}
-        <div className="flex items-center gap-2">
+        <div className={`${isDark ? "force-dark" : ""} flex items-center gap-2`}>
+          <GlobalSearch cohortSlug={slug} />
           <button
             onClick={toggleColorMode}
             aria-label="Toggle color mode"

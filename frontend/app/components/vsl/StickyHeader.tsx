@@ -9,6 +9,7 @@ import { CountdownTimer } from "./CountdownTimer";
 import { useAuth } from "~/lib/auth";
 import { UserMenu } from "~/components/auth";
 import { useTheme } from "~/lib/theme";
+import { GlobalSearch } from "../GlobalSearch";
 
 interface StickyHeaderProps {
   logo?: React.ReactNode;
@@ -91,6 +92,7 @@ export function StickyHeader({
 
           {/* Auth */}
           <div className={`${isDark ? "force-dark" : ""} flex items-center gap-3`}>
+            {isAuthenticated && <GlobalSearch />}
             <button
               onClick={toggleColorMode}
               aria-label="Toggle color mode"
