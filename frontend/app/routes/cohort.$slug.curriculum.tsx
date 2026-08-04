@@ -1793,7 +1793,7 @@ export default function CurriculumPage() {
         lessonTitle: currentLesson.title,
         lessonUrl: `/cohort/${slug}/curriculum?lesson=${currentLesson.id}`,
         cohortSlug: slug,
-        cohortName: curriculum.cohortName || "Course",
+        cohortName: curriculum.cohort?.name || "Course",
         type: "video" in currentLesson ? "video" : "notes" in currentLesson ? "notes" : "mcqs" in currentLesson ? "mcq" : "unknown",
         moduleId,
       });
