@@ -169,7 +169,7 @@ class Video(models.Model):
                             self.duration_seconds = int(info_dict['duration'])
             except Exception as e:
                 logger.warning(f"Failed to extract video duration for {self.video_url or self.video_file}: {e}")
-                # Keep it at 0 if extraction fails
+                
 
         super().save(*args, **kwargs)
         # Sync duration back to the lesson
