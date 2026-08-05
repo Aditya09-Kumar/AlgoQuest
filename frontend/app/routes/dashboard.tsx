@@ -255,10 +255,18 @@ export default function Dashboard() {
           </div>
 
           {/* Enrolled Courses */}
-          <div>
-            <h2 className="text-xl font-semibold text-foreground mb-4">
-              Your Courses
-            </h2>
+          <div className="mb-12">
+            <div className="flex items-center justify-between mb-6">
+              <h2 className="text-2xl font-bold text-foreground">
+                My Courses
+              </h2>
+              <Link to="/#cohorts">
+                <Button variant="ghost" className="hidden sm:flex gap-2 text-muted-foreground hover:text-foreground">
+                  Browse More
+                  <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
 
             {isLoading ? (
               <CourseCardsSkeleton />
@@ -423,11 +431,14 @@ export default function Dashboard() {
 
           {/* Recently Viewed Lessons */}
           {recentLessons.length > 0 && (
-            <div className="mt-12 mb-12">
-              <h2 className="text-xl font-semibold text-foreground mb-4">
-                Recently Viewed
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-4">
+            <div className="mt-8 mb-12">
+              <div className="flex items-center gap-2 mb-6">
+                <Clock className="w-5 h-5 text-primary" />
+                <h2 className="text-xl font-bold text-foreground">
+                  Recently Viewed
+                </h2>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                 {recentLessons.slice(0, 5).map((lesson, idx) => (
                   <Link key={`${lesson.lessonId}-${idx}`} to={lesson.lessonUrl} className="block group">
                     <Card className="h-full hover:border-primary/50 transition-colors flex flex-col">
@@ -448,11 +459,11 @@ export default function Dashboard() {
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-center justify-between mt-auto pt-2 border-t border-border/50">
-                          <span className="text-[10px] font-medium text-muted uppercase tracking-wider">
+                        <div className="flex items-center justify-between mt-auto pt-3 border-t border-border/50">
+                          <span className="text-[10px] font-bold text-primary uppercase tracking-wider bg-primary/10 px-2 py-0.5 rounded-full">
                             {formatRelativeTime(lesson.viewedAt)}
                           </span>
-                          <div className="flex items-center gap-1 text-xs font-semibold text-primary">
+                          <div className="flex items-center gap-1 text-xs font-semibold text-foreground group-hover:text-primary transition-colors">
                             Resume <ArrowRight className="w-3 h-3 group-hover:translate-x-0.5 transition-transform" />
                           </div>
                         </div>
@@ -464,17 +475,7 @@ export default function Dashboard() {
             </div>
           )}
 
-          {/* Browse More Courses */}
-          {enrolledCohorts.length > 0 && (
-            <div className="mt-8 text-center">
-              <Link to="/#cohorts">
-                <Button variant="outline" className="gap-2">
-                  Browse More Courses
-                  <ArrowRight className="w-4 h-4" />
-                </Button>
-              </Link>
-            </div>
-          )}
+
         </Container>
       </Section>
     </div>
