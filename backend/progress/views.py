@@ -864,7 +864,7 @@ def cohort_leaderboard(request, slug):
         'hasNextPage': page < total_pages,
     })
 
-<<<<<<< HEAD
+
 @api_view(['GET', 'POST'])
 @permission_classes([IsAuthenticated])
 def recent_lessons_view(request):
