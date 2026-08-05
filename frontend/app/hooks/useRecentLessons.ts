@@ -39,7 +39,7 @@ export function useRecentLessons() {
     // 2. Fetch truth from backend asynchronously (hybrid approach)
     try {
       const backendLessons = await api.getRecentLessons();
-      if (backendLessons && Array.isArray(backendLessons) && backendLessons.length > 0) {
+      if (backendLessons && Array.isArray(backendLessons)) {
         setRecentLessons(backendLessons);
         localStorage.setItem(STORAGE_KEY, JSON.stringify(backendLessons));
       }
