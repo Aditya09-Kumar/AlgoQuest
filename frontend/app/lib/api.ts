@@ -1080,7 +1080,34 @@ export const api = {
       }
     );
   },
+
+  async getRecentLessons(): Promise<any[]> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return [];
+    try {
+      return await apiFetch<any[]>("/api/progress/recent-lessons", {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+    } catch {
+      return [];
+    }
+  },
+
+  async syncRecentLesson(lessonId: number, cohortSlug: string): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return;
+    try {
+      await apiFetch("/api/progress/recent-lessons", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ lessonId, cohortSlug }),
+      });
+    } catch {
+      // Fail silently for background sync
+    }
+  },
 };
+
 
 
 export interface CurriculumVideo {
