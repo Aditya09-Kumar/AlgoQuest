@@ -18,6 +18,8 @@ import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 import { GlobalSearch } from "~/components/GlobalSearch";
 import { RoadmapView } from "~/components/roadmap/RoadmapView";
+import { Button } from "~/components/ui";
+import { motion, AnimatePresence } from "motion/react";
 
 import {
   Play,
@@ -56,6 +58,10 @@ import {
   Sun,
   Moon,
   Bookmark,
+  Lightbulb,
+  Sparkles,
+  Compass,
+  PanelLeft,
 } from "lucide-react";
 
 export function meta() {
@@ -248,11 +254,13 @@ function TopNav({
   onMobileSidebarToggle,
   activeView,
   onChangeView,
+  onToggleFocusMode,
 }: {
   slug: string;
   onMobileSidebarToggle: () => void;
   activeView: "lesson" | "roadmap";
   onChangeView: (view: "lesson" | "roadmap") => void;
+  onToggleFocusMode: () => void;
 }) {
   const { user, logout } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
@@ -426,6 +434,15 @@ function TopNav({
           >
             Leaderboard
           </Link>
+
+          <button
+            onClick={onToggleFocusMode}
+            aria-label="Enter focus mode"
+            title="Focus mode"
+            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+          >
+            <Lightbulb className="w-4 h-4" />
+          </button>
         </nav>
       </div>
     </header>
@@ -1598,12 +1615,14 @@ function LessonContent({
   onLessonComplete,
   isBookmarked,
   onToggleBookmark,
+  focusMode = false,
 }: {
   lesson: CurriculumLesson;
   cohortSlug: string;
   onLessonComplete?: () => void;
   isBookmarked?: boolean;
   onToggleBookmark?: (lessonId: number, e: React.MouseEvent) => void;
+  focusMode?: boolean;
 }) {
   const showVideo = !!lesson.video;
   const showNotes = !!(lesson.notes && lesson.notes.length > 0);
@@ -1663,45 +1682,54 @@ function LessonContent({
 
   return (
     <div className="space-y-8 select-none">
-      {/* Lesson title + Add Note button */}
-      <div className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground leading-tight">
-              {lesson.title}
-            </h1>
-            <button
-              onClick={(e) => onToggleBookmark?.(lesson.id, e)}
-              disabled={!onToggleBookmark}
-              title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
-              className={`
-                flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
-                ${
-                  isBookmarked
-                    ? "text-primary bg-primary/10 hover:bg-primary/20"
-                    : "text-muted hover:text-foreground hover:bg-surface-2"
-                }
-                ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
-              `}
-              aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
-            >
-              <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
-            </button>
-          </div>
-          {lesson.description && (
-            <p className="text-muted text-sm mt-1">{lesson.description}</p>
-          )}
-        </div>
-        {showVideo && !addingNote && (
-          <button
-            onClick={handleAddNote}
-            className="flex items-center gap-1.5 text-sm font-medium border border-border rounded-lg px-3 py-2 text-foreground hover:border-primary/60 hover:text-primary transition-colors shrink-0"
+      {/* Lesson title + Add Note button — hidden in focus mode so only the video remains */}
+      <AnimatePresence initial={false}>
+        {!focusMode && (
+          <motion.div
+            key="lesson-header"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="flex items-start justify-between gap-4"
           >
-            <PenLine className="w-4 h-4" />
-            Add Note
-          </button>
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <h1 className="text-2xl font-bold text-foreground leading-tight">
+                  {lesson.title}
+                </h1>
+                <button
+                  onClick={(e) => onToggleBookmark?.(lesson.id, e)}
+                  disabled={!onToggleBookmark}
+                  title={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+                  className={`
+                    flex items-center justify-center p-1.5 rounded-full transition-all shrink-0
+                    ${
+                      isBookmarked
+                        ? "text-primary bg-primary/10 hover:bg-primary/20"
+                        : "text-muted hover:text-foreground hover:bg-surface-2"
+                    }
+                    ${!onToggleBookmark ? "opacity-50 cursor-not-allowed" : ""}
+                  `}
+                  aria-label={isBookmarked ? "Remove bookmark" : "Bookmark lesson"}
+                >
+                  <Bookmark className={`w-5 h-5 transition-transform ${isBookmarked ? "fill-current scale-110" : "scale-100"}`} />
+                </button>
+              </div>
+              {lesson.description && (
+                <p className="text-muted text-sm mt-1">{lesson.description}</p>
+              )}
+            </div>
+            {showVideo && !addingNote && (
+              <button
+                onClick={handleAddNote}
+                className="flex items-center gap-1.5 text-sm font-medium border border-border rounded-lg px-3 py-2 text-foreground hover:border-primary/60 hover:text-primary transition-colors shrink-0"
+              >
+                <PenLine className="w-4 h-4" />
+                Add Note
+              </button>
+            )}
+          </motion.div>
         )}
-      </div>
+      </AnimatePresence>
 
       {showVideo && lesson.video && (
         <div className="space-y-3">
@@ -1712,137 +1740,247 @@ function LessonContent({
             thumbnailUrl={lesson.video.thumbnailUrl}
           />
 
-          {/* Meta row */}
-          {(lesson.video.instructorName || lesson.video.createdAt) && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted pt-1 border-t border-border">
-              {lesson.video.instructorName && (
-                <>
-                  <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[10px] font-bold shrink-0">
-                    {lesson.video.instructorName.charAt(0).toUpperCase()}
+          {/* Meta row, inline note form, and notes panel — fade out together as one group */}
+          <AnimatePresence initial={false}>
+            {!focusMode && (
+              <motion.div
+                key="video-extras"
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.25 }}
+                className="space-y-3"
+              >
+                {(lesson.video.instructorName || lesson.video.createdAt) && (
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted pt-1 border-t border-border">
+                    {lesson.video.instructorName && (
+                      <>
+                        <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center text-primary text-[10px] font-bold shrink-0">
+                          {lesson.video.instructorName.charAt(0).toUpperCase()}
+                        </div>
+                        <span>
+                          <span className="font-medium text-foreground">Instructor:</span>{" "}
+                          {lesson.video.instructorName}
+                        </span>
+                      </>
+                    )}
+                    {lesson.video.instructorName && lesson.video.createdAt && (
+                      <span className="text-border">·</span>
+                    )}
+                    {lesson.video.createdAt && (
+                      <span>
+                        <span className="font-medium text-foreground">Uploaded:</span>{" "}
+                        {new Date(lesson.video.createdAt).toLocaleDateString("en-IN", {
+                          day: "2-digit",
+                          month: "short",
+                          year: "numeric",
+                        })}
+                      </span>
+                    )}
                   </div>
-                  <span>
-                    <span className="font-medium text-foreground">Instructor:</span>{" "}
-                    {lesson.video.instructorName}
-                  </span>
-                </>
-              )}
-              {lesson.video.instructorName && lesson.video.createdAt && (
-                <span className="text-border">·</span>
-              )}
-              {lesson.video.createdAt && (
-                <span>
-                  <span className="font-medium text-foreground">Uploaded:</span>{" "}
-                  {new Date(lesson.video.createdAt).toLocaleDateString("en-IN", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
-                </span>
-              )}
-            </div>
-          )}
+                )}
 
-          {/* Inline note form */}
-          {addingNote && (
-            <div className="rounded-lg border border-primary/40 bg-surface-1 p-3 space-y-2">
-              <p className="text-xs text-muted">
-                Note at{" "}
-                <span className="font-semibold text-primary">{formatTimestamp(noteTimestamp)}</span>
-              </p>
-              <textarea
-                autoFocus
-                value={noteContent}
-                onChange={(e) => setNoteContent(e.target.value)}
-                placeholder="Type your note…"
-                rows={3}
-                className="w-full text-sm bg-background border border-border rounded-md px-3 py-2 text-foreground placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-primary"
-              />
-              <div className="flex gap-2 justify-end">
-                <button
-                  onClick={() => setAddingNote(false)}
-                  className="text-xs text-muted hover:text-foreground px-3 py-1.5 rounded-md border border-border"
-                >
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSaveNote}
-                  disabled={!noteContent.trim() || noteSaving}
-                  className="text-xs font-medium bg-primary text-white px-3 py-1.5 rounded-md disabled:opacity-50 flex items-center gap-1"
-                >
-                  {noteSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                  Save
-                </button>
-              </div>
-            </div>
-          )}
-
-          {/* Notes panel */}
-          {videoNotes.length > 0 && (
-            <div className="rounded-lg border border-border bg-surface-1">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-                <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
-                  <StickyNote className="w-4 h-4 text-primary" />
-                  My Notes
-                </h3>
-                <span className="text-xs text-muted">{videoNotes.length}</span>
-              </div>
-              <ul className="divide-y divide-border">
-                {videoNotes.map((note) => (
-                  <li key={note.id} className="px-4 py-3 group hover:bg-surface-2 transition-colors">
-                    <div className="flex items-start gap-2">
+                {addingNote && (
+                  <div className="rounded-lg border border-primary/40 bg-surface-1 p-3 space-y-2">
+                    <p className="text-xs text-muted">
+                      Note at{" "}
+                      <span className="font-semibold text-primary">{formatTimestamp(noteTimestamp)}</span>
+                    </p>
+                    <textarea
+                      autoFocus
+                      value={noteContent}
+                      onChange={(e) => setNoteContent(e.target.value)}
+                      placeholder="Type your note…"
+                      rows={3}
+                      className="w-full text-sm bg-background border border-border rounded-md px-3 py-2 text-foreground placeholder:text-muted resize-none focus:outline-none focus:ring-1 focus:ring-primary"
+                    />
+                    <div className="flex gap-2 justify-end">
                       <button
-                        onClick={() => handleSeekToNote(note.timestamp)}
-                        className="shrink-0 text-[11px] font-mono font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded px-1.5 py-0.5 transition-colors mt-0.5"
-                        title="Jump to this moment"
+                        onClick={() => setAddingNote(false)}
+                        className="text-xs text-muted hover:text-foreground px-3 py-1.5 rounded-md border border-border"
                       >
-                        {formatTimestamp(note.timestamp)}
+                        Cancel
                       </button>
-                      <p className="flex-1 text-sm text-foreground leading-snug break-words">{note.content}</p>
                       <button
-                        onClick={() => handleDeleteNote(note.id)}
-                        className="shrink-0 opacity-0 group-hover:opacity-100 text-muted hover:text-red-500 transition-all"
-                        title="Delete note"
+                        onClick={handleSaveNote}
+                        disabled={!noteContent.trim() || noteSaving}
+                        className="text-xs font-medium bg-primary text-white px-3 py-1.5 rounded-md disabled:opacity-50 flex items-center gap-1"
                       >
-                        <Trash2 className="w-3.5 h-3.5" />
+                        {noteSaving ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
+                        Save
                       </button>
                     </div>
-                  </li>
-                ))}
-              </ul>
+                  </div>
+                )}
+
+                {videoNotes.length > 0 && (
+                  <div className="rounded-lg border border-border bg-surface-1">
+                    <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+                      <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                        <StickyNote className="w-4 h-4 text-primary" />
+                        My Notes
+                      </h3>
+                      <span className="text-xs text-muted">{videoNotes.length}</span>
+                    </div>
+                    <ul className="divide-y divide-border">
+                      {videoNotes.map((note) => (
+                        <li key={note.id} className="px-4 py-3 group hover:bg-surface-2 transition-colors">
+                          <div className="flex items-start gap-2">
+                            <button
+                              onClick={() => handleSeekToNote(note.timestamp)}
+                              className="shrink-0 text-[11px] font-mono font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded px-1.5 py-0.5 transition-colors mt-0.5"
+                              title="Jump to this moment"
+                            >
+                              {formatTimestamp(note.timestamp)}
+                            </button>
+                            <p className="flex-1 text-sm text-foreground leading-snug break-words">{note.content}</p>
+                            <button
+                              onClick={() => handleDeleteNote(note.id)}
+                              className="shrink-0 opacity-0 group-hover:opacity-100 text-muted hover:text-red-500 transition-all"
+                              title="Delete note"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      )}
+
+      {/* Study notes, embeds, practice questions, and discussion thread — fade out together as one group */}
+      <AnimatePresence initial={false}>
+        {!focusMode && (
+          <motion.div
+            key="lesson-supporting-content"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.25 }}
+            className="space-y-8"
+          >
+            {showNotes && lesson.notes && (
+              <div>
+                <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
+                  <FileText className="w-4 h-4" /> Study Notes
+                </h2>
+                <NotesViewer notes={lesson.notes} />
+              </div>
+            )}
+
+            {showEmbeds && lesson.embeds && <EmbedViewer embeds={lesson.embeds} />}
+
+            {showMCQ && lesson.mcqs && (
+              <div>
+                <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
+                  <HelpCircle className="w-4 h-4" /> Practice Questions
+                </h2>
+                <MCQQuiz
+                  mcqs={lesson.mcqs}
+                  lessonId={lesson.id}
+                  cohortSlug={cohortSlug}
+                  previousAttempt={mcqAttempt}
+                />
+              </div>
+            )}
+
+            <div className="border-t border-border pt-8">
+              <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
             </div>
-          )}
-        </div>
-      )}
-
-      {showNotes && lesson.notes && (
-        <div>
-          <h2 className="text-base font-semibold text-foreground mb-3 flex items-center gap-2">
-            <FileText className="w-4 h-4" /> Study Notes
-          </h2>
-          <NotesViewer notes={lesson.notes} />
-        </div>
-      )}
-
-      {showEmbeds && lesson.embeds && <EmbedViewer embeds={lesson.embeds} />}
-
-      {showMCQ && lesson.mcqs && (
-        <div>
-          <h2 className="text-base font-semibold text-foreground mb-4 flex items-center gap-2">
-            <HelpCircle className="w-4 h-4" /> Practice Questions
-          </h2>
-          <MCQQuiz
-            mcqs={lesson.mcqs}
-            lessonId={lesson.id}
-            cohortSlug={cohortSlug}
-            previousAttempt={mcqAttempt}
-          />
-        </div>
-      )}
-
-      <div className="border-t border-border pt-8">
-        <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
-      </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
+  );
+}
+
+// ─── Focus Preparation Overlay ─────────────────────────────────────────────
+const FOCUS_PREP_CARDS = [
+  { icon: Compass, title: "Navigation", status: "Hidden" },
+  { icon: PanelLeft, title: "Sidebar", status: "Hidden" },
+  { icon: StickyNote, title: "Notes & Discussions", status: "Hidden" },
+  { icon: Maximize, title: "Video Player", status: "Expanded" },
+];
+
+function FocusPrepOverlay({
+  isOpen,
+  onCancel,
+  onStart,
+}: {
+  isOpen: boolean;
+  onCancel: () => void;
+  onStart: () => void;
+}) {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onCancel();
+    };
+    document.addEventListener("keydown", handleEscape);
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      document.body.style.overflow = "";
+    };
+  }, [isOpen, onCancel]);
+
+  return (
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.25 }}
+          className="fixed inset-0 z-[70] flex items-center justify-center p-4 bg-black/70 backdrop-blur-md"
+          onClick={onCancel}
+        >
+          <div
+            className="relative w-full max-w-xl flex flex-col items-center text-center"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <span className="text-5xl mb-4" role="img" aria-label="Brain">
+              🧠
+            </span>
+            <h2 className="text-2xl font-semibold text-white">
+              Start Focus Session
+            </h2>
+            <p className="mt-2 text-sm text-white/60 max-w-sm">
+              Everything except your lesson will step aside, so you can focus
+              without distractions.
+            </p>
+
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-3 w-full">
+              {FOCUS_PREP_CARDS.map(({ icon: Icon, title, status }) => (
+                <div
+                  key={title}
+                  className="flex items-center gap-3 rounded-xl bg-white/5 border border-white/10 backdrop-blur-sm p-4 text-left transition-all duration-200 hover:border-primary/50 hover:-translate-y-1 hover:shadow-lg hover:shadow-primary/20"
+                >
+                  <div className="w-9 h-9 rounded-lg bg-white/10 flex items-center justify-center shrink-0">
+                    <Icon className="w-4 h-4 text-white" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-white">{title}</p>
+                    <p className="text-xs text-white/50">{status}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-8 flex w-full gap-3">
+              <Button variant="secondary" className="flex-1" onClick={onCancel}>
+                Cancel
+              </Button>
+              <Button variant="primary" className="flex-1" onClick={onStart}>
+                <Sparkles className="w-4 h-4" />
+                Start Focus Session →
+              </Button>
+            </div>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
 
@@ -1873,6 +2011,22 @@ export default function CurriculumPage() {
   const [activeView, setActiveView] = useState<"lesson" | "roadmap">(() =>
     searchParams.get("view") === "roadmap" ? "roadmap" : "lesson",
   );
+  const [focusMode, setFocusMode] = useState(false);
+  const [showFocusModePrompt, setShowFocusModePrompt] = useState(false);
+
+  const toggleFocusMode = () => {
+    setFocusMode((prev) => {
+      const next = !prev;
+      if (next) setMobileSidebarOpen(false);
+      return next;
+    });
+  };
+
+  const enterFocusMode = () => {
+    setShowFocusModePrompt(false);
+    setMobileSidebarOpen(false);
+    setFocusMode(true);
+  };
 
   const lessonIdParam = searchParams.get("lesson");
 
@@ -2090,13 +2244,39 @@ export default function CurriculumPage() {
         </div>
       )}
 
-      {/* ── Top Navigation ── */}
-      <TopNav
-        slug={curriculum.cohort.slug}
-        onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
-        activeView={activeView}
-        onChangeView={setActiveView}
+      {/* ── Top Navigation — fades out while Focus Mode is on ── */}
+      <AnimatePresence initial={false}>
+        {!focusMode && (
+          <motion.div key="topnav" exit={{ opacity: 0 }} transition={{ duration: 0.28 }}>
+            <TopNav
+              slug={curriculum.cohort.slug}
+              onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
+              activeView={activeView}
+              onChangeView={setActiveView}
+              onToggleFocusMode={() => setShowFocusModePrompt(true)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Focus Preparation Overlay — confirms intent before entering; VideoPlayer lives outside this tree and is never touched */}
+      <FocusPrepOverlay
+        isOpen={showFocusModePrompt}
+        onCancel={() => setShowFocusModePrompt(false)}
+        onStart={enterFocusMode}
       />
+
+      {/* Floating exit button — the only way back once the navbar is hidden */}
+      {focusMode && (
+        <button
+          onClick={toggleFocusMode}
+          aria-label="Exit focus mode"
+          title="Exit focus mode"
+          className="fixed top-4 right-4 z-40 flex items-center justify-center w-11 h-11 rounded-full bg-primary text-white glow-primary hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background"
+        >
+          <Lightbulb className="w-5 h-5" />
+        </button>
+      )}
 
       {/* Mobile Sidebar Overlay */}
       {mobileSidebarOpen && (
@@ -2134,21 +2314,30 @@ export default function CurriculumPage() {
       )}
 
       {/* Main Layout */}
-      <div className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar */}
-        <aside className="w-72 shrink-0 hidden lg:block overflow-hidden">
-          <Sidebar
-            modules={curriculum.modules}
-            currentLessonId={currentLesson?.id ?? null}
-            onSelectLesson={handleSelectLesson}
-            onCompleteLesson={handleCompleteLesson}
-            bookmarkedLessonIds={bookmarkedLessonIds}
-            onToggleBookmark={handleToggleBookmark}
-          />
-        </aside>
+      <motion.div layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex flex-1 overflow-hidden">
+        {/* Desktop Sidebar — slides away while Focus Mode is on */}
+        <AnimatePresence initial={false}>
+          {!focusMode && (
+            <motion.aside
+              key="sidebar"
+              exit={{ opacity: 0, x: -40 }}
+              transition={{ duration: 0.28 }}
+              className="w-72 shrink-0 hidden lg:block overflow-hidden"
+            >
+              <Sidebar
+                modules={curriculum.modules}
+                currentLessonId={currentLesson?.id ?? null}
+                onSelectLesson={handleSelectLesson}
+                onCompleteLesson={handleCompleteLesson}
+                bookmarkedLessonIds={bookmarkedLessonIds}
+                onToggleBookmark={handleToggleBookmark}
+              />
+            </motion.aside>
+          )}
+        </AnimatePresence>
 
         {/* Content */}
-        <main className="flex-1 overflow-y-auto">
+        <motion.main layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex-1 overflow-y-auto">
           {activeView === "roadmap" ? (
             <div className="px-4 sm:px-6 py-6 sm:py-8">
               <RoadmapView
@@ -2158,7 +2347,15 @@ export default function CurriculumPage() {
               />
             </div>
           ) : (
-            <div className="max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+            <motion.div
+              layout
+              transition={{ duration: 0.28, ease: "easeInOut" }}
+              className={
+                focusMode
+                  ? "max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-10 h-full flex flex-col justify-center"
+                  : "max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
+              }
+            >
               {lessonLoading ? (
                 <div className="flex items-center justify-center py-24">
                   <Loader2 className="w-6 h-6 animate-spin text-primary" />
@@ -2170,6 +2367,7 @@ export default function CurriculumPage() {
                   onLessonComplete={() => {}}
                   isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
                   onToggleBookmark={handleToggleBookmark}
+                  focusMode={focusMode}
                 />
               ) : (
                 <div className="flex flex-col items-center justify-center py-24 text-center">
@@ -2182,10 +2380,10 @@ export default function CurriculumPage() {
                   </p>
                 </div>
               )}
-            </div>
+            </motion.div>
           )}
-        </main>
-      </div>
+        </motion.main>
+      </motion.div>
     </div>
   );
 }
