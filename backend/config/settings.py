@@ -54,6 +54,7 @@ INSTALLED_APPS = [
     'security',
     'devices',
     'showcase',
+    'ai_gateway',
 ]
 
 MIDDLEWARE = [
@@ -241,3 +242,15 @@ DEVICE_TRANSFER_TICKET_MAX_AGE_SECONDS = int(os.getenv('DEVICE_TRANSFER_TICKET_M
 # Set to True to disable device-mismatch blocking while still registering/logging
 # devices (Phase 3 "shadow mode" of the rollout) — flip to False to enforce.
 DEVICE_BINDING_SHADOW_MODE = os.getenv('DEVICE_BINDING_SHADOW_MODE', 'True').lower() == 'true'
+
+NVIDIA_NIM_API_KEYS = [
+    key.strip() for key in os.getenv('NVIDIA_NIM_API_KEYS', '').split(',') if key.strip()
+]
+NVIDIA_NIM_BASE_URL = os.getenv('NVIDIA_NIM_BASE_URL', 'https://integrate.api.nvidia.com/v1')
+NVIDIA_NIM_DEFAULT_MODEL = os.getenv('NVIDIA_NIM_DEFAULT_MODEL', 'meta/llama-3.1-70b-instruct')
+NVIDIA_NIM_REQUEST_TIMEOUT_SECONDS = int(os.getenv('NVIDIA_NIM_REQUEST_TIMEOUT_SECONDS', '60'))
+
+NVIDIA_NIM_KEY_COOLDOWN_SECONDS = int(os.getenv('NVIDIA_NIM_KEY_COOLDOWN_SECONDS', '60'))
+NVIDIA_NIM_KEY_COOLDOWN_SECONDS_AUTH_FAILURE = int(
+    os.getenv('NVIDIA_NIM_KEY_COOLDOWN_SECONDS_AUTH_FAILURE', '3600')
+)
