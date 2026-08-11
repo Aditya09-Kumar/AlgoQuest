@@ -1,6 +1,6 @@
 from datetime import timedelta
 from rest_framework import serializers
-from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply, Flashcard
 from progress.models import LessonProgress
 
 
@@ -74,6 +74,12 @@ class MCQWithAnswerSerializer(serializers.ModelSerializer):
         model = MCQ
         fields = ('id', 'question', 'options', 'order', 'correctAnswer', 'explanation')
 
+class FlashcardSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Flashcard
+        fields = ('id', 'front', 'back', 'order')
+
+
 class LessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
     estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
@@ -83,10 +89,11 @@ class LessonSerializer(serializers.ModelSerializer):
     notes = serializers.SerializerMethodField()
     mcqs = serializers.SerializerMethodField()
     embeds = serializers.SerializerMethodField()  
+    flashcards = serializers.SerializerMethodField()
      
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds', 'flashcards')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -101,6 +108,13 @@ class LessonSerializer(serializers.ModelSerializer):
 
     def get_embeds(self, obj):
         return HTMLEmbedSerializer(obj.embeds.all(), many=True, context=self.context).data
+    
+    def get_flashcards(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return []
+        flashcards = obj.flashcards.filter(user=request.user)
+        return FlashcardSerializer(flashcards, many=True, context=self.context).data
     
     def get_completed(self, obj):
         request = self.context.get("request")

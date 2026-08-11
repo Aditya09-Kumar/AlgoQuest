@@ -1106,6 +1106,15 @@ export const api = {
       // Fail silently for background sync
     }
   },
+
+  async generateFlashcards(lessonId: number): Promise<{ flashcards: Flashcard[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ flashcards: Flashcard[] }>(`/api/curriculum/lessons/${lessonId}/generate-flashcards`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
 };
 
 
@@ -1150,6 +1159,13 @@ export interface CurriculumMCQ {
   explanation?: string;
 }
 
+export interface Flashcard {
+  id: number;
+  front: string;
+  back: string;
+  order: number;
+}
+
 export interface CurriculumLesson {
   id: number;
   title: string;
@@ -1165,6 +1181,7 @@ export interface CurriculumLesson {
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
   embeds?: CurriculumEmbed[];
+  flashcards?: Flashcard[];
 }
 
 export interface CurriculumModule {

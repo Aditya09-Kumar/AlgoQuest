@@ -9,8 +9,11 @@ from cohorts.models import Cohort
 from enrollments.models import Enrollment
 from batches.models import BatchEnrollment
 from progress.models import DailyActivity
-from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply
-from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer
+from ai_gateway.services import generate_completion
+from ai_gateway.exceptions import AiGatewayError
+import json
+from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply, Flashcard
+from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer, FlashcardSerializer
 
 
 def _is_enrolled(user, cohort):
@@ -489,3 +492,121 @@ def search_index(request, cohort_slug):
                         })
 
     return Response({'items': items})
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def generate_flashcards(request, lesson_id):
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, is_published=True)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    # 1. Check if flashcards already exist for this user
+    existing_flashcards = Flashcard.objects.filter(lesson=lesson, user=request.user).order_by('order')
+    if existing_flashcards.exists():
+        return Response({'flashcards': FlashcardSerializer(existing_flashcards, many=True).data})
+
+    # 2. Extract lesson context
+    context_parts = [
+        f"Title: {lesson.title}",
+        f"Description: {lesson.description}",
+    ]
+    
+    for note in lesson.notes.all():
+        context_parts.append(f"Notes attached: {note.title}")
+    
+    for mcq in lesson.mcqs.all():
+        context_parts.append(f"MCQ Question: {mcq.question}\nAnswer Explanation: {mcq.explanation}")
+    
+    context_text = "\n\n".join(context_parts)
+
+    system_prompt = (
+        "You are an expert teaching assistant. Based on the lesson content provided below, "
+        "generate 5 to 10 high-yield flashcards. IMPORTANT: DO NOT just generate questions. "
+        "I need core concepts, principles, and bullet-point summaries.\n\n"
+        "Ensure the flashcards strictly follow these types:\n"
+        "1. Concept Breakdown (Front: Name of concept, Back: A short bulleted list of 2-3 key points)\n"
+        "2. Architecture/Flow (Front: How does X work?, Back: Step-by-step bullet points)\n"
+        "3. Technology Definition (Front: Term, Back: 1 sentence definition + 1 bullet point use-case)\n"
+        "4. Interview Question (Front: Question, Back: Direct answer with bullet points)\n\n"
+        "Keep the text easy to read and impactful. Use bullet points (`-`) heavily on the back of the cards. "
+        "Return strictly a JSON object with a single 'flashcards' array, where each item has a 'front' and a 'back' property."
+    )
+
+    # 3. Call AI Gateway
+    try:
+        reply = generate_completion([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Lesson Content:\n{context_text}"}
+        ])
+    except AiGatewayError:
+        return Response({'error': 'AI generation failed'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
+
+    # 4. Parse and Validate AI output
+    try:
+        import re
+        cleaned_reply = reply.strip()
+        
+        # First try to extract from a markdown code block
+        match = re.search(r'```(?:json)?\s*(.*?)\s*```', cleaned_reply, re.DOTALL)
+        if match:
+            cleaned_reply = match.group(1).strip()
+        else:
+            # Fallback: strip any conversational text before { or [ and after } or ]
+            start = -1
+            for i, c in enumerate(cleaned_reply):
+                if c in '{[':
+                    start = i
+                    break
+            if start != -1:
+                end = -1
+                for i in range(len(cleaned_reply)-1, -1, -1):
+                    if cleaned_reply[i] in '}]':
+                        end = i + 1
+                        break
+                if end != -1 and end > start:
+                    cleaned_reply = cleaned_reply[start:end]
+
+        data = json.loads(cleaned_reply)
+        if isinstance(data, list):
+            flashcards_data = data
+        elif isinstance(data, dict):
+            flashcards_data = data.get('flashcards', [])
+        else:
+            flashcards_data = []
+        
+        if not isinstance(flashcards_data, list):
+            raise ValueError("Expected 'flashcards' to be a list")
+            
+        if not (5 <= len(flashcards_data) <= 10):
+            raise ValueError(f"Expected 5 to 10 flashcards, got {len(flashcards_data)}")
+            
+        valid_flashcards = []
+        for item in flashcards_data:
+            front = item.get('front', '').strip()
+            back = item.get('back', '').strip()
+            if not front or not back:
+                raise ValueError("Flashcard missing front or back text")
+            valid_flashcards.append({'front': front, 'back': back})
+            
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        print(f"AI PARSE ERROR: {e}\nRAW REPLY: {reply}\nCLEANED: {cleaned_reply}")
+        return Response({'error': 'Malformed AI response'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    # 5. Save and Return
+    created_flashcards = []
+    for idx, card in enumerate(valid_flashcards):
+        created_flashcards.append(Flashcard(
+            user=request.user,
+            lesson=lesson,
+            front=card['front'],
+            back=card['back'],
+            order=idx
+        ))
+        
+    Flashcard.objects.bulk_create(created_flashcards)
+    
+    saved_flashcards = Flashcard.objects.filter(lesson=lesson).order_by('order')
+    return Response({'flashcards': FlashcardSerializer(saved_flashcards, many=True).data})
