@@ -525,11 +525,11 @@ def generate_flashcards(request, lesson_id):
         "generate 5 to 10 high-yield flashcards. IMPORTANT: DO NOT just generate questions. "
         "I need core concepts, principles, and bullet-point summaries.\n\n"
         "Ensure the flashcards strictly follow these types:\n"
-        "1. Concept Breakdown (Front: Name of concept, Back: A short bulleted list of 2-3 key points)\n"
-        "2. Architecture/Flow (Front: How does X work?, Back: Step-by-step bullet points)\n"
-        "3. Technology Definition (Front: Term, Back: 1 sentence definition + 1 bullet point use-case)\n"
-        "4. Interview Question (Front: Question, Back: Direct answer with bullet points)\n\n"
-        "Keep the text easy to read and impactful. Use bullet points (`-`) heavily on the back of the cards. "
+        "1. Concept Breakdown (Front: Name of concept, Back: A detailed bulleted list of 3-4 key points)\n"
+        "2. Architecture/Flow (Front: How does X work?, Back: Step-by-step 3-4 bullet points)\n"
+        "3. Technology Definition (Front: Term, Back: 1 sentence definition + 3-4 bullet point use-cases or features)\n"
+        "4. Interview Question (Front: Question, Back: Direct answer with 3-4 supporting bullet points)\n\n"
+        "CRITICAL INSTRUCTION: You MUST use at least 3 to 4 bullet points (`-`) on the back of EVERY card. Do not return a single bullet point.\n"
         "Return strictly a JSON object with a single 'flashcards' array, where each item has a 'front' and a 'back' property."
     )
 
@@ -567,7 +567,8 @@ def generate_flashcards(request, lesson_id):
                 if end != -1 and end > start:
                     cleaned_reply = cleaned_reply[start:end]
 
-        data = json.loads(cleaned_reply)
+        # Use strict=False to allow raw unescaped newlines inside strings
+        data = json.loads(cleaned_reply, strict=False)
         if isinstance(data, list):
             flashcards_data = data
         elif isinstance(data, dict):
@@ -583,8 +584,16 @@ def generate_flashcards(request, lesson_id):
             
         valid_flashcards = []
         for item in flashcards_data:
-            front = item.get('front', '').strip()
-            back = item.get('back', '').strip()
+            front = item.get('front', '')
+            if isinstance(front, list):
+                front = '\n'.join([str(f) for f in front])
+            front = str(front).strip()
+            
+            back = item.get('back', '')
+            if isinstance(back, list):
+                back = '\n'.join([str(b) for b in back])
+            back = str(back).strip()
+            
             if not front or not back:
                 raise ValueError("Flashcard missing front or back text")
             valid_flashcards.append({'front': front, 'back': back})
