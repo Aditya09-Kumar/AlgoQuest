@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('curriculum', '0014_flashcard_user'),
+        ('curriculum', '0012_lesson_estimated_duration_seconds'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

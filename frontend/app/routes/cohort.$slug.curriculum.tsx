@@ -2090,8 +2090,6 @@ function LessonContent({
                 />
               </div>
             )}
-
-            <div className="border-t border-border pt-8">
             {lesson.completed && (
               <div className="border-t border-border pt-8">
                 <AIQuizSection 
