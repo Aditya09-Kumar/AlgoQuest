@@ -671,4 +671,3 @@ def evaluate_quiz(request, lesson_id):
         "percentage": round((score / total_questions) * 100) if total_questions > 0 else 0,
         "results": results
     })
->>>>>>> 6d5fb39 (feat: AI Quiz Generator Implementation)

@@ -67,6 +67,7 @@ import {
   Compass,
   ThumbsUp as ThumbsUpIcon,
   Brain,
+  PanelLeft,
 } from "lucide-react";
 
 export function meta() {
@@ -1814,7 +1815,6 @@ function AIQuizSection({
   );
 }
 
->>>>>>> 6d5fb39 (feat: AI Quiz Generator Implementation)
 function LessonContent({
   lesson,
   cohortSlug,
