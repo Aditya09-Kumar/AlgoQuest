@@ -2090,15 +2090,13 @@ function LessonContent({
                 />
               </div>
             )}
-            {lesson.completed && (
-              <div className="border-t border-border pt-8">
-                <AIQuizSection 
-                  lessonId={lesson.id} 
-                  generatedQuiz={lesson.generatedQuiz} 
-                  quizAttempt={lesson.quizAttempt} 
-                />
-              </div>
-            )}
+            <div className="border-t border-border pt-8">
+              <AIQuizSection 
+                lessonId={lesson.id} 
+                generatedQuiz={lesson.generatedQuiz} 
+                quizAttempt={lesson.quizAttempt} 
+              />
+            </div>
 
             <div className="border-t border-border pt-8">
               <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
