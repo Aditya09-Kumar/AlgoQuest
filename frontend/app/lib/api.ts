@@ -1106,6 +1106,24 @@ export const api = {
       // Fail silently for background sync
     }
   },
+  async generateQuiz(lessonId: number): Promise<{ questions: GeneratedQuizQuestion[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ questions: GeneratedQuizQuestion[] }>(`/api/curriculum/lessons/${lessonId}/generate-quiz`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  async evaluateQuiz(lessonId: number, answers: { question_id: number; selected_index: number }[]): Promise<QuizEvaluationResult> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<QuizEvaluationResult>(`/api/curriculum/lessons/${lessonId}/evaluate-quiz`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ answers }),
+    });
+  },
 };
 
 
@@ -1150,6 +1168,33 @@ export interface CurriculumMCQ {
   explanation?: string;
 }
 
+export interface GeneratedQuizQuestion {
+  id: number;
+  question: string;
+  questionType: "mcq" | "true_false";
+  options: string[];
+  order: number;
+}
+
+export interface GeneratedQuizAttempt {
+  id: number;
+  score: number;
+  totalQuestions: number;
+  attemptedAt: string;
+}
+
+export interface QuizEvaluationResult {
+  score: number;
+  total_questions: number;
+  percentage: number;
+  results: {
+    question_id: number;
+    selected_index: number;
+    correct_answer: number;
+    is_correct: boolean;
+    explanation: string;
+  }[];
+}
 export interface CurriculumLesson {
   id: number;
   title: string;
@@ -1165,6 +1210,8 @@ export interface CurriculumLesson {
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
   embeds?: CurriculumEmbed[];
+  generatedQuiz?: GeneratedQuizQuestion[];
+  quizAttempt?: GeneratedQuizAttempt | null;
 }
 
 export interface CurriculumModule {

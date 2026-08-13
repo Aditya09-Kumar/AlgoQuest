@@ -403,3 +403,56 @@ class VideoNote(models.Model):
 
     def __str__(self):
         return f"Note by {self.user} at {self.timestamp:.0f}s on {self.lesson.title}"
+class GeneratedQuizQuestion(models.Model):
+    QUESTION_TYPE_CHOICES = [
+        ('mcq', 'Multiple Choice'),
+        ('true_false', 'True/False'),
+    ]
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='generated_quiz_questions'
+    )
+    lesson = models.ForeignKey(
+        Lesson,
+        on_delete=models.CASCADE,
+        related_name='generated_quiz_questions'
+    )
+    question = models.TextField()
+    question_type = models.CharField(max_length=20, choices=QUESTION_TYPE_CHOICES, default='mcq')
+    options = models.JSONField(default=list)
+    correct_answer = models.PositiveIntegerField(help_text="Index of the correct option")
+    explanation = models.TextField()
+    order = models.PositiveIntegerField(default=0)
+    generated_at = models.DateTimeField(auto_now_add=True)
+    difficulty = models.CharField(max_length=20, blank=True)
+    version = models.CharField(max_length=20, blank=True)
+
+    class Meta:
+        ordering = ['order', 'generated_at']
+
+    def __str__(self):
+        return f"Quiz Q for {self.lesson.title}: {self.question[:50]}"
+
+
+class GeneratedQuizAttempt(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='generated_quiz_attempts'
+    )
+    lesson = models.ForeignKey(
+        Lesson,
+        on_delete=models.CASCADE,
+        related_name='generated_quiz_attempts'
+    )
+    score = models.IntegerField()
+    total_questions = models.IntegerField()
+    attempted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-attempted_at']
+
+    def __str__(self):
+        return f"Attempt by {self.user} on {self.lesson.title} - Score: {self.score}/{self.total_questions}"

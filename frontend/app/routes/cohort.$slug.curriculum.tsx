@@ -13,6 +13,9 @@ import {
   type VideoNote,
   type LessonPost,
   type LessonReply,
+  type GeneratedQuizQuestion,
+  type GeneratedQuizAttempt,
+  type QuizEvaluationResult,
 } from "~/lib/api";
 import { useRecentLessons } from "~/hooks/useRecentLessons";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
@@ -62,7 +65,8 @@ import {
   Lightbulb,
   Sparkles,
   Compass,
-  PanelLeft,
+  ThumbsUp as ThumbsUpIcon,
+  Brain,
 } from "lucide-react";
 
 export function meta() {
@@ -1609,7 +1613,200 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
     </div>
   );
 }
+function AIQuizSection({ 
+  lessonId, 
+  generatedQuiz, 
+  quizAttempt 
+}: { 
+  lessonId: number; 
+  generatedQuiz?: GeneratedQuizQuestion[]; 
+  quizAttempt?: GeneratedQuizAttempt | null;
+}) {
+  const [questions, setQuestions] = useState<GeneratedQuizQuestion[]>(generatedQuiz || []);
+  const [attempt, setAttempt] = useState<GeneratedQuizAttempt | null>(quizAttempt || null);
+  const [loading, setLoading] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [answers, setAnswers] = useState<Record<number, number>>({});
+  const [results, setResults] = useState<QuizEvaluationResult | null>(null);
 
+  const handleGenerate = async () => {
+    setLoading(true);
+    try {
+      const res = await api.generateQuiz(lessonId);
+      setQuestions(res.questions);
+      setAttempt(null);
+      setResults(null);
+      setAnswers({});
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = async () => {
+    setEvaluating(true);
+    try {
+      const answersList = Object.entries(answers).map(([qId, sIdx]) => ({
+        question_id: parseInt(qId),
+        selected_index: sIdx
+      }));
+      const res = await api.evaluateQuiz(lessonId, answersList);
+      setResults(res);
+      setAttempt({ id: 0, score: res.score, totalQuestions: res.total_questions, attemptedAt: new Date().toISOString() });
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
+  const resetQuiz = () => {
+    setAttempt(null);
+    setResults(null);
+    setAnswers({});
+  };
+
+  if (questions.length === 0 && !loading) {
+    return (
+      <div className="flex flex-col items-center py-6 w-full text-center">
+        <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mb-4">
+          <Brain className="w-8 h-8 text-primary" />
+        </div>
+        <h3 className="text-xl font-bold text-foreground mb-2">AI Quiz Generator</h3>
+        <p className="text-muted-foreground max-w-md mb-6">
+          Generate a custom quiz based on this lesson's transcript and notes to test your understanding.
+        </p>
+        <Button onClick={handleGenerate} variant="primary">
+          <Sparkles className="w-4 h-4 mr-2" /> Generate Quiz
+        </Button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center py-12 w-full text-center">
+        <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
+        <h3 className="text-lg font-medium text-foreground">Analyzing lesson content...</h3>
+        <p className="text-muted-foreground text-sm mt-2">Crafting your personalized quiz</p>
+      </div>
+    );
+  }
+
+  if (attempt && !results) {
+    return (
+      <div className="flex flex-col items-center py-8 w-full text-center bg-surface-2 rounded-2xl border border-border">
+        <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center mb-4">
+          <CheckCircle className="w-8 h-8 text-green-500" />
+        </div>
+        <h3 className="text-2xl font-bold text-foreground mb-2">Quiz Completed</h3>
+        <p className="text-muted-foreground mb-6">
+          You previously scored <strong className="text-primary">{attempt.score}/{attempt.totalQuestions}</strong> on this quiz.
+        </p>
+        <Button onClick={resetQuiz} variant="secondary">
+          Retake Quiz
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full py-6">
+      <div className="flex items-center justify-between mb-8">
+        <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+          <Brain className="w-5 h-5 text-primary" /> AI Knowledge Check
+        </h3>
+        {results && (
+          <div className="bg-primary/10 text-primary font-bold px-4 py-2 rounded-full">
+            Score: {results.score}/{results.total_questions} ({results.percentage}%)
+          </div>
+        )}
+      </div>
+
+      <div className="space-y-8">
+        {questions.map((q, idx) => {
+          const result = results?.results.find((r) => r.question_id === q.id);
+          const answered = answers[q.id] !== undefined;
+          
+          return (
+            <div key={q.id} className="p-6 rounded-2xl bg-surface-2 border border-border">
+              <h4 className="text-lg font-medium text-foreground mb-4">
+                <span className="text-primary mr-2">{idx + 1}.</span> {q.question}
+              </h4>
+              
+              <div className="space-y-3">
+                {q.options.map((opt, optIdx) => {
+                  const isSelected = answers[q.id] === optIdx;
+                  let borderClass = isSelected ? "border-primary bg-primary/10" : "border-border hover:border-primary/50 bg-background";
+                  let icon = null;
+
+                  if (result) {
+                    const isCorrectOption = result.correct_answer === optIdx;
+                    const isSelectedOption = result.selected_index === optIdx;
+                    
+                    if (isCorrectOption) {
+                      borderClass = "border-green-500 bg-green-500/10";
+                      icon = <CheckCircle className="w-5 h-5 text-green-500 shrink-0" />;
+                    } else if (isSelectedOption) {
+                      borderClass = "border-red-500 bg-red-500/10";
+                      icon = <XCircle className="w-5 h-5 text-red-500 shrink-0" />;
+                    } else {
+                      borderClass = "border-border/50 bg-background/50 opacity-50";
+                    }
+                  }
+
+                  return (
+                    <button
+                      key={optIdx}
+                      disabled={!!results}
+                      onClick={() => setAnswers(prev => ({ ...prev, [q.id]: optIdx }))}
+                      className={`w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left ${borderClass}`}
+                    >
+                      <span className="text-foreground">{opt}</span>
+                      {icon}
+                    </button>
+                  );
+                })}
+              </div>
+              
+              {result && (
+                <div className={`mt-4 p-4 rounded-xl ${result.is_correct ? 'bg-green-500/10 border border-green-500/20' : 'bg-red-500/10 border border-red-500/20'}`}>
+                  <p className="text-sm font-medium text-foreground">
+                    <span className="font-bold">Explanation:</span> {result.explanation}
+                  </p>
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {!results && (
+        <div className="mt-8 flex justify-end">
+          <Button 
+            onClick={handleSubmit} 
+            disabled={evaluating || Object.keys(answers).length < questions.length}
+            variant="primary"
+          >
+            {evaluating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : null}
+            Submit Quiz
+          </Button>
+        </div>
+      )}
+      
+      {results && (
+        <div className="mt-8 flex justify-center">
+          <Button onClick={resetQuiz} variant="secondary">
+            Retake Quiz
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+>>>>>>> 6d5fb39 (feat: AI Quiz Generator Implementation)
 function LessonContent({
   lesson,
   cohortSlug,
@@ -1882,6 +2079,17 @@ function LessonContent({
                   lessonId={lesson.id}
                   cohortSlug={cohortSlug}
                   previousAttempt={mcqAttempt}
+                />
+              </div>
+            )}
+
+            <div className="border-t border-border pt-8">
+            {lesson.completed && (
+              <div className="border-t border-border pt-8">
+                <AIQuizSection 
+                  lessonId={lesson.id} 
+                  generatedQuiz={lesson.generatedQuiz} 
+                  quizAttempt={lesson.quizAttempt} 
                 />
               </div>
             )}

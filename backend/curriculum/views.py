@@ -9,8 +9,11 @@ from cohorts.models import Cohort
 from enrollments.models import Enrollment
 from batches.models import BatchEnrollment
 from progress.models import DailyActivity
-from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply
-from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer
+from ai_gateway.services import generate_completion
+from ai_gateway.exceptions import AiGatewayError
+import json
+from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply, GeneratedQuizQuestion, GeneratedQuizAttempt
+from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer, GeneratedQuizQuestionSerializer
 
 
 def _is_enrolled(user, cohort):
@@ -489,3 +492,183 @@ def search_index(request, cohort_slug):
                         })
 
     return Response({'items': items})
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def generate_quiz(request, lesson_id):
+    try:
+        lesson = Lesson.objects.get(id=lesson_id)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    # 1. Deduplication: Check if quiz already exists
+    existing_questions = GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order')
+    if existing_questions.exists():
+        return Response({'questions': GeneratedQuizQuestionSerializer(existing_questions, many=True).data})
+
+    # 2. Gather context
+    context_text = f"Lesson Title: {lesson.title}\n"
+    if lesson.description:
+        context_text += f"Description: {lesson.description}\n"
+    for note in lesson.notes.all():
+        context_text += f"Notes Title: {note.title}\n"
+    
+    # 3. Call AI Gateway
+    system_prompt = (
+        "You are an expert AI teaching assistant. Your task is to generate exactly 10 quiz questions "
+        "based on the provided lesson context. Include a mix of Multiple Choice (exactly 4 options) "
+        "and True/False (exactly 2 options) questions.\n\n"
+        "Return ONLY a valid JSON object matching this exact schema, with no surrounding text or markdown blocks:\n"
+        "{\n"
+        "  \"questions\": [\n"
+        "    {\n"
+        "      \"question\": \"Question text here\",\n"
+        "      \"question_type\": \"mcq\" OR \"true_false\",\n"
+        "      \"options\": [\"Option 1\", \"Option 2\", ...],\n"
+        "      \"correct_answer\": <integer index of correct option>,\n"
+        "      \"explanation\": \"Brief explanation of the answer\"\n"
+        "    }\n"
+        "  ]\n"
+        "}"
+    )
+
+    try:
+        reply = generate_completion([
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": f"Here is the lesson content:\n\n{context_text}"}
+        ])
+    except AiGatewayError as e:
+        return Response({'error': f"AI Service Error: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY)
+
+    # 4. Parse & Validate
+    cleaned_reply = reply.strip()
+    if cleaned_reply.startswith("```json"):
+        cleaned_reply = cleaned_reply[7:]
+    if cleaned_reply.startswith("```"):
+        cleaned_reply = cleaned_reply[3:]
+    if cleaned_reply.endswith("```"):
+        cleaned_reply = cleaned_reply[:-3]
+    cleaned_reply = cleaned_reply.strip()
+
+    try:
+        parsed = json.loads(cleaned_reply, strict=False)
+        questions_data = parsed.get("questions", [])
+        if not questions_data or len(questions_data) == 0:
+            raise ValueError("No questions found in AI response")
+            
+        valid_questions = []
+        for idx, q in enumerate(questions_data):
+            if not q.get("question") or not isinstance(q.get("options"), list):
+                raise ValueError(f"Invalid question format at index {idx}")
+            
+            q_type = q.get("question_type")
+            options = q.get("options")
+            correct = q.get("correct_answer")
+            explanation = q.get("explanation")
+            
+            if q_type not in ["mcq", "true_false"]:
+                raise ValueError(f"Invalid question_type '{q_type}' at index {idx}")
+                
+            if q_type == "mcq" and len(options) != 4:
+                raise ValueError(f"MCQ must have exactly 4 options at index {idx}")
+                
+            if q_type == "true_false" and len(options) != 2:
+                raise ValueError(f"True/False must have exactly 2 options at index {idx}")
+                
+            if not isinstance(correct, int) or correct < 0 or correct >= len(options):
+                raise ValueError(f"Invalid correct_answer index at index {idx}")
+                
+            if not explanation:
+                raise ValueError(f"Missing explanation at index {idx}")
+                
+            valid_questions.append({
+                "question": q["question"],
+                "question_type": q_type,
+                "options": options,
+                "correct_answer": correct,
+                "explanation": explanation
+            })
+            
+    except Exception as e:
+        import traceback
+        traceback.print_exc()
+        return Response({'error': f'Malformed AI response: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+    # 5. Save and Return
+    created_questions = []
+    for idx, q_data in enumerate(valid_questions):
+        created_questions.append(GeneratedQuizQuestion(
+            user=request.user,
+            lesson=lesson,
+            question=q_data["question"],
+            question_type=q_data["question_type"],
+            options=q_data["options"],
+            correct_answer=q_data["correct_answer"],
+            explanation=q_data["explanation"],
+            order=idx
+        ))
+        
+    GeneratedQuizQuestion.objects.bulk_create(created_questions)
+    
+    saved_questions = GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order')
+    # The serializer automatically excludes correct_answer and explanation
+    return Response({'questions': GeneratedQuizQuestionSerializer(saved_questions, many=True).data})
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def evaluate_quiz(request, lesson_id):
+    try:
+        lesson = Lesson.objects.get(id=lesson_id)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    answers = request.data.get('answers', [])
+    if not isinstance(answers, list):
+        return Response({'error': 'answers must be a list of objects'}, status=status.HTTP_400_BAD_REQUEST)
+
+    # Fetch questions for this user/lesson
+    questions = list(GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order'))
+    if not questions:
+        return Response({'error': 'Quiz not generated yet'}, status=status.HTTP_404_NOT_FOUND)
+
+    # Build a lookup map of id -> question for fast checking
+    q_map = {q.id: q for q in questions}
+    
+    score = 0
+    results = []
+    
+    for ans in answers:
+        q_id = ans.get('question_id')
+        selected = ans.get('selected_index')
+        
+        q_obj = q_map.get(q_id)
+        if q_obj:
+            is_correct = (q_obj.correct_answer == selected)
+            if is_correct:
+                score += 1
+                
+            results.append({
+                "question_id": q_id,
+                "selected_index": selected,
+                "correct_answer": q_obj.correct_answer,
+                "is_correct": is_correct,
+                "explanation": q_obj.explanation
+            })
+
+    total_questions = len(questions)
+    
+    # Save attempt
+    attempt = GeneratedQuizAttempt.objects.create(
+        user=request.user,
+        lesson=lesson,
+        score=score,
+        total_questions=total_questions
+    )
+    
+    return Response({
+        "score": score,
+        "total_questions": total_questions,
+        "percentage": round((score / total_questions) * 100) if total_questions > 0 else 0,
+        "results": results
+    })
+>>>>>>> 6d5fb39 (feat: AI Quiz Generator Implementation)
