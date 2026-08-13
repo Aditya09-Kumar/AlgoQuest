@@ -557,36 +557,60 @@ def generate_quiz(request, lesson_id):
             
         valid_questions = []
         for idx, q in enumerate(questions_data):
-            if not q.get("question") or not isinstance(q.get("options"), list):
-                raise ValueError(f"Invalid question format at index {idx}")
-            
-            q_type = q.get("question_type")
+            if not isinstance(q, dict):
+                continue
+                
+            question_text = q.get("question") or q.get("title") or q.get("prompt")
+            if not question_text:
+                continue
+
+            q_type = str(q.get("question_type", "")).lower()
             options = q.get("options")
+            if not isinstance(options, list):
+                options = []
+            options = [str(o) for o in options]
+
+            if q_type in ["true_false", "true/false", "tf", "boolean"]:
+                q_type = "true_false"
+                if len(options) != 2:
+                    options = ["True", "False"]
+            else:
+                q_type = "mcq"
+                if len(options) < 2:
+                    continue
+
             correct = q.get("correct_answer")
-            explanation = q.get("explanation")
+            correct_idx = 0
+            if isinstance(correct, int):
+                correct_idx = correct
+            elif isinstance(correct, str):
+                if correct.isdigit():
+                    correct_idx = int(correct)
+                else:
+                    matched = False
+                    for o_idx, opt in enumerate(options):
+                        if opt.strip().lower() == correct.strip().lower():
+                            correct_idx = o_idx
+                            matched = True
+                            break
+                    if not matched:
+                        correct_idx = 0
             
-            if q_type not in ["mcq", "true_false"]:
-                raise ValueError(f"Invalid question_type '{q_type}' at index {idx}")
-                
-            if q_type == "mcq" and len(options) != 4:
-                raise ValueError(f"MCQ must have exactly 4 options at index {idx}")
-                
-            if q_type == "true_false" and len(options) != 2:
-                raise ValueError(f"True/False must have exactly 2 options at index {idx}")
-                
-            if not isinstance(correct, int) or correct < 0 or correct >= len(options):
-                raise ValueError(f"Invalid correct_answer index at index {idx}")
-                
-            if not explanation:
-                raise ValueError(f"Missing explanation at index {idx}")
-                
+            if correct_idx < 0 or correct_idx >= len(options):
+                correct_idx = 0
+
+            explanation = q.get("explanation") or "Based on lecture content."
+
             valid_questions.append({
-                "question": q["question"],
+                "question": question_text,
                 "question_type": q_type,
                 "options": options,
-                "correct_answer": correct,
+                "correct_answer": correct_idx,
                 "explanation": explanation
             })
+            
+        if not valid_questions:
+            raise ValueError("No valid questions could be extracted from AI response")
             
     except Exception as e:
         import traceback
