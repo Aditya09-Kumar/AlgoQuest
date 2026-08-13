@@ -426,11 +426,17 @@ class GeneratedQuizQuestion(models.Model):
     explanation = models.TextField()
     order = models.PositiveIntegerField(default=0)
     generated_at = models.DateTimeField(auto_now_add=True)
-    difficulty = models.CharField(max_length=20, blank=True)
+    difficulty = models.CharField(max_length=20, default='medium', blank=True)
     version = models.CharField(max_length=20, blank=True)
 
     class Meta:
         ordering = ['order', 'generated_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['user', 'lesson', 'order'],
+                name='unique_generated_quiz_question_order'
+            )
+        ]
 
     def __str__(self):
         return f"Quiz Q for {self.lesson.title}: {self.question[:50]}"

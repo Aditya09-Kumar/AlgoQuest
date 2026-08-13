@@ -1628,17 +1628,20 @@ function AIQuizSection({
   const [evaluating, setEvaluating] = useState(false);
   const [answers, setAnswers] = useState<Record<number, number>>({});
   const [results, setResults] = useState<QuizEvaluationResult | null>(null);
+  const [error, setError] = useState<string | null>(null);
 
   const handleGenerate = async () => {
     setLoading(true);
+    setError(null);
     try {
       const res = await api.generateQuiz(lessonId);
       setQuestions(res.questions);
       setAttempt(null);
       setResults(null);
       setAnswers({});
-    } catch (err) {
+    } catch (err: any) {
       console.error(err);
+      setError(err?.data?.error || "Unable to generate quiz. Please try again.");
     } finally {
       setLoading(false);
     }
@@ -1677,6 +1680,11 @@ function AIQuizSection({
         <p className="text-muted-foreground max-w-md mb-6">
           Generate a custom quiz based on this lesson's transcript and notes to test your understanding.
         </p>
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm max-w-md">
+            {error}
+          </div>
+        )}
         <Button onClick={handleGenerate} variant="primary">
           <Sparkles className="w-4 h-4 mr-2" /> Generate Quiz
         </Button>

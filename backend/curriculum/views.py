@@ -515,8 +515,8 @@ def generate_quiz(request, lesson_id):
     # 3. Call AI Gateway
     system_prompt = (
         "You are an expert AI teaching assistant. Your task is to generate exactly 10 quiz questions "
-        "based on the provided lesson context. Include a mix of Multiple Choice (exactly 4 options) "
-        "and True/False (exactly 2 options) questions.\n\n"
+        "based on the provided lesson context. Prioritize the lecture transcript, notes, lesson content, and learning objectives.\n"
+        "Include an appropriate mix of Multiple Choice (exactly 4 options) and True/False (exactly 2 options) questions.\n\n"
         "Return ONLY a valid JSON object matching this exact schema, with no surrounding text or markdown blocks:\n"
         "{\n"
         "  \"questions\": [\n"
@@ -537,7 +537,7 @@ def generate_quiz(request, lesson_id):
             {"role": "user", "content": f"Here is the lesson content:\n\n{context_text}"}
         ])
     except AiGatewayError as e:
-        return Response({'error': f"AI Service Error: {str(e)}"}, status=status.HTTP_502_BAD_GATEWAY)
+        return Response({'error': "Unable to generate quiz. Please try again."}, status=status.HTTP_400_BAD_REQUEST)
 
     # 4. Parse & Validate
     cleaned_reply = reply.strip()
@@ -591,7 +591,7 @@ def generate_quiz(request, lesson_id):
     except Exception as e:
         import traceback
         traceback.print_exc()
-        return Response({'error': f'Malformed AI response: {str(e)}'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+        return Response({'error': 'Unable to generate quiz. Please try again.'}, status=status.HTTP_400_BAD_REQUEST)
 
     # 5. Save and Return
     created_questions = []
