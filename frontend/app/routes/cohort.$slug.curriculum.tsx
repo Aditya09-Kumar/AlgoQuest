@@ -2400,6 +2400,12 @@ export default function CurriculumPage() {
         })),
       };
     });
+    setCurrentLesson((prev) => {
+      if (prev && prev.id === lessonId) {
+        return { ...prev, completed };
+      }
+      return prev;
+    });
     try {
       await api.updateLessonCompletion(lessonId, completed);
     } catch (err) {
@@ -2419,8 +2425,13 @@ export default function CurriculumPage() {
           })),
         };
       });
+      setCurrentLesson((prev) => {
+        if (prev && prev.id === lessonId) {
+          return { ...prev, completed: !completed };
+        }
+        return prev;
+      });
     }
-  
   };
 
   if (authLoading || isLoading) {
