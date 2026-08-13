@@ -1614,6 +1614,18 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
     </div>
   );
 }
+/**
+ * AIQuizSection Component
+ * -----------------------
+ * Interactive, stepped AI Knowledge Check component embedded inside the lesson curriculum view.
+ * 
+ * Key Architecture Highlights:
+ * 1. Stepped Card Navigation: Renders one question at a time with smooth framer-motion transitions.
+ * 2. Deduplication & Persistence: Re-uses cached questions for the user/lesson if available.
+ * 3. Secure Backend Evaluation: Correct answers & explanations are hidden until student submits.
+ * 4. Auto-advance & Navigation Controls: Smoothly advances on answer selection while allowing 
+ *    free previous/next navigation and question dot jumping.
+ */
 function AIQuizSection({ 
   lessonId, 
   generatedQuiz, 
@@ -1623,15 +1635,17 @@ function AIQuizSection({
   generatedQuiz?: GeneratedQuizQuestion[]; 
   quizAttempt?: GeneratedQuizAttempt | null;
 }) {
+  // --- Component State ---
   const [questions, setQuestions] = useState<GeneratedQuizQuestion[]>(generatedQuiz || []);
   const [attempt, setAttempt] = useState<GeneratedQuizAttempt | null>(quizAttempt || null);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(0); // Current active question in stepped card view
   const [loading, setLoading] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
-  const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [results, setResults] = useState<QuizEvaluationResult | null>(null);
+  const [answers, setAnswers] = useState<Record<number, number>>({}); // Map of question_id -> selected_index
+  const [results, setResults] = useState<QuizEvaluationResult | null>(null); // Score and explanations after submission
   const [error, setError] = useState<string | null>(null);
 
+  // Triggers backend AI generation (or fetches existing deduplicated quiz)
   const handleGenerate = async () => {
     setLoading(true);
     setError(null);
@@ -1650,6 +1664,7 @@ function AIQuizSection({
     }
   };
 
+  // Submits user's selected answers for backend evaluation
   const handleSubmit = async () => {
     setEvaluating(true);
     try {
@@ -1668,6 +1683,7 @@ function AIQuizSection({
     }
   };
 
+  // Resets local attempt state to allow retaking the quiz
   const resetQuiz = () => {
     setAttempt(null);
     setResults(null);

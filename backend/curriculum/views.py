@@ -492,15 +492,30 @@ def search_index(request, cohort_slug):
                         })
 
     return Response({'items': items})
+# ==============================================================================
+# AI QUIZ GENERATOR ENDPOINTS
+# ==============================================================================
+
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def generate_quiz(request, lesson_id):
+    """
+    POST /api/curriculum/lessons/<lesson_id>/generate-quiz
+    
+    Flow:
+    1. Deduplication Check: Checks if a quiz already exists for (user, lesson).
+       If found, returns the existing quiz questions without re-calling AI.
+    2. Context Gathering: Compiles lesson title, description, notes, and transcript.
+    3. AI Gateway Request: Prompt Nvidia NIM LLM to generate 10 quiz questions (MCQ + True/False).
+    4. Robust Parsing & Normalization: Sanitizes LLM output variations (string vs int indices, option text matching).
+    5. Persistence: Saves questions to database and returns serialized questions (with correct_answer hidden).
+    """
     try:
         lesson = Lesson.objects.get(id=lesson_id)
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
 
-    # 1. Deduplication: Check if quiz already exists
+    # 1. Deduplication: Return existing generated quiz for this user and lesson if available
     existing_questions = GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order')
     if existing_questions.exists():
         return Response({'questions': GeneratedQuizQuestionSerializer(existing_questions, many=True).data})
@@ -641,6 +656,14 @@ def generate_quiz(request, lesson_id):
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
 def evaluate_quiz(request, lesson_id):
+    """
+    POST /api/curriculum/lessons/<lesson_id>/evaluate-quiz
+    
+    Evaluates student submitted quiz answers securely on the backend:
+    - Compares student answers against hidden `correct_answer` stored in GeneratedQuizQuestion.
+    - Saves attempt score to GeneratedQuizAttempt model for user history tracking.
+    - Returns final score, percentage, correct answer index, and explanation per question.
+    """
     try:
         lesson = Lesson.objects.get(id=lesson_id)
     except Lesson.DoesNotExist:

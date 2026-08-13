@@ -75,6 +75,11 @@ class MCQWithAnswerSerializer(serializers.ModelSerializer):
         fields = ('id', 'question', 'options', 'order', 'correctAnswer', 'explanation')
 
 class GeneratedQuizQuestionSerializer(serializers.ModelSerializer):
+    """
+    Serializes quiz questions for initial student retrieval.
+    SECURITY DESIGN: Intentionally excludes `correct_answer` and `explanation`
+    so students cannot inspect API responses to cheat on the quiz!
+    """
     questionType = serializers.CharField(source='question_type')
 
     class Meta:
@@ -83,6 +88,9 @@ class GeneratedQuizQuestionSerializer(serializers.ModelSerializer):
 
 
 class GeneratedQuizAttemptSerializer(serializers.ModelSerializer):
+    """
+    Serializes past quiz attempt scores and attempt timestamps for display.
+    """
     attemptedAt = serializers.DateTimeField(source='attempted_at')
     totalQuestions = serializers.IntegerField(source='total_questions')
 

@@ -1106,6 +1106,10 @@ export const api = {
       // Fail silently for background sync
     }
   },
+  /**
+   * Triggers AI quiz generation for a specific lesson or returns existing quiz.
+   * Answers/explanations remain hidden on backend until student submits.
+   */
   async generateQuiz(lessonId: number): Promise<{ questions: GeneratedQuizQuestion[] }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) throw new Error("Not authenticated");
@@ -1115,6 +1119,10 @@ export const api = {
     });
   },
 
+  /**
+   * Submits selected answers to backend for evaluation.
+   * Returns final score, percentage, correct answer choices, and explanations.
+   */
   async evaluateQuiz(lessonId: number, answers: { question_id: number; selected_index: number }[]): Promise<QuizEvaluationResult> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) throw new Error("Not authenticated");
