@@ -13,6 +13,9 @@ import {
   type VideoNote,
   type LessonPost,
   type LessonReply,
+  type GeneratedQuizQuestion,
+  type GeneratedQuizAttempt,
+  type QuizEvaluationResult,
 } from "~/lib/api";
 import { useRecentLessons } from "~/hooks/useRecentLessons";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
@@ -62,6 +65,8 @@ import {
   Lightbulb,
   Sparkles,
   Compass,
+  ThumbsUp as ThumbsUpIcon,
+  Brain,
   PanelLeft,
 } from "lucide-react";
 
@@ -1609,6 +1614,339 @@ function LectureThread({ lessonId, cohortSlug }: { lessonId: number; cohortSlug:
     </div>
   );
 }
+/**
+ * AIQuizSection Component
+ * -----------------------
+ * Interactive, stepped AI Knowledge Check component embedded inside the lesson curriculum view.
+ * 
+ * Key Architecture Highlights:
+ * 1. Stepped Card Navigation: Renders one question at a time with smooth framer-motion transitions.
+ * 2. Deduplication & Persistence: Re-uses cached questions for the user/lesson if available.
+ * 3. Secure Backend Evaluation: Correct answers & explanations are hidden until student submits.
+ * 4. Auto-advance & Navigation Controls: Smoothly advances on answer selection while allowing 
+ *    free previous/next navigation and question dot jumping.
+ */
+function AIQuizSection({ 
+  lessonId, 
+  generatedQuiz, 
+  quizAttempt 
+}: { 
+  lessonId: number; 
+  generatedQuiz?: GeneratedQuizQuestion[]; 
+  quizAttempt?: GeneratedQuizAttempt | null;
+}) {
+  // --- Component State ---
+  const [questions, setQuestions] = useState<GeneratedQuizQuestion[]>(generatedQuiz || []);
+  const [attempt, setAttempt] = useState<GeneratedQuizAttempt | null>(quizAttempt || null);
+  const [currentIndex, setCurrentIndex] = useState(0); // Current active question in stepped card view
+  const [loading, setLoading] = useState(false);
+  const [evaluating, setEvaluating] = useState(false);
+  const [answers, setAnswers] = useState<Record<number, number>>({}); // Map of question_id -> selected_index
+  const [results, setResults] = useState<QuizEvaluationResult | null>(null); // Score and explanations after submission
+  const [error, setError] = useState<string | null>(null);
+
+  // Triggers backend AI generation (or fetches existing deduplicated quiz)
+  const handleGenerate = async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await api.generateQuiz(lessonId);
+      setQuestions(res.questions);
+      setAttempt(null);
+      setResults(null);
+      setAnswers({});
+      setCurrentIndex(0);
+    } catch (err: any) {
+      console.error(err);
+      setError(err?.data?.error || "Unable to generate quiz. Please try again.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // Submits user's selected answers for backend evaluation
+  const handleSubmit = async () => {
+    setEvaluating(true);
+    try {
+      const answersList = Object.entries(answers).map(([qId, sIdx]) => ({
+        question_id: parseInt(qId),
+        selected_index: sIdx
+      }));
+      const res = await api.evaluateQuiz(lessonId, answersList);
+      setResults(res);
+      setAttempt({ id: 0, score: res.score, totalQuestions: res.total_questions, attemptedAt: new Date().toISOString() });
+      setCurrentIndex(0);
+    } catch (err) {
+      console.error(err);
+    } finally {
+      setEvaluating(false);
+    }
+  };
+
+  // Resets local attempt state to allow retaking the quiz
+  const resetQuiz = () => {
+    setAttempt(null);
+    setResults(null);
+    setAnswers({});
+    setCurrentIndex(0);
+  };
+
+  if (questions.length === 0 && !loading) {
+    return (
+      <div className="flex flex-col items-center py-8 px-6 w-full text-center bg-surface-2 rounded-2xl border border-border/80 shadow-xs">
+        <div className="w-16 h-16 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center mb-4">
+          <Brain className="w-8 h-8 text-primary" />
+        </div>
+        <h3 className="text-xl font-bold text-foreground mb-2">AI Quiz Generator</h3>
+        <p className="text-muted-foreground text-sm max-w-md mb-6">
+          Generate a custom quiz based on this lesson's transcript and notes to test your understanding step by step.
+        </p>
+        {error && (
+          <div className="mb-4 p-3 rounded-lg bg-red-500/10 border border-red-500/20 text-red-500 text-sm max-w-md">
+            {error}
+          </div>
+        )}
+        <Button onClick={handleGenerate} variant="primary" className="px-6 py-2.5 shadow-md hover:shadow-primary/20">
+          <Sparkles className="w-4 h-4 mr-2" /> Generate Quiz
+        </Button>
+      </div>
+    );
+  }
+
+  if (loading) {
+    return (
+      <div className="flex flex-col items-center py-12 w-full text-center bg-surface-2 rounded-2xl border border-border">
+        <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
+        <h3 className="text-lg font-semibold text-foreground">Analyzing lecture content...</h3>
+        <p className="text-muted-foreground text-sm mt-1">Generating your personalized stepped quiz</p>
+      </div>
+    );
+  }
+
+  if (attempt && !results) {
+    return (
+      <div className="flex flex-col items-center py-8 px-6 w-full text-center bg-surface-2 rounded-2xl border border-border shadow-xs">
+        <div className="w-16 h-16 rounded-full bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center mb-4">
+          <CheckCircle className="w-8 h-8 text-emerald-500" />
+        </div>
+        <h3 className="text-2xl font-bold text-foreground mb-2">Quiz Attempt Recorded</h3>
+        <p className="text-muted-foreground mb-6">
+          You previously scored <strong className="text-primary font-bold">{attempt.score} / {attempt.totalQuestions}</strong> on this quiz.
+        </p>
+        <Button onClick={resetQuiz} variant="secondary" className="px-6">
+          Retake Quiz
+        </Button>
+      </div>
+    );
+  }
+
+  const currentQ = questions[currentIndex];
+  const answeredCount = Object.keys(answers).length;
+  const currentResult = results?.results.find((r) => r.question_id === currentQ?.id);
+
+  return (
+    <div className="w-full py-6 bg-surface-2/40 border border-border/60 rounded-3xl p-6 md:p-8 shadow-xs">
+      {/* Header with Title & Live Stats */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-6 border-b border-border/60">
+        <div className="flex items-center gap-3">
+          <div className="p-2.5 bg-primary/10 rounded-xl border border-primary/20">
+            <Brain className="w-6 h-6 text-primary" />
+          </div>
+          <div>
+            <h3 className="text-xl font-bold text-foreground">AI Knowledge Check</h3>
+            <p className="text-xs text-muted-foreground">Lesson Assessment</p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3">
+          {!results ? (
+            <div className="flex items-center gap-2 bg-background border border-border px-3.5 py-1.5 rounded-full text-xs font-medium text-foreground">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse" />
+              <span>Answered: <strong className="text-primary">{answeredCount}</strong> / {questions.length}</span>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/30 px-4 py-1.5 rounded-full text-emerald-500 font-bold text-sm">
+              <CheckCircle className="w-4 h-4" />
+              <span>Score: {results.score} / {results.total_questions} ({results.percentage}%)</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Progress Bar */}
+      <div className="w-full bg-background/80 rounded-full h-2 mb-6 overflow-hidden border border-border/40">
+        <div 
+          className="bg-primary h-full transition-all duration-300 ease-out rounded-full"
+          style={{ width: `${((currentIndex + 1) / questions.length) * 100}%` }}
+        />
+      </div>
+
+      {/* Question Card */}
+      {currentQ && (
+        <AnimatePresence mode="wait">
+          <motion.div 
+            key={currentQ.id}
+            initial={{ opacity: 0, x: 15 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={{ opacity: 0, x: -15 }}
+            transition={{ duration: 0.2 }}
+            className="bg-background rounded-2xl p-6 md:p-8 border border-border"
+          >
+            {/* Question Card Header */}
+            <div className="flex items-center justify-between gap-4 mb-4">
+              <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground px-2.5 py-1 rounded-md bg-surface-2 border border-border/40">
+                Question {currentIndex + 1} of {questions.length}
+              </span>
+              <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 capitalize">
+                {currentQ.question_type === "true_false" ? "True / False" : "Multiple Choice"}
+              </span>
+            </div>
+
+            <h4 className="text-lg md:text-xl font-semibold text-foreground leading-relaxed mb-6">
+              {currentQ.question}
+            </h4>
+
+            {/* Options List */}
+            <div className="space-y-3 mb-6">
+              {currentQ.options.map((opt, optIdx) => {
+                const isSelected = answers[currentQ.id] === optIdx;
+                const optionLetters = ["A", "B", "C", "D"];
+                
+                let borderClass = isSelected 
+                  ? "border-primary bg-primary/10 ring-1 ring-primary/30" 
+                  : "border-border/80 hover:border-primary/50 hover:bg-surface-2/60 bg-background";
+                let icon = null;
+
+                if (results && currentResult) {
+                  const isCorrectOption = currentResult.correct_answer === optIdx;
+                  const isSelectedOption = currentResult.selected_index === optIdx;
+
+                  if (isCorrectOption) {
+                    borderClass = "border-emerald-500 bg-emerald-500/10 text-emerald-600 font-medium";
+                    icon = <CheckCircle className="w-5 h-5 text-emerald-500 shrink-0" />;
+                  } else if (isSelectedOption) {
+                    borderClass = "border-red-500 bg-red-500/10 text-red-600";
+                    icon = <XCircle className="w-5 h-5 text-red-500 shrink-0" />;
+                  } else {
+                    borderClass = "border-border/40 bg-background/40 opacity-40";
+                  }
+                }
+
+                return (
+                  <button
+                    key={optIdx}
+                    disabled={!!results}
+                    onClick={() => {
+                      setAnswers(prev => ({ ...prev, [currentQ.id]: optIdx }));
+                      if (!results && currentIndex < questions.length - 1) {
+                        setTimeout(() => {
+                          setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1));
+                        }, 250);
+                      }
+                    }}
+                    className={`w-full flex items-center justify-between p-4 rounded-xl border transition-all text-left group cursor-pointer ${borderClass}`}
+                  >
+                    <div className="flex items-center gap-3">
+                      <span className={`w-7 h-7 rounded-lg flex items-center justify-center text-xs font-bold border shrink-0 transition-colors ${
+                        isSelected 
+                          ? "bg-primary text-white border-primary" 
+                          : "bg-surface-2 border-border text-muted-foreground group-hover:border-primary/40 group-hover:text-foreground"
+                      }`}>
+                        {currentQ.question_type === "true_false" ? (optIdx === 0 ? "T" : "F") : optionLetters[optIdx] || optIdx + 1}
+                      </span>
+                      <span className="text-sm md:text-base text-foreground font-medium">{opt}</span>
+                    </div>
+                    {icon}
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Explanation box after evaluation */}
+            {currentResult && (
+              <div className={`p-4 rounded-xl border text-sm ${
+                currentResult.is_correct 
+                  ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-700 dark:text-emerald-300" 
+                  : "bg-red-500/10 border-red-500/20 text-red-700 dark:text-red-300"
+              }`}>
+                <p className="font-semibold mb-1 flex items-center gap-1.5">
+                  {currentResult.is_correct ? <CheckCircle className="w-4 h-4 text-emerald-500 inline" /> : <XCircle className="w-4 h-4 text-red-500 inline" />}
+                  {currentResult.is_correct ? "Correct!" : "Incorrect"}
+                </p>
+                <p className="text-foreground/90 leading-relaxed"><strong className="text-foreground">Explanation:</strong> {currentResult.explanation}</p>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
+      )}
+
+      {/* Footer Navigation Bar */}
+      <div className="mt-6 flex items-center justify-between gap-4 pt-4 border-t border-border/60">
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={currentIndex === 0}
+          onClick={() => setCurrentIndex(prev => Math.max(0, prev - 1))}
+          className="px-4"
+        >
+          <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+        </Button>
+
+        <div className="flex items-center gap-2">
+          {questions.map((_, qIdx) => {
+            const isQAnswered = answers[questions[qIdx].id] !== undefined;
+            const isCurrent = qIdx === currentIndex;
+            return (
+              <button
+                key={qIdx}
+                onClick={() => setCurrentIndex(qIdx)}
+                className={`w-2.5 h-2.5 rounded-full transition-all cursor-pointer ${
+                  isCurrent 
+                    ? "w-6 bg-primary" 
+                    : isQAnswered 
+                    ? "bg-primary/40" 
+                    : "bg-border hover:bg-muted-foreground/30"
+                }`}
+                title={`Question ${qIdx + 1}`}
+              />
+            );
+          })}
+        </div>
+
+        {currentIndex < questions.length - 1 ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={() => setCurrentIndex(prev => Math.min(questions.length - 1, prev + 1))}
+            className="px-4"
+          >
+            Next <ChevronRight className="w-4 h-4 ml-1" />
+          </Button>
+        ) : !results ? (
+          <Button
+            variant="primary"
+            size="sm"
+            disabled={evaluating || answeredCount < questions.length}
+            onClick={handleSubmit}
+            className="px-5 shadow-xs"
+          >
+            {evaluating ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <Sparkles className="w-4 h-4 mr-2" />}
+            Submit Quiz
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={resetQuiz}
+            className="px-4"
+          >
+            Retake Quiz
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
 
 function LessonContent({
   lesson,
@@ -1885,6 +2223,13 @@ function LessonContent({
                 />
               </div>
             )}
+            <div className="border-t border-border pt-8">
+              <AIQuizSection 
+                lessonId={lesson.id} 
+                generatedQuiz={lesson.generatedQuiz} 
+                quizAttempt={lesson.quizAttempt} 
+              />
+            </div>
 
             <div className="border-t border-border pt-8">
               <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
@@ -2186,6 +2531,12 @@ export default function CurriculumPage() {
         })),
       };
     });
+    setCurrentLesson((prev) => {
+      if (prev && prev.id === lessonId) {
+        return { ...prev, completed };
+      }
+      return prev;
+    });
     try {
       await api.updateLessonCompletion(lessonId, completed);
     } catch (err) {
@@ -2205,8 +2556,13 @@ export default function CurriculumPage() {
           })),
         };
       });
+      setCurrentLesson((prev) => {
+        if (prev && prev.id === lessonId) {
+          return { ...prev, completed: !completed };
+        }
+        return prev;
+      });
     }
-  
   };
 
   if (authLoading || isLoading) {
