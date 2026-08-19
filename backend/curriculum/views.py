@@ -486,6 +486,11 @@ def search_index(request, cohort_slug):
                             'type': 'notes',
                             'title': note.title,
                             'lessonId': lesson.id,
+                            'moduleId': module.id,
+                            'moduleTitle': module.title,
+                            'cohortSlug': cohort.slug,
+                        })
+
     return Response({'items': items})
 
 
