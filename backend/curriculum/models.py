@@ -403,6 +403,25 @@ class VideoNote(models.Model):
 
     def __str__(self):
         return f"Note by {self.user} at {self.timestamp:.0f}s on {self.lesson.title}"
+class Flashcard(models.Model):
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.CASCADE,
+        related_name='flashcards'
+    )
+    lesson = models.ForeignKey(Lesson, on_delete=models.CASCADE, related_name='flashcards')
+    front = models.TextField(help_text="The question, concept, or term")
+    back = models.TextField(help_text="The answer or definition")
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'created_at']
+
+    def __str__(self):
+        return f"Flashcard for {self.lesson.title}: {self.front[:50]}"
+
+
 # ==============================================================================
 # AI QUIZ GENERATOR MODELS
 # ==============================================================================

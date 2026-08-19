@@ -1106,6 +1106,15 @@ export const api = {
       // Fail silently for background sync
     }
   },
+  async generateFlashcards(lessonId: number): Promise<{ flashcards: Flashcard[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ flashcards: Flashcard[] }>(`/api/curriculum/lessons/${lessonId}/generate-flashcards`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
   /**
    * Triggers AI quiz generation for a specific lesson or returns existing quiz.
    * Answers/explanations remain hidden on backend until student submits.
@@ -1176,6 +1185,13 @@ export interface CurriculumMCQ {
   explanation?: string;
 }
 
+export interface Flashcard {
+  id: number;
+  front: string;
+  back: string;
+  order: number;
+}
+
 export interface GeneratedQuizQuestion {
   id: number;
   question: string;
@@ -1203,6 +1219,7 @@ export interface QuizEvaluationResult {
     explanation: string;
   }[];
 }
+
 export interface CurriculumLesson {
   id: number;
   title: string;
@@ -1218,6 +1235,7 @@ export interface CurriculumLesson {
   notes?: CurriculumNotes[];
   mcqs?: CurriculumMCQ[];
   embeds?: CurriculumEmbed[];
+  flashcards?: Flashcard[];
   generatedQuiz?: GeneratedQuizQuestion[];
   quizAttempt?: GeneratedQuizAttempt | null;
 }

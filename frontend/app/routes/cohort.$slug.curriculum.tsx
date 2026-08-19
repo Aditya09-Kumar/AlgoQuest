@@ -13,6 +13,7 @@ import {
   type VideoNote,
   type LessonPost,
   type LessonReply,
+  type Flashcard,
   type GeneratedQuizQuestion,
   type GeneratedQuizAttempt,
   type QuizEvaluationResult,
@@ -1948,6 +1949,137 @@ function AIQuizSection({
   );
 }
 
+function FlashcardsViewer({ lesson }: { lesson: CurriculumLesson }) {
+  const [flashcards, setFlashcards] = useState<Flashcard[]>(lesson.flashcards || []);
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleGenerate = async () => {
+    setIsGenerating(true);
+    setError(null);
+    try {
+      const res = await api.generateFlashcards(lesson.id);
+      setFlashcards(res.flashcards);
+      setCurrentIndex(0);
+      setIsFlipped(false);
+    } catch (err: any) {
+      setError(err.message || "Failed to generate flashcards");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  if (flashcards.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center py-12 px-4 bg-surface-1 rounded-xl border border-border">
+        <h3 className="text-lg font-semibold text-foreground mb-2 flex items-center gap-2">
+          <Sparkles className="w-5 h-5 text-primary" /> AI Flashcards
+        </h3>
+        <p className="text-sm text-muted mb-6 text-center max-w-md">
+          Generate interactive flashcards from this lesson's content to test your knowledge and reinforce key concepts.
+        </p>
+        {error && <p className="text-red-500 text-sm mb-4">{error}</p>}
+        <Button onClick={handleGenerate} disabled={isGenerating} variant="primary" className="glow-primary">
+          {isGenerating ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" /> Generating...
+            </>
+          ) : (
+            <>
+              <Sparkles className="w-4 h-4 mr-2" /> Generate Flashcards
+            </>
+          )}
+        </Button>
+      </div>
+    );
+  }
+
+  const currentCard = flashcards[currentIndex];
+
+  return (
+    <div className="flex flex-col items-center py-6">
+      <h3 className="text-lg font-semibold text-foreground mb-6 w-full flex items-center gap-2">
+        <Sparkles className="w-5 h-5 text-primary" /> Flashcards ({currentIndex + 1}/{flashcards.length})
+      </h3>
+      
+      {/* 3D Flip Card */}
+      <div 
+        className="relative w-full max-w-2xl aspect-[3/2] cursor-pointer"
+        style={{ perspective: "1000px" }}
+        onClick={() => setIsFlipped(!isFlipped)}
+      >
+        <motion.div
+          className="w-full h-full relative"
+          style={{ transformStyle: "preserve-3d" }}
+          animate={{ rotateX: isFlipped ? 180 : 0 }}
+          transition={{ type: "spring", stiffness: 260, damping: 20 }}
+        >
+          {/* Front */}
+          <div 
+            className="absolute inset-0 flex flex-col items-center justify-center p-8 rounded-2xl bg-gradient-to-br from-surface-1 to-background border border-primary/20 shadow-2xl shadow-black/40 hover:border-primary/40 transition-all duration-300 group"
+            style={{ backfaceVisibility: "hidden" }}
+          >
+            <span className="absolute top-6 left-6 text-xs font-bold text-primary/80 uppercase tracking-widest flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-primary/80 animate-pulse"></span> Concept
+            </span>
+            <p className="text-2xl md:text-3xl text-foreground text-center font-bold tracking-tight leading-relaxed px-4">
+              {currentCard.front}
+            </p>
+            <span className="absolute bottom-6 text-xs text-muted-foreground font-medium flex items-center gap-1 group-hover:text-primary/70 transition-colors duration-300">
+              Click to reveal <ChevronRight className="w-3 h-3" />
+            </span>
+          </div>
+
+          {/* Back */}
+          <div 
+            className="absolute inset-0 flex flex-col items-center p-8 pt-16 pb-12 rounded-2xl bg-gradient-to-tl from-primary/10 via-background to-background border border-primary/30 shadow-2xl shadow-primary/10 overflow-y-auto hover:border-primary/50 transition-colors duration-300 group" 
+            style={{ backfaceVisibility: "hidden", transform: "rotateX(180deg)" }}
+          >
+            <span className="absolute top-6 left-6 text-xs font-bold text-primary uppercase tracking-widest flex items-center gap-2">
+              <Sparkles className="w-3 h-3" /> Explanation
+            </span>
+            <div className="w-full flex-1 flex flex-col justify-center text-lg md:text-xl text-foreground/90 text-left leading-relaxed">
+              <ul className="space-y-4">
+                {currentCard.back.replace(/([.!?])\s*(-\s)/g, "$1\n$2").split('\n').map((line, i) => {
+                  const trimmed = line.trim();
+                  if (!trimmed) return null;
+                  if (trimmed.startsWith('-')) {
+                    return <li key={i} className="ml-6 list-disc pl-2 marker:text-primary/70">{trimmed.substring(1).trim()}</li>;
+                  }
+                  return <p key={i} className={i > 0 ? "mt-5" : ""}>{trimmed}</p>;
+                })}
+              </ul>
+            </div>
+            <span className="absolute bottom-6 text-xs text-muted-foreground font-medium group-hover:text-primary/70 transition-colors duration-300">
+              Click to flip back
+            </span>
+          </div>
+        </motion.div>
+      </div>
+
+      {/* Navigation */}
+      <div className="flex items-center gap-4 mt-8">
+        <Button 
+          variant="secondary" 
+          onClick={() => { setIsFlipped(false); setCurrentIndex(Math.max(0, currentIndex - 1)); }}
+          disabled={currentIndex === 0}
+        >
+          <ChevronLeft className="w-4 h-4 mr-1" /> Previous
+        </Button>
+        <Button 
+          variant="secondary" 
+          onClick={() => { setIsFlipped(false); setCurrentIndex(Math.min(flashcards.length - 1, currentIndex + 1)); }}
+          disabled={currentIndex === flashcards.length - 1}
+        >
+          Next <ChevronRight className="w-4 h-4 ml-1" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 function LessonContent({
   lesson,
   cohortSlug,
@@ -2229,6 +2361,10 @@ function LessonContent({
                 generatedQuiz={lesson.generatedQuiz} 
                 quizAttempt={lesson.quizAttempt} 
               />
+            </div>
+
+            <div className="border-t border-border pt-8">
+              <FlashcardsViewer lesson={lesson} />
             </div>
 
             <div className="border-t border-border pt-8">
