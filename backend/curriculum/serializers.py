@@ -1,6 +1,6 @@
 from datetime import timedelta
 from rest_framework import serializers
-from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply, Flashcard
+from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply, Flashcard, GeneratedQuizQuestion, GeneratedQuizAttempt
 from progress.models import LessonProgress
 
 
@@ -80,6 +80,31 @@ class FlashcardSerializer(serializers.ModelSerializer):
         fields = ('id', 'front', 'back', 'order')
 
 
+class GeneratedQuizQuestionSerializer(serializers.ModelSerializer):
+    """
+    Serializes quiz questions for initial student retrieval.
+    SECURITY DESIGN: Intentionally excludes `correct_answer` and `explanation`
+    so students cannot inspect API responses to cheat on the quiz!
+    """
+    questionType = serializers.CharField(source='question_type')
+
+    class Meta:
+        model = GeneratedQuizQuestion
+        fields = ('id', 'question', 'questionType', 'options', 'order')
+
+
+class GeneratedQuizAttemptSerializer(serializers.ModelSerializer):
+    """
+    Serializes past quiz attempt scores and attempt timestamps for display.
+    """
+    attemptedAt = serializers.DateTimeField(source='attempted_at')
+    totalQuestions = serializers.IntegerField(source='total_questions')
+
+    class Meta:
+        model = GeneratedQuizAttempt
+        fields = ('id', 'score', 'totalQuestions', 'attemptedAt')
+
+
 class LessonSerializer(serializers.ModelSerializer):
     lessonType = serializers.CharField(source='lesson_type')
     estimatedDurationSeconds = serializers.IntegerField(source='estimated_duration_seconds')
@@ -90,10 +115,12 @@ class LessonSerializer(serializers.ModelSerializer):
     mcqs = serializers.SerializerMethodField()
     embeds = serializers.SerializerMethodField()  
     flashcards = serializers.SerializerMethodField()
+    generatedQuiz = serializers.SerializerMethodField()
+    quizAttempt = serializers.SerializerMethodField()
      
     class Meta:
         model = Lesson
-        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds', 'flashcards')
+        fields = ('id', 'title', 'description', 'order', 'lessonType', 'isFreePreview', 'estimatedDurationSeconds', 'completed', 'video', 'notes', 'mcqs', 'embeds', 'flashcards', 'generatedQuiz', 'quizAttempt')
 
     def get_video(self, obj):
         if hasattr(obj, 'video'):
@@ -115,7 +142,22 @@ class LessonSerializer(serializers.ModelSerializer):
             return []
         flashcards = obj.flashcards.filter(user=request.user)
         return FlashcardSerializer(flashcards, many=True, context=self.context).data
-    
+
+    def get_generatedQuiz(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return []
+        questions = obj.generated_quiz_questions.filter(user=request.user)
+        return GeneratedQuizQuestionSerializer(questions, many=True, context=self.context).data
+
+    def get_quizAttempt(self, obj):
+        request = self.context.get("request")
+        if not request or not request.user.is_authenticated:
+            return None
+        attempt = obj.generated_quiz_attempts.filter(user=request.user).first()
+        if not attempt:
+            return None
+        return GeneratedQuizAttemptSerializer(attempt).data
     def get_completed(self, obj):
         request = self.context.get("request")
 

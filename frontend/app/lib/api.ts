@@ -1106,13 +1106,39 @@ export const api = {
       // Fail silently for background sync
     }
   },
-
   async generateFlashcards(lessonId: number): Promise<{ flashcards: Flashcard[] }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) throw new Error("Not authenticated");
     return apiFetch<{ flashcards: Flashcard[] }>(`/api/curriculum/lessons/${lessonId}/generate-flashcards`, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  /**
+   * Triggers AI quiz generation for a specific lesson or returns existing quiz.
+   * Answers/explanations remain hidden on backend until student submits.
+   */
+  async generateQuiz(lessonId: number): Promise<{ questions: GeneratedQuizQuestion[] }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<{ questions: GeneratedQuizQuestion[] }>(`/api/curriculum/lessons/${lessonId}/generate-quiz`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+    });
+  },
+
+  /**
+   * Submits selected answers to backend for evaluation.
+   * Returns final score, percentage, correct answer choices, and explanations.
+   */
+  async evaluateQuiz(lessonId: number, answers: { question_id: number; selected_index: number }[]): Promise<QuizEvaluationResult> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) throw new Error("Not authenticated");
+    return apiFetch<QuizEvaluationResult>(`/api/curriculum/lessons/${lessonId}/evaluate-quiz`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ answers }),
     });
   },
 };
@@ -1166,6 +1192,34 @@ export interface Flashcard {
   order: number;
 }
 
+export interface GeneratedQuizQuestion {
+  id: number;
+  question: string;
+  questionType: "mcq" | "true_false";
+  options: string[];
+  order: number;
+}
+
+export interface GeneratedQuizAttempt {
+  id: number;
+  score: number;
+  totalQuestions: number;
+  attemptedAt: string;
+}
+
+export interface QuizEvaluationResult {
+  score: number;
+  total_questions: number;
+  percentage: number;
+  results: {
+    question_id: number;
+    selected_index: number;
+    correct_answer: number;
+    is_correct: boolean;
+    explanation: string;
+  }[];
+}
+
 export interface CurriculumLesson {
   id: number;
   title: string;
@@ -1182,6 +1236,8 @@ export interface CurriculumLesson {
   mcqs?: CurriculumMCQ[];
   embeds?: CurriculumEmbed[];
   flashcards?: Flashcard[];
+  generatedQuiz?: GeneratedQuizQuestion[];
+  quizAttempt?: GeneratedQuizAttempt | null;
 }
 
 export interface CurriculumModule {
