@@ -2355,17 +2355,20 @@ function LessonContent({
                 />
               </div>
             )}
+            {/* AI Quiz Generator and AI Flashcards temporarily disabled: prod AI gateway
+                is unreliable (504s / malformed responses) — see backend/ai_gateway.
             <div className="border-t border-border pt-8">
-              <AIQuizSection 
-                lessonId={lesson.id} 
-                generatedQuiz={lesson.generatedQuiz} 
-                quizAttempt={lesson.quizAttempt} 
+              <AIQuizSection
+                lessonId={lesson.id}
+                generatedQuiz={lesson.generatedQuiz}
+                quizAttempt={lesson.quizAttempt}
               />
             </div>
 
             <div className="border-t border-border pt-8">
               <FlashcardsViewer lesson={lesson} />
             </div>
+            */}
 
             <div className="border-t border-border pt-8">
               <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />

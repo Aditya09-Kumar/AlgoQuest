@@ -518,8 +518,19 @@ def generate_flashcards(request, lesson_id):
     
     for mcq in lesson.mcqs.all():
         context_parts.append(f"MCQ Question: {mcq.question}\nAnswer Explanation: {mcq.explanation}")
-    
+
     context_text = "\n\n".join(context_parts)
+
+    has_real_content = bool(
+        (lesson.description and lesson.description.strip())
+        or lesson.notes.exists()
+        or lesson.mcqs.exists()
+    )
+    if not has_real_content:
+        return Response(
+            {'error': "This lesson doesn't have enough content yet to generate flashcards."},
+            status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
 
     system_prompt = (
         "You are an expert teaching assistant. Based on the lesson content provided below, "
@@ -656,7 +667,17 @@ def generate_quiz(request, lesson_id):
         context_text += f"Description: {lesson.description}\n"
     for note in lesson.notes.all():
         context_text += f"Notes Title: {note.title}\n"
-    
+
+    has_real_content = bool(
+        (lesson.description and lesson.description.strip())
+        or lesson.notes.exists()
+    )
+    if not has_real_content:
+        return Response(
+            {'error': "This lesson doesn't have enough content yet to generate a quiz."},
+            status=status.HTTP_422_UNPROCESSABLE_ENTITY,
+        )
+
     # 3. Call AI Gateway
     system_prompt = (
         "You are an expert AI teaching assistant. Your task is to generate exactly 10 quiz questions "
