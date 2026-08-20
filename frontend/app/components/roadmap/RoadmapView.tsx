@@ -10,6 +10,7 @@ import {
 } from "~/lib/roadmap";
 import { RoadmapTimeline } from "~/components/roadmap/RoadmapTimeline";
 import { ModuleDetailsPanel } from "~/components/roadmap/ModuleDetailsPanel";
+import { RoadmapMobileDrawer } from "~/components/roadmap/RoadmapMobileDrawer";
 
 interface RoadmapViewProps {
   /** The curriculum route already redirects unenrolled users away before this
@@ -44,48 +45,11 @@ export function RoadmapView({ curriculum, onSelectLesson, onBackToLesson }: Road
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* ── Hero ── */}
-      <div className="rounded-2xl border border-border bg-surface-1 px-6 sm:px-8 py-7 mb-8">
-        <div className="flex items-center gap-2 mb-1">
-          <MapIcon className="w-5 h-5 text-primary" />
-          <span className="text-xs font-bold text-primary uppercase tracking-widest">
-            Learning Journey
-          </span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground mb-6">
-          {curriculum.cohort.name}
-        </h1>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-5">
-          <div>
-            <p className="text-xs text-muted mb-1">Overall Progress</p>
-            <p className="text-2xl font-bold text-primary">{progress.percent}%</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted mb-1">Current Module</p>
-            <p className="text-sm sm:text-base font-semibold text-foreground truncate">
-              {currentModule?.title ?? "—"}
-            </p>
-          </div>
-          <div className="col-span-2 sm:col-span-1">
-            <p className="text-xs text-muted mb-1">Lessons Completed</p>
-            <p className="text-sm sm:text-base font-semibold text-foreground">
-              {progress.completedLessons} / {progress.totalLessons}
-            </p>
-          </div>
-        </div>
-
-        <div className="w-full bg-surface-2 rounded-full h-2">
-          <div
-            className="h-full bg-primary rounded-full transition-all duration-500"
-            style={{ width: `${Math.min(progress.percent, 100)}%` }}
-          />
-        </div>
-      </div>
-
-      {/* ── Path + selected module details ── */}
-      <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
+    <div className="max-w-screen-2xl mx-auto pb-24 lg:pb-0">
+      {/* Roadmap is the hero content itself — no summary header above it.
+          The same progress/current-module numbers live in the timeline
+          (per-node status) and details panel, so nothing here is lost. */}
+      <div className="grid grid-cols-1 lg:grid-cols-[7fr_3fr] gap-10 items-start">
         <RoadmapTimeline
           modules={getSortedModules(curriculum)}
           currentModuleId={currentModule?.id ?? null}
@@ -93,9 +57,12 @@ export function RoadmapView({ curriculum, onSelectLesson, onBackToLesson }: Road
           onSelectModule={setSelectedModuleId}
         />
 
-        <div className="lg:sticky lg:top-6">
+        {/* Desktop only — below lg, the mobile bottom drawer takes over
+            (RoadmapMobileDrawer, portaled). No stacking under the timeline. */}
+        <div className="hidden lg:block lg:sticky lg:top-6">
           <ModuleDetailsPanel
             module={selectedModule}
+            currentModuleId={currentModule?.id ?? null}
             nextLesson={nextLesson}
             isCourseComplete={isCourseComplete}
             onSelectLesson={onSelectLesson}
@@ -103,6 +70,15 @@ export function RoadmapView({ curriculum, onSelectLesson, onBackToLesson }: Road
           />
         </div>
       </div>
+
+      <RoadmapMobileDrawer
+        module={selectedModule}
+        currentModuleId={currentModule?.id ?? null}
+        nextLesson={nextLesson}
+        isCourseComplete={isCourseComplete}
+        onSelectLesson={onSelectLesson}
+        onBackToLesson={onBackToLesson}
+      />
     </div>
   );
 }

@@ -1,10 +1,14 @@
 import { ArrowRight, CheckCircle, PlayCircle, Circle } from "lucide-react";
 import type { CurriculumModule, CurriculumLesson } from "~/lib/api";
 import { getModuleStatus, getModuleProgress, isLessonComplete } from "~/lib/roadmap";
-import { MODULE_STATUS_META } from "~/lib/roadmapStatus";
+import { MODULE_STATUS_META, getDisplayStatus } from "~/lib/roadmapStatus";
 
 interface ModuleDetailsPanelProps {
   module: CurriculumModule | null;
+  /** Same four-state badge the timeline nodes use — needed to tell whether
+   *  `module` is the learner's current module, since a module's raw
+   *  completion status alone can't express that. */
+  currentModuleId: number | null;
   /** The learner's actual next incomplete lesson — never derived from `module`. */
   nextLesson: CurriculumLesson | null;
   isCourseComplete: boolean;
@@ -12,6 +16,11 @@ interface ModuleDetailsPanelProps {
   onSelectLesson: (lessonId: number) => void;
   /** Switches back to the lesson view without changing which lesson is loaded. */
   onBackToLesson: () => void;
+  /** "card" (default): standalone rounded card for the desktop right column.
+   *  "sheet": flush content padding only, no card chrome, for embedding
+   *  inside RoadmapMobileDrawer — which already supplies its own outer
+   *  rounded-t-2xl/border/background — so nothing renders doubled up. */
+  variant?: "card" | "sheet";
 }
 
 function LessonRow({
@@ -47,12 +56,17 @@ function LessonRow({
 
 export function ModuleDetailsPanel({
   module,
+  currentModuleId,
   nextLesson,
   isCourseComplete,
   onSelectLesson,
   onBackToLesson,
+  variant = "card",
 }: ModuleDetailsPanelProps) {
   if (!module) {
+    // The mobile drawer never mounts this with a null module (RoadmapMobileDrawer
+    // guards that itself), so "sheet" has no empty-state copy to show.
+    if (variant !== "card") return null;
     return (
       <div className="rounded-2xl border border-border bg-surface-1 px-6 py-10 text-center">
         <p className="text-sm text-muted">Select a module to see details.</p>
@@ -60,14 +74,14 @@ export function ModuleDetailsPanel({
     );
   }
 
-  const status = getModuleStatus(module);
+  const status = getDisplayStatus(getModuleStatus(module), module.id === currentModuleId);
   const { label, icon: StatusIcon, textClass } = MODULE_STATUS_META[status];
   const moduleProgress = getModuleProgress(module);
 
   const showContinueButton = isCourseComplete || nextLesson !== null;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+    <div className={variant === "card" ? "rounded-2xl border border-border bg-surface-1 px-6 py-6" : "px-5 py-5"}>
       {/* Header */}
       <div className="flex items-center gap-2 mb-1.5">
         <StatusIcon className={`w-4 h-4 shrink-0 ${textClass}`} />
