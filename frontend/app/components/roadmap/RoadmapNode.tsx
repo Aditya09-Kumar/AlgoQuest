@@ -14,11 +14,7 @@ interface RoadmapNodeProps {
   onSelect: () => void;
 }
 
-/**
- * A single milestone on the roadmap's straight axis: a compact circle
- * carrying only status (number/check + current glow), with title/progress
- * rendered beside it, not inside it — a milestone, not a card.
- */
+/** A milestone circle (status only) with title/progress beside it, not inside it. */
 export const RoadmapNode = forwardRef<HTMLButtonElement, RoadmapNodeProps>(
   function RoadmapNode({ module, status, index, isSelected, onSelect }, ref) {
     const meta = MODULE_STATUS_META[status];

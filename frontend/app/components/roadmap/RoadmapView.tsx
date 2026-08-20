@@ -13,12 +13,11 @@ import { ModuleDetailsPanel } from "~/components/roadmap/ModuleDetailsPanel";
 import { RoadmapMobileDrawer } from "~/components/roadmap/RoadmapMobileDrawer";
 
 interface RoadmapViewProps {
-  /** The curriculum route already redirects unenrolled users away before this
-   *  ever renders, so no isEnrolled check is needed here. */
+  /** Curriculum route already redirects unenrolled users, so no isEnrolled check here. */
   curriculum: CurriculumResponse;
-  /** Jumps to a lesson and switches the page back to the lesson view. */
+  /** Jumps to a lesson and switches back to the lesson view. */
   onSelectLesson: (lessonId: number) => void;
-  /** Switches back to the lesson view without changing which lesson is loaded. */
+  /** Switches back to the lesson view without changing the loaded lesson. */
   onBackToLesson: () => void;
 }
 
@@ -46,9 +45,7 @@ export function RoadmapView({ curriculum, onSelectLesson, onBackToLesson }: Road
 
   return (
     <div className="max-w-screen-2xl mx-auto pb-24 lg:pb-0">
-      {/* Roadmap is the hero content itself — no summary header above it.
-          The same progress/current-module numbers live in the timeline
-          (per-node status) and details panel, so nothing here is lost. */}
+      {/* Roadmap is the hero content — no summary header; those numbers live in the timeline/panel. */}
       <div className="grid grid-cols-1 lg:grid-cols-[7fr_3fr] gap-10 items-start">
         <RoadmapTimeline
           modules={getSortedModules(curriculum)}
@@ -57,8 +54,7 @@ export function RoadmapView({ curriculum, onSelectLesson, onBackToLesson }: Road
           onSelectModule={setSelectedModuleId}
         />
 
-        {/* Desktop only — below lg, the mobile bottom drawer takes over
-            (RoadmapMobileDrawer, portaled). No stacking under the timeline. */}
+        {/* Desktop only — mobile uses RoadmapMobileDrawer instead of stacking below lg. */}
         <div className="hidden lg:block lg:sticky lg:top-6">
           <ModuleDetailsPanel
             module={selectedModule}

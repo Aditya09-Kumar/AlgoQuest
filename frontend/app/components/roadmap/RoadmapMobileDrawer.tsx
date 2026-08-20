@@ -16,21 +16,7 @@ interface RoadmapMobileDrawerProps {
   onBackToLesson: () => void;
 }
 
-/**
- * Mobile-only bottom sheet for the selected module's details — the
- * lg:hidden counterpart to the desktop ModuleDetailsPanel column (which is
- * hidden below lg, see RoadmapView). Reuses ModuleDetailsPanel itself
- * ("sheet" variant) so lesson-list rendering, progress, and the Continue
- * Learning/Review Course CTA are never duplicated.
- *
- * Portaled to document.body: this lives deep inside the route's
- * <motion.main layout> wrapper, which applies a transient CSS transform
- * while animating (e.g. the sidebar disappearing on entry into Roadmap
- * view) — a `position: fixed` descendant would anchor to that transformed
- * box instead of the real viewport for the duration of that animation.
- * Portaling out of the subtree avoids that entirely, matching how a fixed
- * bottom sheet is expected to behave regardless of what's animating above it.
- */
+/** Mobile bottom sheet reusing ModuleDetailsPanel's "sheet" variant; portaled to document.body so fixed positioning survives the route's animating layout. */
 export function RoadmapMobileDrawer({
   module,
   currentModuleId,
@@ -45,10 +31,7 @@ export function RoadmapMobileDrawer({
 
   useEffect(() => setMounted(true), []);
 
-  // Stays collapsed on first paint (roadmap is the first thing seen), but
-  // auto-expands on every subsequent module change — i.e. a node tap —
-  // so "the drawer updates to that module" is visibly obvious, not a silent
-  // content swap behind a collapsed bar.
+  // Collapsed on first paint; auto-expands on later module changes (node taps) so the update is visible.
   useEffect(() => {
     if (isFirstModule.current) {
       isFirstModule.current = false;

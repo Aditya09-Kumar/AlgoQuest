@@ -2,29 +2,17 @@ import { useMemo } from "react";
 import { MODULE_STATUS_META, type DisplayStatus } from "~/lib/roadmapStatus";
 
 interface RoadmapConnectorProps {
-  /** One status per node, in path order — segment i's color/dash comes
-   *  from statuses[i], the node the segment leaves from. */
+  /** One status per node, in path order — segment i's color/dash comes from statuses[i]. */
   statuses: DisplayStatus[];
-  /** Horizontal bow per segment, in this connector's own normalized 0-100
-   *  coordinate space. 0 draws a straight spine (mobile); >0 draws the
-   *  alternating S-curve (desktop). */
+  /** Horizontal bow per segment, normalized 0-100; 0 = straight spine, >0 = S-curve. */
   amplitude: number;
-  /** Where the node column's true center sits, in the same normalized
-   *  0-100 space — the caller's wrapping element determines what real
-   *  pixel position this maps to. Defaults to 50 (mid-box) for a
-   *  connector meant to span a box already centered on the node. */
+  /** Node column's center in the same 0-100 space; caller's wrapper maps it to real pixels. */
   centerX?: number;
 }
 
 const ROW = 100;
 
-/**
- * One cubic-bezier segment per pair of adjacent nodes, all anchored at
- * `centerX` — matching the fixed single-axis node column — and bowing to
- * alternating sides between nodes for the S-curve look. Normalized
- * 100-wide coordinate space, stretched via preserveAspectRatio="none" to
- * the real rendered height, so this never measures actual DOM positions.
- */
+/** Cubic-bezier segments anchored at centerX, alternating bow sides, in a normalized 100-wide space. */
 function buildSegments(count: number, amplitude: number, centerX: number): string[] {
   const segments: string[] = [];
   for (let i = 0; i < count - 1; i++) {

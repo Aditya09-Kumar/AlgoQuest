@@ -2803,7 +2803,7 @@ export default function CurriculumPage() {
         </button>
       )}
 
-      {/* Mobile Sidebar Overlay — also hidden for the full-page Roadmap view */}
+      {/* Mobile Sidebar Overlay — hidden in Roadmap view */}
       {mobileSidebarOpen && activeView !== "roadmap" && (
         <div className="fixed inset-0 z-50 lg:hidden">
           {/* Backdrop */}
@@ -2840,7 +2840,7 @@ export default function CurriculumPage() {
 
       {/* Main Layout */}
       <motion.div layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar — hidden for the full-page Roadmap view, and slides away while Focus Mode is on */}
+        {/* Desktop Sidebar — hidden in Roadmap view, slides away in Focus Mode */}
         <AnimatePresence initial={false}>
           {!focusMode && activeView !== "roadmap" && (
             <motion.aside

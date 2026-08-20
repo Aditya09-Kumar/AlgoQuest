@@ -5,21 +5,16 @@ import { MODULE_STATUS_META, getDisplayStatus } from "~/lib/roadmapStatus";
 
 interface ModuleDetailsPanelProps {
   module: CurriculumModule | null;
-  /** Same four-state badge the timeline nodes use — needed to tell whether
-   *  `module` is the learner's current module, since a module's raw
-   *  completion status alone can't express that. */
+  /** Needed to resolve the four-state badge (raw status + current-ness). */
   currentModuleId: number | null;
-  /** The learner's actual next incomplete lesson — never derived from `module`. */
+  /** Learner's next incomplete lesson — not derived from `module`. */
   nextLesson: CurriculumLesson | null;
   isCourseComplete: boolean;
-  /** Jumps straight to a lesson and switches the page back to the lesson view. */
+  /** Jumps to a lesson and switches back to the lesson view. */
   onSelectLesson: (lessonId: number) => void;
-  /** Switches back to the lesson view without changing which lesson is loaded. */
+  /** Switches back to the lesson view without changing the loaded lesson. */
   onBackToLesson: () => void;
-  /** "card" (default): standalone rounded card for the desktop right column.
-   *  "sheet": flush content padding only, no card chrome, for embedding
-   *  inside RoadmapMobileDrawer — which already supplies its own outer
-   *  rounded-t-2xl/border/background — so nothing renders doubled up. */
+  /** "card": desktop card chrome. "sheet": flush padding for the mobile drawer. */
   variant?: "card" | "sheet";
 }
 
@@ -64,8 +59,7 @@ export function ModuleDetailsPanel({
   variant = "card",
 }: ModuleDetailsPanelProps) {
   if (!module) {
-    // The mobile drawer never mounts this with a null module (RoadmapMobileDrawer
-    // guards that itself), so "sheet" has no empty-state copy to show.
+    // RoadmapMobileDrawer never passes a null module, so "sheet" needs no empty-state copy.
     if (variant !== "card") return null;
     return (
       <div className="rounded-2xl border border-border bg-surface-1 px-6 py-10 text-center">
