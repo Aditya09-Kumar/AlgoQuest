@@ -518,41 +518,44 @@ export default function KnowledgeBasePage() {
         <div className="flex items-center gap-1 px-4 h-10">
           <Link
             to={`/cohort/${slug}/hub`}
-            className="hidden sm:flex items-center gap-1 text-sm text-muted hover:text-foreground transition-colors mr-2"
+            className="hidden sm:flex items-center gap-1 text-sm text-muted hover:text-foreground transition-colors mr-2 focus:outline-none focus:ring-2 focus:ring-primary/50 rounded-md"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Back to Hub
           </Link>
           <div className="hidden sm:block w-px h-4 bg-border mx-1" />
-          <Link
-            to={`/cohort/${slug}/curriculum`}
-            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
-          >
-            Course
-          </Link>
-          <Link
-            to={`/cohort/${slug}/curriculum?view=roadmap`}
-            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
-          >
-            Roadmap
-          </Link>
-          <Link
-            to={`/cohort/${slug}/bookmarks`}
-            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
-          >
-            Bookmarks
-          </Link>
-          <button className="px-3 py-1 text-sm font-medium bg-surface-2 text-foreground rounded-md border border-border">
-            Knowledge Base
-          </button>
-          <button
-            onClick={() =>
-              (window.location.href = `/cohort/${slug}/leaderboard`)
-            }
-            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
-          >
-            Leaderboard
-          </button>
+          {/* Course-through-Leaderboard group — pushed to the right via ml-auto */}
+          <div className="flex items-center gap-1 sm:ml-auto">
+            <Link
+              to={`/cohort/${slug}/curriculum`}
+              className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              Course
+            </Link>
+            <Link
+              to={`/cohort/${slug}/curriculum?view=roadmap`}
+              className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              Roadmap
+            </Link>
+            <Link
+              to={`/cohort/${slug}/bookmarks`}
+              className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              Bookmarks
+            </Link>
+            <span className="px-3 py-1 text-sm font-medium bg-surface-2 text-foreground rounded-md border border-border">
+              Knowledge Base
+            </span>
+            <button
+              onClick={() =>
+                (window.location.href = `/cohort/${slug}/leaderboard`)
+              }
+              className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              Leaderboard
+            </button>
+          </div>
         </div>
       </div>
 

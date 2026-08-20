@@ -397,7 +397,7 @@ function TopNav({
         <nav className="flex items-center gap-1 flex-1">
           <Link
             to={`/cohort/${slug}/hub`}
-            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
+            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Back to Hub
@@ -405,51 +405,54 @@ function TopNav({
 
           <span className="hidden sm:block text-border mx-1">|</span>
 
-          {/* Course / Roadmap switch content in place — no navigation */}
-          <button
-            type="button"
-            onClick={() => onChangeView("lesson")}
-            className={`${tabBase} px-3 py-1.5 ${activeView === "lesson" ? tabActive : tabInactive}`}
-          >
-            Course
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeView("roadmap")}
-            className={`${tabBase} px-3 py-1.5 ${activeView === "roadmap" ? tabActive : tabInactive}`}
-          >
-            Roadmap
-          </button>
+          {/* Course-through-Focus-Mode group — pushed to the right via ml-auto.
+              Course/Roadmap switch content in place, no navigation. */}
+          <div className="flex items-center gap-1 sm:ml-auto">
+            <button
+              type="button"
+              onClick={() => onChangeView("lesson")}
+              className={`${tabBase} px-3 py-1.5 ${activeView === "lesson" ? tabActive : tabInactive} rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Course
+            </button>
+            <button
+              type="button"
+              onClick={() => onChangeView("roadmap")}
+              className={`${tabBase} px-3 py-1.5 ${activeView === "roadmap" ? tabActive : tabInactive} rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Roadmap
+            </button>
 
-          <Link
-            to={`/cohort/${slug}/bookmarks`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Bookmarks
-          </Link>
+            <Link
+              to={`/cohort/${slug}/bookmarks`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Bookmarks
+            </Link>
 
-          <Link
-            to={`/cohort/${slug}/knowledge-base`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Knowledge Base
-          </Link>
+            <Link
+              to={`/cohort/${slug}/knowledge-base`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Knowledge Base
+            </Link>
 
-          <Link
-            to={`/cohort/${slug}/leaderboard`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Leaderboard
-          </Link>
+            <Link
+              to={`/cohort/${slug}/leaderboard`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Leaderboard
+            </Link>
 
-          <button
-            onClick={onToggleFocusMode}
-            aria-label="Enter focus mode"
-            title="Focus mode"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <Lightbulb className="w-4 h-4" />
-          </button>
+            <button
+              onClick={onToggleFocusMode}
+              aria-label="Enter focus mode"
+              title="Focus mode"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+            >
+              <Lightbulb className="w-4 h-4" />
+            </button>
+          </div>
         </nav>
       </div>
     </header>

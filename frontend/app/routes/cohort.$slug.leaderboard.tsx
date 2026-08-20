@@ -176,16 +176,12 @@ function TopNav({
       </header>
 
       <div className="w-full px-4 h-12 flex items-center gap-4">
-        {/* Logo */}
-         <div className="bg-surface-1 border-b border-border">
-      </div>
-
         {/* Center nav */}
         <nav className="flex items-center gap-1 flex-1">
           {/* Back to Hub — hidden on mobile */}
           <Link
             to={`/cohort/${slug}/hub`}
-            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
+            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
           >
             <ChevronLeft className="w-3.5 h-3.5" />
             Back to Hub
@@ -194,38 +190,41 @@ function TopNav({
           {/* Divider */}
           <span className="hidden sm:block text-border mx-1">|</span>
 
-          <Link
-            to={`/cohort/${slug}/curriculum`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Course
-          </Link>
+          {/* Course-through-Leaderboard group — pushed to the right via ml-auto */}
+          <div className="flex items-center gap-1 sm:ml-auto">
+            <Link
+              to={`/cohort/${slug}/curriculum`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Course
+            </Link>
 
-          <Link
-            to={`/cohort/${slug}/curriculum?view=roadmap`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Roadmap
-          </Link>
+            <Link
+              to={`/cohort/${slug}/curriculum?view=roadmap`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Roadmap
+            </Link>
 
-          <Link
-            to={`/cohort/${slug}/bookmarks`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Bookmarks
-          </Link>
+            <Link
+              to={`/cohort/${slug}/bookmarks`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Bookmarks
+            </Link>
 
-          <Link
-            to={`/cohort/${slug}/knowledge-base`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Knowledge Base
-          </Link>
+            <Link
+              to={`/cohort/${slug}/knowledge-base`}
+              className={`${tabBase} ${tabInactive} px-3 py-1.5 rounded-md focus:outline-none focus:ring-2 focus:ring-primary/50`}
+            >
+              Knowledge Base
+            </Link>
 
-          {/* Active: Leaderboard */}
-          <span className={`${tabBase} ${tabActive}`}>
-            Leaderboard
-          </span>
+            {/* Active: Leaderboard */}
+            <span className={`${tabBase} ${tabActive}`}>
+              Leaderboard
+            </span>
+          </div>
         </nav>
         </div>  
     </header>
