@@ -531,6 +531,12 @@ export default function KnowledgeBasePage() {
             Course
           </Link>
           <Link
+            to={`/cohort/${slug}/curriculum?view=roadmap`}
+            className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
+          >
+            Roadmap
+          </Link>
+          <Link
             to={`/cohort/${slug}/bookmarks`}
             className="px-3 py-1 text-sm text-muted hover:text-foreground hover:bg-surface-2 rounded-md transition-colors"
           >

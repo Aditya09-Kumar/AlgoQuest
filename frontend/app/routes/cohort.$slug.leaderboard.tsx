@@ -202,6 +202,13 @@ function TopNav({
           </Link>
 
           <Link
+            to={`/cohort/${slug}/curriculum?view=roadmap`}
+            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
+          >
+            Roadmap
+          </Link>
+
+          <Link
             to={`/cohort/${slug}/bookmarks`}
             className={`${tabBase} ${tabInactive} px-3 py-1.5`}
           >
