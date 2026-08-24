@@ -2514,7 +2514,7 @@ export default function CurriculumPage() {
   const userName = user?.name ?? "Student";
   const userEmail = user?.email ?? "";
 
-  // Course/Roadmap are in-page view toggles (activeView), not navigation — rendered via pageControls, hidden from CohortPageNav's own list.
+  // Course/Roadmap/Focus are local activeView/Focus Mode controls, not navigation — hidden from CohortPageNav's own list and rendered via pageControls instead.
   const { base: viewTabBase, active: viewTabActive, inactive: viewTabInactive } = COHORT_TAB_CLASS;
 
   return (
@@ -2584,12 +2584,14 @@ export default function CurriculumPage() {
                     <span className="hidden sm:inline">Roadmap</span>
                   </button>
                   <button
+                    type="button"
                     onClick={() => setShowFocusModePrompt(true)}
                     aria-label="Focus Mode"
                     title="Focus Mode"
-                    className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    className={`${viewTabBase} ${viewTabInactive}`}
                   >
-                    <Lightbulb className="w-4 h-4" />
+                    <Lightbulb className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Focus</span>
                   </button>
                 </>
               }
