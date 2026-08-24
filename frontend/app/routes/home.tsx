@@ -560,7 +560,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           loop
           muted
           playsInline
-          className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-10' : 'opacity-30'}`}
+          className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-25' : 'opacity-30'}`}
         >
           <source
             src="https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4"
@@ -568,7 +568,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           />
         </video>
         {/* Overlay so text stays readable */}
-        <div className={`absolute inset-0 ${isLight ? 'bg-white/60' : 'bg-black/60'}`} />
+        <div className={`absolute inset-0 ${isLight ? 'bg-white/40' : 'bg-black/60'}`} />
       </div>
 
       <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl -translate-x-1/3 -translate-y-1/3 pointer-events-none" />
