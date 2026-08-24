@@ -15,7 +15,10 @@ MAX_TRANSCRIPT_CHARS = 20000
 
 
 class TranscriptFetchError(Exception):
-
+    """Raised when a caption fetch fails for a transient reason (network
+    error, rate limit) — as opposed to the video simply having no captions.
+    Callers should NOT cache this as "no transcript"; the same lesson should
+    be retried on a future request instead of being stuck permanently."""
 
 
 def is_youtube_url(url: str) -> bool:
