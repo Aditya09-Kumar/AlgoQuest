@@ -1799,7 +1799,7 @@ function AIQuizSection({
                 Question {currentIndex + 1} of {questions.length}
               </span>
               <span className="text-xs font-medium px-2.5 py-1 rounded-full bg-primary/10 text-primary border border-primary/20 capitalize">
-                {currentQ.question_type === "true_false" ? "True / False" : "Multiple Choice"}
+                {currentQ.questionType === "true_false" ? "True / False" : "Multiple Choice"}
               </span>
             </div>
 
@@ -1853,7 +1853,7 @@ function AIQuizSection({
                           ? "bg-primary text-white border-primary" 
                           : "bg-surface-2 border-border text-muted-foreground group-hover:border-primary/40 group-hover:text-foreground"
                       }`}>
-                        {currentQ.question_type === "true_false" ? (optIdx === 0 ? "T" : "F") : optionLetters[optIdx] || optIdx + 1}
+                        {currentQ.questionType === "true_false" ? (optIdx === 0 ? "T" : "F") : optionLetters[optIdx] || optIdx + 1}
                       </span>
                       <span className="text-sm md:text-base text-foreground font-medium">{opt}</span>
                     </div>
@@ -2355,8 +2355,6 @@ function LessonContent({
                 />
               </div>
             )}
-            {/* AI Quiz Generator and AI Flashcards temporarily disabled: prod AI gateway
-                is unreliable (504s / malformed responses) — see backend/ai_gateway.
             <div className="border-t border-border pt-8">
               <AIQuizSection
                 lessonId={lesson.id}
@@ -2368,7 +2366,6 @@ function LessonContent({
             <div className="border-t border-border pt-8">
               <FlashcardsViewer lesson={lesson} />
             </div>
-            */}
 
             <div className="border-t border-border pt-8">
               <LectureThread lessonId={lesson.id} cohortSlug={cohortSlug} />
