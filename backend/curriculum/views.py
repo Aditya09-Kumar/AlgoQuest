@@ -869,3 +869,42 @@ def evaluate_quiz(request, lesson_id):
         "percentage": round((score / total_questions) * 100) if total_questions > 0 else 0,
         "results": results
     })
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def sync_lesson_video_duration(request, cohort_slug, lesson_id):
+    try:
+        cohort = Cohort.objects.get(slug=cohort_slug, is_active=True)
+    except Cohort.DoesNotExist:
+        return Response({'error': 'Cohort not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    try:
+        lesson = Lesson.objects.get(id=lesson_id, module__cohort=cohort)
+    except Lesson.DoesNotExist:
+        return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    duration_seconds = request.data.get('duration_seconds')
+    try:
+        duration_seconds = int(duration_seconds)
+    except (TypeError, ValueError):
+        return Response({'error': 'duration_seconds must be a positive integer'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if duration_seconds <= 0:
+        return Response({'error': 'duration_seconds must be greater than 0'}, status=status.HTTP_400_BAD_REQUEST)
+
+    if hasattr(lesson, 'video') and lesson.video:
+        video = lesson.video
+        if video.duration_seconds != duration_seconds:
+            video.duration_seconds = duration_seconds
+            video.save()
+    else:
+        if lesson.estimated_duration_seconds != duration_seconds:
+            lesson.estimated_duration_seconds = duration_seconds
+            lesson.save(update_fields=['estimated_duration_seconds'])
+
+    return Response({
+        'lessonId': lesson.id,
+        'estimatedDurationSeconds': lesson.estimated_duration_seconds
+    })
+

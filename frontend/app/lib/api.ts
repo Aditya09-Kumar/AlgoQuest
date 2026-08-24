@@ -1141,6 +1141,16 @@ export const api = {
       body: JSON.stringify({ answers }),
     });
   },
+
+  async syncVideoDuration(cohortSlug: string, lessonId: number, durationSeconds: number): Promise<{ lessonId: number; estimatedDurationSeconds: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return { lessonId, estimatedDurationSeconds: durationSeconds };
+    return apiFetch<{ lessonId: number; estimatedDurationSeconds: number }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/sync-duration`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ duration_seconds: durationSeconds }),
+    });
+  },
 };
 
 

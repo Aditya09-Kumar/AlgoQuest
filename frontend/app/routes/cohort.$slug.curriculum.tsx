@@ -499,7 +499,10 @@ export interface VideoPlayerRef {
 const VideoPlayer = forwardRef<VideoPlayerRef, {
   videoUrl: string;
   thumbnailUrl?: string;
-}>(function VideoPlayer({ videoUrl, thumbnailUrl }, ref) {
+  cohortSlug?: string;
+  lessonId?: number;
+  currentDuration?: number;
+}>(function VideoPlayer({ videoUrl, thumbnailUrl, cohortSlug, lessonId, currentDuration }, ref) {
   const { user } = useAuth();
   const youtubeVideoId = extractYouTubeId(videoUrl);
   const ytContainerRef  = useRef<HTMLDivElement>(null);
@@ -572,7 +575,13 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
                              //   stays visible in fullscreen
         },
         events: {
-          onReady: () => setYtReady(true),
+          onReady: (event: any) => {
+            setYtReady(true);
+            const duration = event.target?.getDuration?.() ?? 0;
+            if (duration > 0 && cohortSlug && lessonId && Math.abs(duration - (currentDuration ?? 0)) > 5) {
+              api.syncVideoDuration(cohortSlug, lessonId, Math.round(duration)).catch(() => {});
+            }
+          },
           onStateChange: (event: any) => {
             // YT.PlayerState.ENDED === 0
             if (event.data === 0) setYtEnded(true);
@@ -2209,6 +2218,9 @@ function LessonContent({
             ref={playerRef}
             videoUrl={lesson.video.videoUrl}
             thumbnailUrl={lesson.video.thumbnailUrl}
+            cohortSlug={cohortSlug}
+            lessonId={lesson.id}
+            currentDuration={lesson.estimatedDurationSeconds}
           />
 
           {/* Meta row, inline note form, and notes panel — fade out together as one group */}
