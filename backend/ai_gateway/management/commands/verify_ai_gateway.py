@@ -3,27 +3,38 @@ from collections import Counter
 
 from django.core.management.base import BaseCommand, CommandError
 
-from ai_gateway.client import NimClient
+from ai_gateway.client import GroqClient, NimClient
 from ai_gateway.exceptions import AiGatewayError
-from ai_gateway.key_pool import get_pool
+from ai_gateway.key_pool import get_groq_pool, get_pool
+
+_PROVIDERS = {
+    'nim': (get_pool, NimClient),
+    'groq': (get_groq_pool, GroqClient),
+}
 
 
 class Command(BaseCommand):
-    help = "Smoke-test the NVIDIA NIM round-robin key pool with real API calls."
+    help = "Smoke-test an AI provider's round-robin key pool with real API calls."
 
     def add_arguments(self, parser):
         parser.add_argument('--count', type=int, default=10, help='Number of calls to make.')
-        parser.add_argument('--model', type=str, default=None, help='Override the default NIM model.')
+        parser.add_argument('--model', type=str, default=None, help='Override the provider default model.')
+        parser.add_argument(
+            '--provider', type=str, default='groq', choices=sorted(_PROVIDERS),
+            help='Which provider to test (default: groq).',
+        )
 
     def handle(self, *args, **options):
+        get_pool_fn, client_cls = _PROVIDERS[options['provider']]
+
         try:
-            pool = get_pool()
+            pool = get_pool_fn()
         except AiGatewayError as exc:
             raise CommandError(str(exc)) from exc
 
-        self.stdout.write(f"Pool has {pool.size} key(s) configured.\n")
+        self.stdout.write(f"{options['provider']} pool has {pool.size} key(s) configured.\n")
 
-        client = NimClient(pool=pool)
+        client = client_cls(pool=pool)
         usage = Counter()
         failures = 0
 

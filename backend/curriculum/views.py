@@ -12,8 +12,42 @@ from progress.models import DailyActivity
 from ai_gateway.services import generate_completion
 from ai_gateway.exceptions import AiGatewayError
 import json
+import logging
 from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply, Flashcard, GeneratedQuizQuestion, GeneratedQuizAttempt
 from .serializers import ModuleSerializer, ModuleAdminSerializer, LessonSerializer, VideoNoteSerializer, LessonPostSerializer, LessonReplySerializer, FlashcardSerializer, GeneratedQuizQuestionSerializer
+from .transcripts import TranscriptFetchError, fetch_youtube_transcript, is_youtube_url, truncate_transcript
+
+logger = logging.getLogger(__name__)
+
+
+def _get_lesson_transcript(lesson) -> str:
+
+    video = getattr(lesson, 'video', None)
+    if video is None:
+        return ''
+    if video.transcript:
+        return video.transcript
+    if video.transcript_fetched_at is not None:
+        return ''
+    if not is_youtube_url(video.video_url):
+        return ''
+
+    try:
+        transcript = fetch_youtube_transcript(video.video_url) or ''
+    except TranscriptFetchError as exc:
+
+        logger.warning("Transcript fetch failed for lesson %s, will retry later: %s", lesson.id, exc)
+        return ''
+
+    logger.info(
+        "Fetched and cached YouTube transcript for lesson %s (%d chars).",
+        lesson.id, len(transcript),
+    )
+
+    video.transcript = transcript
+    video.transcript_fetched_at = timezone.now()
+    video.save(update_fields=['transcript', 'transcript_fetched_at'])
+    return transcript
 
 
 def _is_enrolled(user, cohort):
@@ -507,17 +541,24 @@ def generate_flashcards(request, lesson_id):
     if existing_flashcards.exists():
         return Response({'flashcards': FlashcardSerializer(existing_flashcards, many=True).data})
 
-    # 2. Extract lesson context
-    context_parts = [
-        f"Title: {lesson.title}",
-        f"Description: {lesson.description}",
-    ]
-    
+    context_parts = [f"Title: {lesson.title}"]
+    if lesson.description:
+        context_parts.append(f"Description: {lesson.description}")
+
     for note in lesson.notes.all():
         context_parts.append(f"Notes attached: {note.title}")
     
     for mcq in lesson.mcqs.all():
         context_parts.append(f"MCQ Question: {mcq.question}\nAnswer Explanation: {mcq.explanation}")
+
+    video = getattr(lesson, 'video', None)
+    content_notes = (video.content_notes.strip() if video and video.content_notes else '')
+    if content_notes:
+        context_parts.append(f"Video Content Notes:\n{content_notes}")
+
+    transcript = _get_lesson_transcript(lesson)
+    if transcript:
+        context_parts.append(f"Video Transcript:\n{truncate_transcript(transcript)}")
 
     context_text = "\n\n".join(context_parts)
 
@@ -525,6 +566,8 @@ def generate_flashcards(request, lesson_id):
         (lesson.description and lesson.description.strip())
         or lesson.notes.exists()
         or lesson.mcqs.exists()
+        or content_notes
+        or transcript
     )
     if not has_real_content:
         return Response(
@@ -552,6 +595,7 @@ def generate_flashcards(request, lesson_id):
             {"role": "user", "content": f"Lesson Content:\n{context_text}"}
         ])
     except AiGatewayError:
+        logger.exception("Flashcard generation failed for lesson %s", lesson_id)
         return Response({'error': 'AI generation failed'}, status=status.HTTP_503_SERVICE_UNAVAILABLE)
 
     # 4. Parse and Validate AI output
@@ -610,10 +654,11 @@ def generate_flashcards(request, lesson_id):
                 raise ValueError("Flashcard missing front or back text")
             valid_flashcards.append({'front': front, 'back': back})
             
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        print(f"AI PARSE ERROR: {e}\nRAW REPLY: {reply}\nCLEANED: {cleaned_reply}")
+    except Exception:
+        logger.exception(
+            "Malformed AI response for flashcards on lesson %s. Raw reply: %r",
+            lesson_id, reply,
+        )
         return Response({'error': 'Malformed AI response'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     # 5. Save and Return
@@ -661,16 +706,31 @@ def generate_quiz(request, lesson_id):
     if existing_questions.exists():
         return Response({'questions': GeneratedQuizQuestionSerializer(existing_questions, many=True).data})
 
-    # 2. Gather context
+    # 2. Gather context — everything available (notes, MCQs) is fed to the AI;
+    # for a video-only lesson with none of that, description + transcript carry it.
     context_text = f"Lesson Title: {lesson.title}\n"
     if lesson.description:
         context_text += f"Description: {lesson.description}\n"
     for note in lesson.notes.all():
         context_text += f"Notes Title: {note.title}\n"
+    for mcq in lesson.mcqs.all():
+        context_text += f"MCQ Question: {mcq.question}\nAnswer Explanation: {mcq.explanation}\n"
+
+    video = getattr(lesson, 'video', None)
+    content_notes = (video.content_notes.strip() if video and video.content_notes else '')
+    if content_notes:
+        context_text += f"Video Content Notes:\n{content_notes}\n"
+
+    transcript = _get_lesson_transcript(lesson)
+    if transcript:
+        context_text += f"Video Transcript:\n{truncate_transcript(transcript)}\n"
 
     has_real_content = bool(
         (lesson.description and lesson.description.strip())
         or lesson.notes.exists()
+        or lesson.mcqs.exists()
+        or content_notes
+        or transcript
     )
     if not has_real_content:
         return Response(
@@ -702,8 +762,12 @@ def generate_quiz(request, lesson_id):
             {"role": "system", "content": system_prompt},
             {"role": "user", "content": f"Here is the lesson content:\n\n{context_text}"}
         ])
-    except AiGatewayError as e:
-        return Response({'error': "Unable to generate quiz. Please try again."}, status=status.HTTP_400_BAD_REQUEST)
+    except AiGatewayError:
+        logger.exception("Quiz generation failed for lesson %s", lesson_id)
+        return Response(
+            {'error': "Unable to generate quiz. Please try again."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
 
     # 4. Parse & Validate
     cleaned_reply = reply.strip()
@@ -778,10 +842,12 @@ def generate_quiz(request, lesson_id):
         if not valid_questions:
             raise ValueError("No valid questions could be extracted from AI response")
             
-    except Exception as e:
-        import traceback
-        traceback.print_exc()
-        return Response({'error': 'Unable to generate quiz. Please try again.'}, status=status.HTTP_400_BAD_REQUEST)
+    except Exception:
+        logger.exception(
+            "Malformed AI response for quiz on lesson %s. Raw reply: %r",
+            lesson_id, reply,
+        )
+        return Response({'error': 'Unable to generate quiz. Please try again.'}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
     # 5. Save and Return
     created_questions = []

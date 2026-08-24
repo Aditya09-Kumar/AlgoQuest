@@ -13,7 +13,8 @@ class AllKeysExhaustedError(AiGatewayError):
     """Raised when every configured key failed for a single request."""
 
 
-class NimRequestError(AiGatewayError):
-    """Raised for a non-retryable failure from the NVIDIA NIM API (e.g. a
+class ProviderRequestError(AiGatewayError):
+    """Raised for a non-retryable failure from an AI provider's API (e.g. a
     malformed request or unsupported model) — retrying with a different
     key would not help, so callers should not rotate keys for this."""
+NimRequestError = ProviderRequestError
