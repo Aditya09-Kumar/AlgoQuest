@@ -25,15 +25,15 @@ const defaultLogosRow1: Logo[] = [
   { name: "Amazon", logo: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg" },
   { name: "Microsoft", logo: "https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" },
   { name: "Uber", logo: "https://upload.wikimedia.org/wikipedia/commons/c/cc/Uber_logo_2018.png" },
-  { name: "Adobe", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/6/6e/Adobe_Corporate_logo.svg/2560px-Adobe_Corporate_logo.svg.png" },
-  { name: "LinkedIn", logo: "https://www.logo.wine/a/logo/LinkedIn/LinkedIn-Logo.wine.svg" },
+  { name: "Adobe", logo: "https://upload.wikimedia.org/wikipedia/commons/8/8d/Adobe_Corporate_Logo.png" },
+  { name: "LinkedIn", logo: "https://upload.wikimedia.org/wikipedia/commons/0/01/LinkedIn_Logo.svg" },
   { name: "PayPal", logo: "https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" },
 ];
 
 const defaultLogosRow2: Logo[] = [
   { name: "Meta", logo: "https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png" },
   { name: "Atlassian", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Atlassian-logo.svg/1280px-Atlassian-logo.svg.png" },
-  { name: "Qualcomm", logo: "https://www.logo.wine/a/logo/Qualcomm/Qualcomm-Logo.wine.svg" },
+  { name: "Qualcomm", logo: "https://upload.wikimedia.org/wikipedia/commons/c/c8/Qualcomm-Logo.svg" },
   { name: "IBM", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/IBM_logo.svg/960px-IBM_logo.svg.png" },
   { name: "Walmart", logo: "https://upload.wikimedia.org/wikipedia/commons/c/ca/Walmart_logo.svg" },
   { name: "Dream11", logo: "https://upload.wikimedia.org/wikipedia/commons/e/e9/Dream11_Logo_2023.png" },
@@ -42,12 +42,12 @@ const defaultLogosRow2: Logo[] = [
 
 function LogoItem({ logo }: { logo: Logo }) {
   return (
-    <div className="flex-shrink-0 mx-6 lg:mx-10 w-24 lg:w-32 h-12 flex items-center justify-center group">
+    <div className="flex-shrink-0 mx-4 lg:mx-8 w-32 lg:w-40 h-16 flex items-center justify-center group">
       {logo.logo ? (
         <img
           src={logo.logo}
           alt={logo.name}
-          className="max-h-10 lg:max-h-12 max-w-full object-contain transition-all duration-300 opacity-80 group-hover:opacity-100"
+          className="max-h-5 lg:max-h-6 w-auto max-w-full object-contain transition-all duration-300 opacity-80 group-hover:opacity-100"
           style={{ filter: "invert(1) grayscale(1) brightness(1.5)" }}
           onError={(e) => {
             const target = e.target as HTMLImageElement;
@@ -156,13 +156,13 @@ export function LogoGrid({
           {logos.map((logo, index) => (
             <div
               key={`${logo.name}-${index}`}
-              className="w-24 lg:w-32 h-12 flex items-center justify-center group"
+              className="w-32 lg:w-40 h-16 flex items-center justify-center group"
             >
               {logo.logo ? (
                 <img
                   src={logo.logo}
                   alt={logo.name}
-                  className="max-h-10 lg:max-h-12 max-w-full object-contain transition-all duration-300 opacity-80 group-hover:opacity-100"
+                  className="max-h-5 lg:max-h-6 w-auto max-w-full object-contain transition-all duration-300 opacity-80 group-hover:opacity-100"
                   style={{ filter: "invert(1) grayscale(1) brightness(1.5)" }}
                   onError={(e) => {
                     const target = e.target as HTMLImageElement;
