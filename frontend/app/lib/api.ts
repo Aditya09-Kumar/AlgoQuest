@@ -388,6 +388,10 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = f
     throw new ApiError(data.error || `HTTP ${response.status}`, response.status, data);
   }
 
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
+    return undefined as T;
+  }
+
   return response.json();
 }
 
