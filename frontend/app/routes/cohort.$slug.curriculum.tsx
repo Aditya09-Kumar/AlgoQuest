@@ -144,18 +144,6 @@ function Sidebar({
                       {formatDuration(mod.durationSeconds)}
                     </span>
                   )}
-                  {mod.batches.length > 0 && (
-                    <span className="flex flex-wrap gap-1 mt-1">
-                      {mod.batches.map((b) => (
-                        <span
-                          key={b.id}
-                          className="text-[10px] font-semibold text-primary/80 uppercase tracking-wide bg-primary/10 px-1.5 py-0.5 rounded"
-                        >
-                          {b.name}
-                        </span>
-                      ))}
-                    </span>
-                  )}
                 </span>
                 {isOpen ? (
                   <ChevronDown className="w-4 h-4 text-muted shrink-0 ml-2 mt-0.5" />
