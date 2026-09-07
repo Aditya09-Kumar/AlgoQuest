@@ -10,6 +10,7 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
   const [isLoading, setIsLoading] = useState(false);
   const [hasFetched, setHasFetched] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const modalRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -47,6 +48,19 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
     }
   }, [isOpen]);
 
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (isOpen && modalRef.current && !modalRef.current.contains(e.target as Node)) {
+        setIsOpen(false);
+      }
+    };
+    
+    if (isOpen) {
+      document.addEventListener("mousedown", handleOutsideClick);
+    }
+    return () => document.removeEventListener("mousedown", handleOutsideClick);
+  }, [isOpen]);
+
   const filteredItems = items.filter(item => 
     item.title.toLowerCase().includes(query.toLowerCase()) || 
     item.moduleTitle.toLowerCase().includes(query.toLowerCase())
@@ -79,11 +93,11 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
 
       {isOpen && (
         <div className="fixed inset-0 z-[100] flex items-start justify-center pt-[10vh] px-4">
+          <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" />
           <div 
-            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
-            onClick={() => setIsOpen(false)}
-          />
-          <div className="relative bg-surface-1 border border-border w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]">
+            ref={modalRef}
+            className="relative bg-surface-1 border border-border w-full max-w-2xl rounded-xl shadow-2xl overflow-hidden flex flex-col max-h-[80vh]"
+          >
             <div className="flex items-center px-4 py-3 border-b border-border gap-3">
               <Search className="w-5 h-5 text-muted shrink-0" />
               <input

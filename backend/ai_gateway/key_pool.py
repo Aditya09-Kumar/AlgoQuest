@@ -1,4 +1,4 @@
-"""Round-robin pool over multiple NVIDIA NIM API keys.
+"""Round-robin pool over multiple API keys for one AI provider.
 """
 import hashlib
 import itertools
@@ -15,16 +15,22 @@ def key_fingerprint(key: str) -> str:
     return hashlib.sha256(key.encode()).hexdigest()[:8]
 
 
-class NimKeyPool:
-    """Thread-safe round-robin selector over NVIDIA NIM API keys."""
+class KeyPool:
+    """Thread-safe round-robin selector over a provider's API keys.
+
+    Subclassed per-provider (see `NimKeyPool`, `GroqKeyPool`) purely to give
+    each provider its own `NoKeysConfiguredError` message pointing at the
+    right environment variable.
+    """
+
+    _unconfigured_message = (
+        "No API keys configured for this provider's key pool."
+    )
 
     def __init__(self, keys):
         keys = [k.strip() for k in keys if k and k.strip()]
         if not keys:
-            raise NoKeysConfiguredError(
-                "NVIDIA_NIM_API_KEYS is not configured. Set it in the environment "
-                "as a comma-separated list of keys before using the AI gateway."
-            )
+            raise NoKeysConfiguredError(self._unconfigured_message)
         self._keys = keys
         self._cycle = itertools.cycle(self._keys)
         self._lock = threading.Lock()
@@ -72,15 +78,47 @@ class NimKeyPool:
         return len(self._keys)
 
 
-_pool = None
+class NimKeyPool(KeyPool):
+    """Round-robin selector over NVIDIA NIM API keys."""
+
+    _unconfigured_message = (
+        "NVIDIA_NIM_API_KEYS is not configured. Set it in the environment "
+        "as a comma-separated list of keys before using the AI gateway."
+    )
+
+
+class GroqKeyPool(KeyPool):
+    """Round-robin selector over Groq API keys."""
+
+    _unconfigured_message = (
+        "GROQ_API_KEYS is not configured. Set it in the environment as a "
+        "comma-separated list of keys before using the Groq fallback."
+    )
+
+
+_nim_pool = None
+_groq_pool = None
 _pool_lock = threading.Lock()
 
 
 def get_pool() -> NimKeyPool:
+    """Backward-compatible accessor for the NVIDIA NIM pool."""
+    return get_nim_pool()
 
-    global _pool
-    if _pool is None:
+
+def get_nim_pool() -> NimKeyPool:
+    global _nim_pool
+    if _nim_pool is None:
         with _pool_lock:
-            if _pool is None:
-                _pool = NimKeyPool(settings.NVIDIA_NIM_API_KEYS)
-    return _pool
+            if _nim_pool is None:
+                _nim_pool = NimKeyPool(settings.NVIDIA_NIM_API_KEYS)
+    return _nim_pool
+
+
+def get_groq_pool() -> GroqKeyPool:
+    global _groq_pool
+    if _groq_pool is None:
+        with _pool_lock:
+            if _groq_pool is None:
+                _groq_pool = GroqKeyPool(settings.GROQ_API_KEYS)
+    return _groq_pool

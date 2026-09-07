@@ -118,6 +118,17 @@ class Video(models.Model):
         blank=True,
         help_text="Upload an MP4 directly. Uploaded file takes priority over the URL above if both are filled."
     )
+    content_notes = models.TextField(
+        blank=True,
+        default='',
+        help_text=(
+            "What this video covers — a short description, then bullet points ('- ') "
+            "of the key topics/concepts. Used as context for AI flashcard/quiz "
+            "generation, especially for lessons with no other description or notes. "
+            "Fill this in for every video — it's the most reliable content source, "
+            "unlike auto-fetched captions which aren't always available."
+        ),
+    )
     thumbnail_url = models.URLField(blank=True)
     duration_seconds = models.PositiveIntegerField(
         default=0,
@@ -146,6 +157,17 @@ class Video(models.Model):
             "Not needed for YouTube or direct MP4 URLs. Used in Phase 4 to build HLS player URLs automatically."
         )
     )
+    transcript = models.TextField(
+        blank=True,
+        default='',
+        help_text=(
+            "Auto-fetched from YouTube captions the first time AI flashcards/quiz "
+            "generation runs on this lesson — used as extra context for the AI so "
+            "video-only lessons (no manual notes/description) can still generate. "
+            "Leave blank; this is populated automatically."
+        ),
+    )
+    transcript_fetched_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

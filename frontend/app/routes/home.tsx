@@ -31,7 +31,7 @@ import { cn } from "~/lib/utils";
 //   Rocket, Zap, Package, Briefcase, Users, Target, Award, TrendingUp, Code, Brain, BookOpen,
 // };
 
-const LANDING_VIDEO_URL = "https://www.youtube.com/embed/dQw4w9WgXcQ";
+const LANDING_VIDEO_URL = "https://www.youtube.com/embed/shdZxDCQffU";
 
 const LEVEL_STYLES: Record<string, string> = {
   Beginner: "bg-green-500/20 text-green-400 border-green-500/30",
@@ -48,7 +48,7 @@ export async function loader() {
 }
 
 export function meta() {
-  const title = "AlgoUniversity | Elevate";
+  const title = "AlgoQuest | AlgoUniversity";
   const description =
     "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
   const image = "/android-chrome-512x512.png";
@@ -560,7 +560,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           loop
           muted
           playsInline
-          className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-10' : 'opacity-30'}`}
+          className={`absolute inset-0 w-full h-full object-cover ${isLight ? 'opacity-25' : 'opacity-30'}`}
         >
           <source
             src="https://d1lrk9cp1c3gxw.cloudfront.net/static/nurture/images/optimized/hero-video.mp4"
@@ -568,7 +568,7 @@ function HeroSection({ headline, subheadline, ctaText, ctaHref, urgencyText, pos
           />
         </video>
         {/* Overlay so text stays readable */}
-        <div className={`absolute inset-0 ${isLight ? 'bg-white/60' : 'bg-black/60'}`} />
+        <div className={`absolute inset-0 ${isLight ? 'bg-white/40' : 'bg-black/60'}`} />
       </div>
 
       <div className="absolute top-0 left-0 w-[600px] h-[600px] bg-primary/5 rounded-full blur-3xl -translate-x-1/3 -translate-y-1/3 pointer-events-none" />

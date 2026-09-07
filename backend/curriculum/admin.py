@@ -152,7 +152,7 @@ class LessonInline(admin.TabularInline):
 class VideoInline(admin.StackedInline):
     model = Video
     form = VideoAdminForm
-    fields = ('title', 'instructor', 'instructor_name_override', 'video_url', 'video_file', 'thumbnail_url', 'duration_seconds', 'provider', 'provider_video_id')
+    fields = ('title', 'instructor', 'instructor_name_override', 'video_url', 'video_file', 'content_notes', 'thumbnail_url', 'duration_seconds', 'provider', 'provider_video_id')
     extra = 0
     max_num = 1
 

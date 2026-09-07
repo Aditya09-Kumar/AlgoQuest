@@ -1,12 +1,13 @@
-"""Tests for the NVIDIA NIM AI gateway: key pool rotation/cooldown
-behavior and the client's retry-on-failure logic."""
+"""Tests for the AI gateway: key pool rotation/cooldown behavior, the
+client's retry-on-failure logic (Groq and its NVIDIA NIM fallback), and the
+Groq-then-NIM fallback in services.generate_completion."""
 from unittest.mock import Mock, patch
 
-from django.test import SimpleTestCase
+from django.test import SimpleTestCase, override_settings
 
-from ai_gateway.client import NimClient
+from ai_gateway.client import GroqClient, NimClient
 from ai_gateway.exceptions import AllKeysExhaustedError, NimRequestError, NoKeysConfiguredError
-from ai_gateway.key_pool import NimKeyPool
+from ai_gateway.key_pool import GroqKeyPool, NimKeyPool
 from ai_gateway.services import generate_completion
 
 
@@ -112,3 +113,94 @@ class ServicesTests(SimpleTestCase):
 
         self.assertEqual(text, "hello")
         mock_client.chat_completion.assert_called_once()
+
+
+class GroqKeyPoolTests(SimpleTestCase):
+    """Groq reuses the exact same KeyPool logic as NIM (see key_pool.py) —
+    just enough coverage here to confirm the subclass is wired correctly."""
+
+    def test_rejects_empty_key_list(self):
+        with self.assertRaises(NoKeysConfiguredError):
+            GroqKeyPool([])
+
+    def test_round_robin_order(self):
+        pool = GroqKeyPool(['a', 'b'])
+        seen = [next(pool.candidates()) for _ in range(4)]
+        self.assertEqual(seen, ['a', 'b', 'a', 'b'])
+
+
+class GroqClientTests(SimpleTestCase):
+    @patch('ai_gateway.client.requests.post')
+    def test_successful_call_hits_groq_endpoint(self, mock_post):
+        mock_post.return_value = _mock_response(
+            200, {"choices": [{"message": {"content": "pong"}}]}
+        )
+        client = GroqClient(pool=GroqKeyPool(['gsk-a']))
+        result = client.chat_completion([{"role": "user", "content": "ping"}])
+
+        self.assertEqual(result["choices"][0]["message"]["content"], "pong")
+        called_url = mock_post.call_args[0][0]
+        self.assertIn("api.groq.com", called_url)
+
+    @patch('ai_gateway.client.requests.post')
+    def test_rotates_and_exhausts_like_nim(self, mock_post):
+        mock_post.return_value = _mock_response(429, text='rate limited')
+        client = GroqClient(pool=GroqKeyPool(['gsk-a', 'gsk-b']))
+        with self.assertRaises(AllKeysExhaustedError):
+            client.chat_completion([{"role": "user", "content": "ping"}])
+        self.assertEqual(mock_post.call_count, 2)
+
+
+class GenerateCompletionFallbackTests(SimpleTestCase):
+    """generate_completion() tries Groq first and falls back to NIM only if
+    Groq fails entirely and NIM is actually configured."""
+
+    def setUp(self):
+        from ai_gateway import services
+        services._clients.clear()
+
+    @override_settings(NVIDIA_NIM_API_KEYS=['nvapi-fallback'])
+    @patch('ai_gateway.services.NimClient')
+    @patch('ai_gateway.services.GroqClient')
+    def test_falls_back_to_nim_when_groq_exhausted(self, mock_groq_cls, mock_nim_cls):
+        mock_groq = Mock()
+        mock_groq.chat_completion.side_effect = AllKeysExhaustedError("all groq keys down")
+        mock_groq_cls.return_value = mock_groq
+
+        mock_nim = Mock()
+        mock_nim.chat_completion.return_value = {
+            "choices": [{"message": {"content": "nim reply"}}]
+        }
+        mock_nim_cls.return_value = mock_nim
+
+        text = generate_completion([{"role": "user", "content": "hi"}])
+
+        self.assertEqual(text, "nim reply")
+        mock_groq.chat_completion.assert_called_once()
+        mock_nim.chat_completion.assert_called_once()
+
+    @override_settings(NVIDIA_NIM_API_KEYS=[])
+    @patch('ai_gateway.services.GroqClient')
+    def test_does_not_fall_back_when_nim_unconfigured(self, mock_groq_cls):
+        mock_groq = Mock()
+        mock_groq.chat_completion.side_effect = AllKeysExhaustedError("all groq keys down")
+        mock_groq_cls.return_value = mock_groq
+
+        with self.assertRaises(AllKeysExhaustedError):
+            generate_completion([{"role": "user", "content": "hi"}])
+
+    @override_settings(NVIDIA_NIM_API_KEYS=['nvapi-fallback'])
+    @patch('ai_gateway.services.NimClient')
+    @patch('ai_gateway.services.GroqClient')
+    def test_does_not_call_nim_when_groq_succeeds(self, mock_groq_cls, mock_nim_cls):
+        mock_groq = Mock()
+        mock_groq.chat_completion.return_value = {
+            "choices": [{"message": {"content": "groq reply"}}]
+        }
+        mock_groq_cls.return_value = mock_groq
+        mock_nim_cls.return_value = Mock()
+
+        text = generate_completion([{"role": "user", "content": "hi"}])
+
+        self.assertEqual(text, "groq reply")
+        mock_nim_cls.return_value.chat_completion.assert_not_called()

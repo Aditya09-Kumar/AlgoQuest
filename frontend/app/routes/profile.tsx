@@ -741,7 +741,7 @@ function Overview({
           <div className="h-24 bg-gradient-to-r from-primary/40 to-purple-600/40 relative" />
           {/* Avatar row */}
           <div className="px-5 pb-5">
-            <div className="flex items-end justify-between -mt-12 mb-4">
+            <div className="relative z-10 flex items-end justify-between -mt-12 mb-4">
               {user.avatar ? (
                 <img
                   src={user.avatar}
@@ -757,7 +757,7 @@ function Overview({
               )}
               <button
                 onClick={onEditProfile}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface-2 text-xs font-medium text-foreground hover:bg-surface-3 transition-colors mb-1"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border bg-surface-2 text-xs font-medium text-foreground hover:bg-surface-3 transition-colors mt-1.5 mb-1"
               >
                 <Edit2 className="w-3 h-3" />
                 Edit Profile

@@ -248,10 +248,61 @@ NVIDIA_NIM_API_KEYS = [
 ]
 NVIDIA_NIM_BASE_URL = os.getenv('NVIDIA_NIM_BASE_URL', 'https://integrate.api.nvidia.com/v1')
 NVIDIA_NIM_DEFAULT_MODEL = os.getenv('NVIDIA_NIM_DEFAULT_MODEL', 'meta/llama-3.1-70b-instruct')
+
+NVIDIA_NIM_CONNECT_TIMEOUT_SECONDS = int(os.getenv('NVIDIA_NIM_CONNECT_TIMEOUT_SECONDS', '10'))
 NVIDIA_NIM_REQUEST_TIMEOUT_SECONDS = int(os.getenv('NVIDIA_NIM_REQUEST_TIMEOUT_SECONDS', '60'))
+NVIDIA_NIM_TOTAL_TIMEOUT_SECONDS = int(os.getenv('NVIDIA_NIM_TOTAL_TIMEOUT_SECONDS', '90'))
 NVIDIA_NIM_MAX_TOKENS = int(os.getenv('NVIDIA_NIM_MAX_TOKENS', '2048'))
 
 NVIDIA_NIM_KEY_COOLDOWN_SECONDS = int(os.getenv('NVIDIA_NIM_KEY_COOLDOWN_SECONDS', '60'))
 NVIDIA_NIM_KEY_COOLDOWN_SECONDS_AUTH_FAILURE = int(
     os.getenv('NVIDIA_NIM_KEY_COOLDOWN_SECONDS_AUTH_FAILURE', '3600')
 )
+GROQ_API_KEYS = [
+    key.strip() for key in os.getenv('GROQ_API_KEYS', '').split(',') if key.strip()
+]
+GROQ_BASE_URL = os.getenv('GROQ_BASE_URL', 'https://api.groq.com/openai/v1')
+GROQ_DEFAULT_MODEL = os.getenv('GROQ_DEFAULT_MODEL', 'openai/gpt-oss-120b')
+
+GROQ_CONNECT_TIMEOUT_SECONDS = int(os.getenv('GROQ_CONNECT_TIMEOUT_SECONDS', '10'))
+GROQ_REQUEST_TIMEOUT_SECONDS = int(os.getenv('GROQ_REQUEST_TIMEOUT_SECONDS', '60'))
+GROQ_TOTAL_TIMEOUT_SECONDS = int(os.getenv('GROQ_TOTAL_TIMEOUT_SECONDS', '90'))
+GROQ_MAX_TOKENS = int(os.getenv('GROQ_MAX_TOKENS', '2048'))
+
+GROQ_KEY_COOLDOWN_SECONDS = int(os.getenv('GROQ_KEY_COOLDOWN_SECONDS', '60'))
+GROQ_KEY_COOLDOWN_SECONDS_AUTH_FAILURE = int(
+    os.getenv('GROQ_KEY_COOLDOWN_SECONDS_AUTH_FAILURE', '3600')
+)
+
+LOGGING = {
+    'version': 1,
+    'disable_existing_loggers': False,
+    'formatters': {
+        'verbose': {
+            'format': '{asctime} {levelname} {name} {message}',
+            'style': '{',
+        },
+    },
+    'handlers': {
+        'console': {
+            'class': 'logging.StreamHandler',
+            'formatter': 'verbose',
+        },
+    },
+    'root': {
+        'handlers': ['console'],
+        'level': 'INFO',
+    },
+    'loggers': {
+        'django': {
+            'handlers': ['console'],
+            'level': os.getenv('DJANGO_LOG_LEVEL', 'INFO'),
+            'propagate': False,
+        },
+        'ai_gateway': {
+            'handlers': ['console'],
+            'level': 'INFO',
+            'propagate': False,
+        },
+    },
+}

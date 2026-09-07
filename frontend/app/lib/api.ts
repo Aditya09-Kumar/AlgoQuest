@@ -388,6 +388,10 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = f
     throw new ApiError(data.error || `HTTP ${response.status}`, response.status, data);
   }
 
+  if (response.status === 204 || response.headers.get("content-length") === "0") {
+    return undefined as T;
+  }
+
   return response.json();
 }
 
@@ -1139,6 +1143,16 @@ export const api = {
       method: "POST",
       headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({ answers }),
+    });
+  },
+
+  async syncVideoDuration(cohortSlug: string, lessonId: number, durationSeconds: number): Promise<{ lessonId: number; estimatedDurationSeconds: number }> {
+    const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+    if (!token) return { lessonId, estimatedDurationSeconds: durationSeconds };
+    return apiFetch<{ lessonId: number; estimatedDurationSeconds: number }>(`/api/curriculum/${cohortSlug}/lesson/${lessonId}/sync-duration`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ duration_seconds: durationSeconds }),
     });
   },
 };
