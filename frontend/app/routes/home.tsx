@@ -48,7 +48,7 @@ export async function loader() {
 }
 
 export function meta() {
-  const title = "AlgoUniversity | Elevate";
+  const title = "AlgoQuest | AlgoUniversity";
   const description =
     "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
   const image = "/android-chrome-512x512.png";
