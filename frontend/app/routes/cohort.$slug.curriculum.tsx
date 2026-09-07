@@ -2,7 +2,6 @@ import { formatDuration } from "~/lib/utils";
 import { useState, useEffect, useCallback, useRef, forwardRef, useImperativeHandle } from "react";
 import { useParams, useNavigate, useSearchParams, Link } from "react-router";
 import { useAuth } from "~/lib/auth";
-import { useTheme } from "~/lib/theme";
 import {
   api,
   type CurriculumModule,
@@ -21,8 +20,8 @@ import {
 import { useRecentLessons } from "~/hooks/useRecentLessons";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
-import { GlobalSearch } from "~/components/GlobalSearch";
 import { RoadmapView } from "~/components/roadmap/RoadmapView";
+import { CohortPageNav, COHORT_TAB_CLASS } from "~/components/CohortPageNav";
 import { Button } from "~/components/ui";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -57,11 +56,6 @@ import {
   Maximize,
   Minimize,
   RefreshCw,
-  LayoutDashboard,
-  User,
-  LogOut,
-  Sun,
-  Moon,
   Bookmark,
   Lightbulb,
   Sparkles,
@@ -69,6 +63,8 @@ import {
   ThumbsUp as ThumbsUpIcon,
   Brain,
   PanelLeft,
+  GraduationCap,
+  Map as MapIcon,
 } from "lucide-react";
 
 export function meta() {
@@ -233,216 +229,6 @@ function Sidebar({
 }
 
 
-// ─── User initials helper ─────────────────────────────────────────────────────
-function getInitials(name: string) {
-  return name
-    .split(" ")
-    .map((n) => n[0])
-    .join("")
-    .slice(0, 2)
-    .toUpperCase();
-}
-
-// ─── Top Navigation Bar ───────────────────────────────────────────────────────
-function TopNav({
-  slug,
-  onMobileSidebarToggle,
-  activeView,
-  onChangeView,
-  onToggleFocusMode,
-}: {
-  slug: string;
-  onMobileSidebarToggle: () => void;
-  activeView: "lesson" | "roadmap";
-  onChangeView: (view: "lesson" | "roadmap") => void;
-  onToggleFocusMode: () => void;
-}) {
-  const { user, logout } = useAuth();
-  const { colorMode, toggleColorMode } = useTheme();
-  const isDark = colorMode === "dark";
-  const navigate = useNavigate();
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setDropdownOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, []);
-
-  const handleLogout = async () => {
-    setDropdownOpen(false);
-    await logout();
-    navigate("/");
-  };
-
-  const userInitials = user ? getInitials(user.name || user.email) : "?";
-
-  const tabBase = "text-sm font-medium transition-colors duration-150 hover:text-foreground";
-  const tabInactive = "text-muted";
-  const tabActive = "text-foreground bg-secondary rounded-md px-3 py-1.5";
-
-  return (
-    <header className="force-dark sticky top-0 z-30 border-b border-zinc-800 bg-zinc-900/90 backdrop-blur-md">
-      {/* ── Top bar ── */}
-      <div className="bg-zinc-900 border-b border-zinc-800 h-14 flex items-center justify-between px-4 shrink-0 z-10">
-        <div className="flex items-center gap-3">
-          <button
-            onClick={onMobileSidebarToggle}
-            className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
-            aria-label="Toggle sidebar"
-          >
-            <Menu className="w-5 h-5" />
-          </button>
-          <div className="py-3">
-            <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-12" />
-            </Link>
-          </div>
-        </div>
-
-        {/* Right: theme toggle + user avatar + dropdown */}
-        <div className={`${isDark ? "force-dark" : ""} flex items-center gap-2`}>
-          <GlobalSearch cohortSlug={slug} />
-          <button
-            onClick={toggleColorMode}
-            aria-label="Toggle color mode"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
-          >
-            {colorMode === "dark" ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
-          </button>
-        <div className="relative shrink-0" ref={dropdownRef}>
-          <button
-            id="curriculum-user-menu-btn"
-            onClick={() => setDropdownOpen((o) => !o)}
-            className="w-9 h-9 rounded-full bg-primary flex items-center justify-center text-white text-sm font-bold hover:bg-primary/90 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background"
-            aria-label="User menu"
-            aria-haspopup="true"
-            aria-expanded={dropdownOpen}
-          >
-            {userInitials}
-          </button>
-
-          {dropdownOpen && (
-            <div className="absolute right-0 top-full mt-2 w-52 rounded-xl border border-border bg-surface-1 shadow-xl shadow-black/40 overflow-hidden z-50">
-              <div className="px-4 py-3 border-b border-border/50">
-                <p className="text-sm font-semibold text-foreground truncate">
-                  {user?.name || "User"}
-                </p>
-                <p className="text-xs text-muted truncate mt-0.5">
-                  {user?.email || ""}
-                </p>
-              </div>
-
-              <div className="py-1.5">
-                <Link
-                  to="/dashboard"
-                  onClick={() => setDropdownOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  <LayoutDashboard className="w-4 h-4 text-muted" />
-                  Dashboard
-                </Link>
-                <Link
-                  to="/showcase"
-                  onClick={() => setDropdownOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  <Layers className="w-4 h-4 text-muted" />
-                  Showcase
-                </Link>
-                <Link
-                  to="/profile"
-                  onClick={() => setDropdownOpen(false)}
-                  className="flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
-                >
-                  <User className="w-4 h-4 text-muted" />
-                  Profile
-                </Link>
-              </div>
-
-              <div className="border-t border-border/50 py-1.5">
-                <button
-                  onClick={handleLogout}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-primary hover:bg-primary/5 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Sign out
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-        </div>
-      </div>
-
-      {/* ── Secondary nav tabs ── */}
-      <div className="w-full px-4 h-12 flex items-center gap-4">
-        <nav className="flex items-center gap-1 flex-1">
-          <Link
-            to={`/cohort/${slug}/hub`}
-            className={`hidden sm:flex items-center gap-1.5 ${tabBase} ${tabInactive} mr-2`}
-          >
-            <ChevronLeft className="w-3.5 h-3.5" />
-            Back to Hub
-          </Link>
-
-          <span className="hidden sm:block text-border mx-1">|</span>
-
-          {/* Course / Roadmap switch content in place — no navigation */}
-          <button
-            type="button"
-            onClick={() => onChangeView("lesson")}
-            className={`${tabBase} px-3 py-1.5 ${activeView === "lesson" ? tabActive : tabInactive}`}
-          >
-            Course
-          </button>
-          <button
-            type="button"
-            onClick={() => onChangeView("roadmap")}
-            className={`${tabBase} px-3 py-1.5 ${activeView === "roadmap" ? tabActive : tabInactive}`}
-          >
-            Roadmap
-          </button>
-
-          <Link
-            to={`/cohort/${slug}/bookmarks`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Bookmarks
-          </Link>
-
-          <Link
-            to={`/cohort/${slug}/knowledge-base`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Knowledge Base
-          </Link>
-
-          <Link
-            to={`/cohort/${slug}/leaderboard`}
-            className={`${tabBase} ${tabInactive} px-3 py-1.5`}
-          >
-            Leaderboard
-          </Link>
-
-          <button
-            onClick={onToggleFocusMode}
-            aria-label="Enter focus mode"
-            title="Focus mode"
-            className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:ring-2 focus:ring-primary/50"
-          >
-            <Lightbulb className="w-4 h-4" />
-          </button>
-        </nav>
-      </div>
-    </header>
-  );
-}
 
 function extractYouTubeId(url: string): string | null {
   const patterns = [
@@ -676,14 +462,6 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
           </div>
         )}
 
-        {/*
-          End-screen suggestion blocker.
-          When the video ends, YouTube shows "More videos" cards and a
-          "Watch on YouTube" prompt over the iframe. Because the iframe is
-          cross-origin we cannot CSS-target those elements, so we place an
-          opaque overlay over the centre of the player (leaving the thin
-          controls bar at the bottom untouched via pointer-events on children).
-        */}
         {ytEnded && (
           <div
             className="absolute inset-0 bg-black/90 flex flex-col items-center justify-center gap-4 z-30"
@@ -2721,6 +2499,9 @@ export default function CurriculumPage() {
   const userName = user?.name ?? "Student";
   const userEmail = user?.email ?? "";
 
+  // Course/Roadmap/Focus are local activeView/Focus Mode controls, not navigation — hidden from CohortPageNav's own list and rendered via pageControls instead.
+  const { base: viewTabBase, active: viewTabActive, inactive: viewTabInactive } = COHORT_TAB_CLASS;
+
   return (
     <div className="min-h-screen bg-background flex flex-col">
       {/* Full-screen blackout overlay — shown when screen sharing / PrintScreen detected */}
@@ -2755,12 +2536,50 @@ export default function CurriculumPage() {
       <AnimatePresence initial={false}>
         {!focusMode && (
           <motion.div key="topnav" exit={{ opacity: 0 }} transition={{ duration: 0.28 }}>
-            <TopNav
+            <CohortPageNav
               slug={curriculum.cohort.slug}
-              onMobileSidebarToggle={() => setMobileSidebarOpen(true)}
-              activeView={activeView}
-              onChangeView={setActiveView}
-              onToggleFocusMode={() => setShowFocusModePrompt(true)}
+              cohortName={curriculum.cohort.name}
+              activeTab={activeView === "roadmap" ? "roadmap" : "curriculum"}
+              hideNavItems={["curriculum", "roadmap"]}
+              menuToggle={
+                <button
+                  onClick={() => setMobileSidebarOpen(true)}
+                  className="lg:hidden p-1.5 rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+                  aria-label="Toggle sidebar"
+                >
+                  <Menu className="w-5 h-5" />
+                </button>
+              }
+              pageControls={
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("lesson")}
+                    className={`${viewTabBase} ${activeView === "lesson" ? viewTabActive : viewTabInactive}`}
+                  >
+                    <GraduationCap className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Course</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveView("roadmap")}
+                    className={`${viewTabBase} ${activeView === "roadmap" ? viewTabActive : viewTabInactive}`}
+                  >
+                    <MapIcon className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Roadmap</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowFocusModePrompt(true)}
+                    aria-label="Focus Mode"
+                    title="Focus Mode"
+                    className={`${viewTabBase} ${viewTabInactive}`}
+                  >
+                    <Lightbulb className="w-4 h-4 shrink-0" />
+                    <span className="hidden sm:inline">Focus</span>
+                  </button>
+                </>
+              }
             />
           </motion.div>
         )}

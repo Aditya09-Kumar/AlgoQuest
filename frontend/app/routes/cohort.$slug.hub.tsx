@@ -21,6 +21,7 @@ import {
   Bookmark,
 } from "lucide-react";
 import { CourseCalendar } from "~/components/CourseCalendar";
+import { CohortPageNav } from "~/components/CohortPageNav";
 
 export function meta() {
   return [{ title: "Course Hub — AlgoUniversity" }];
@@ -126,6 +127,8 @@ export default function CohortHub() {
 
   return (
     <div className="min-h-screen bg-background">
+      <CohortPageNav slug={slug!} cohortName={cohort.name} showPageNav={false} />
+
       {/* ── Breadcrumb ── */}
       <div className="max-w-5xl mx-auto px-4 sm:px-6 pt-6 pb-4">
         <div className="flex items-center gap-2 text-sm">
