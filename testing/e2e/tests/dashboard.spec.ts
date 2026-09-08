@@ -5,7 +5,7 @@ test.describe("Dashboard", () => {
     await page.goto("/dashboard");
     await expect(page).toHaveURL("/dashboard");
     // Wait for skeletons to resolve — cohort cards load async from API
-    await expect(page.getByText("Your Courses")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("My Courses")).toBeVisible({ timeout: 10000 });
     await expect(page.getByText(/System Design Cohort/i).first()).toBeVisible({ timeout: 15000 });
   });
 

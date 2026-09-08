@@ -33,14 +33,15 @@ test.describe("Sign In", () => {
 test.describe("Forgot Password", () => {
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("submitting email shows confirmation message", async ({ page }) => {
+  test("submitting email shows the OTP code screen", async ({ page }) => {
     await page.goto("/forgot-password");
     await page.getByPlaceholder("you@example.com").fill(process.env.TEST_USER_EMAIL!);
     await page.getByRole("button", { name: /send|reset/i }).click();
-    // Shows: "If an account exists for that email, you'll receive a reset link shortly. Check your inbox (and spam folder)."
+    // Flow is now OTP-based: "Check your email" heading + a 6-digit code input.
     await expect(
-      page.getByText(/check your inbox|reset link shortly|spam folder/i)
+      page.getByRole("heading", { name: /check your email/i })
     ).toBeVisible({ timeout: 10000 });
+    await expect(page.getByPlaceholder("000000")).toBeVisible();
   });
 });
 
@@ -48,7 +49,7 @@ test.describe("Sign Out", () => {
   test("clearing token redirects to signin on protected route", async ({ page }) => {
     await page.goto("/dashboard");
     // Wait for the authenticated dashboard to load
-    await expect(page.getByText("Your Courses")).toBeVisible({ timeout: 10000 });
+    await expect(page.getByText("My Courses")).toBeVisible({ timeout: 10000 });
     // Clear token and navigate to a protected page — should redirect to signin (with ?redirect= query)
     await page.evaluate(() => localStorage.removeItem("auth_token"));
     await page.goto("/profile");
