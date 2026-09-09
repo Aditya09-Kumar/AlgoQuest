@@ -33,7 +33,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Download,
+  // Download, // unused now that the download button is commented out below
   CheckCircle,
   XCircle,
   Circle,
@@ -595,14 +595,16 @@ function NotesViewer({
                   </button>
                 )}
                 {hasFile && note.allowDownload ? (
-                  <a
-                    href={note.fileUrl}
-                    download
-                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download
-                  </a>
+                  // Download button hidden for now
+                  // <a
+                  //   href={note.fileUrl}
+                  //   download
+                  //   className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                  // >
+                  //   <Download className="w-3.5 h-3.5" />
+                  //   Download
+                  // </a>
+                  null
                 ) : hasFile && !note.allowDownload ? null : (
                   <span className="text-xs text-muted italic">No file</span>
                 )}
