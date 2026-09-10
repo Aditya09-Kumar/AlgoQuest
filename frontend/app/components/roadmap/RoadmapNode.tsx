@@ -1,89 +1,74 @@
 import { forwardRef } from "react";
 import { CheckCircle } from "lucide-react";
 import type { CurriculumModule } from "~/lib/api";
-import { getModuleProgress, isLessonComplete, type ModuleStatus } from "~/lib/roadmap";
-import { MODULE_STATUS_META } from "~/lib/roadmapStatus";
+import { getModuleProgress, isLessonComplete } from "~/lib/roadmap";
+import { MODULE_STATUS_META, type DisplayStatus } from "~/lib/roadmapStatus";
 import { cn } from "~/lib/utils";
 
 interface RoadmapNodeProps {
   module: CurriculumModule;
-  status: ModuleStatus;
-  /** 0-based position in the path — drives the badge number and which side it hugs. */
+  status: DisplayStatus;
+  /** 0-based position in the path — the number shown inside an unfinished node. */
   index: number;
-  /** Which side of the zigzag path this card sits on. */
-  side: "left" | "right";
-  isCurrent: boolean;
   isSelected: boolean;
   onSelect: () => void;
 }
 
-const BADGE_COLOR: Record<ModuleStatus, string> = {
-  completed: "bg-green-500 text-white",
-  "in-progress": "bg-primary text-primary-foreground",
-  upcoming: "bg-surface-2 text-muted border border-border",
-};
-
+/** A milestone circle (status only) with title/progress beside it, not inside it. */
 export const RoadmapNode = forwardRef<HTMLButtonElement, RoadmapNodeProps>(
-  function RoadmapNode({ module, status, index, side, isCurrent, isSelected, onSelect }, ref) {
-    const { label, textClass } = MODULE_STATUS_META[status];
+  function RoadmapNode({ module, status, index, isSelected, onSelect }, ref) {
+    const meta = MODULE_STATUS_META[status];
     const progress = getModuleProgress(module);
     const completedLessons = module.lessons.filter(isLessonComplete).length;
+    const isCompleted = status === "completed";
+    const isCurrent = status === "current";
 
     return (
-      <button
-        ref={ref}
-        type="button"
-        onClick={onSelect}
-        aria-current={isSelected ? "true" : undefined}
-        className={cn(
-          "group relative w-full text-left rounded-2xl border bg-surface-1 p-5 pt-6 transition-all duration-200",
-          "hover:-translate-y-1 hover:shadow-lg hover:shadow-black/10",
-          isSelected
-            ? "border-primary/60 ring-1 ring-primary/40"
-            : "border-border hover:border-primary/40",
-          isCurrent && "ring-2 ring-primary/40 glow-primary",
-        )}
-      >
-        {/* Status badge — overlaps the top edge, facing the connector */}
-        <div
+      <div className="relative z-10 flex items-center gap-4 sm:gap-6">
+        <button
+          ref={ref}
+          type="button"
+          onClick={onSelect}
+          aria-current={isSelected ? "true" : undefined}
+          aria-label={`${module.title} — ${meta.label}`}
           className={cn(
-            "absolute -top-4 w-10 h-10 rounded-full flex items-center justify-center border-4 border-background font-bold text-sm shadow-md shrink-0",
-            side === "left" ? "right-6" : "left-6",
-            BADGE_COLOR[status],
+            "relative shrink-0 flex items-center justify-center rounded-full transition-transform duration-200",
+            "w-20 h-20 sm:w-[120px] sm:h-[120px]",
+            "hover:scale-105 focus:outline-none focus:ring-2 focus:ring-primary/50 focus:ring-offset-2 focus:ring-offset-background",
+            meta.nodeBg,
+            meta.nodeGlow,
+            isSelected && "ring-2 ring-offset-2 ring-offset-background ring-primary",
           )}
         >
-          {status === "completed" ? <CheckCircle className="w-5 h-5" /> : index + 1}
-        </div>
+          {isCompleted ? (
+            <CheckCircle className={cn("w-8 h-8 sm:w-10 sm:h-10", meta.nodeIconClass)} />
+          ) : (
+            <span className={cn("text-2xl sm:text-3xl font-extrabold", meta.nodeIconClass)}>
+              {index + 1}
+            </span>
+          )}
 
-        <div className="flex items-center justify-between gap-3 mb-1.5">
-          <h3 className="font-bold text-foreground text-base sm:text-lg leading-snug line-clamp-2">
-            {module.title}
-          </h3>
           {isCurrent && (
-            <span className="shrink-0 text-[10px] font-bold uppercase tracking-wide text-primary bg-primary/10 px-2 py-0.5 rounded-full">
+            <span className="absolute -bottom-2.5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded-full bg-red-600 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide text-white shadow-md">
               Current
             </span>
           )}
+        </button>
+
+        <div className="min-w-0 flex-1">
+          <h3 className="font-bold text-foreground text-lg sm:text-xl leading-snug line-clamp-2">
+            {module.title}
+          </h3>
+          <p className={cn("mt-0.5 text-xs sm:text-sm font-semibold", meta.textClass)}>
+            {meta.label}
+          </p>
+          <p className="mt-0.5 text-xs text-muted">
+            {progress.totalLessons > 0
+              ? `${completedLessons}/${progress.totalLessons} lessons`
+              : "No lessons yet"}
+          </p>
         </div>
-
-        <p className={cn("text-xs font-semibold mb-3", textClass)}>{label}</p>
-
-        {progress.totalLessons > 0 ? (
-          <>
-            <div className="w-full bg-surface-2 rounded-full h-1.5 mb-1.5">
-              <div
-                className="h-full bg-primary rounded-full transition-all duration-500"
-                style={{ width: `${Math.min(progress.percent, 100)}%` }}
-              />
-            </div>
-            <p className="text-xs text-muted">
-              {completedLessons}/{progress.totalLessons} lessons
-            </p>
-          </>
-        ) : (
-          <p className="text-xs text-muted">No lessons yet</p>
-        )}
-      </button>
+      </div>
     );
   },
 );
