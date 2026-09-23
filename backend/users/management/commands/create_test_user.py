@@ -38,13 +38,22 @@ class Command(BaseCommand):
         from enrollments.models import Enrollment
         from curriculum.models import Module, Lesson, Video, MCQ
 
-        try:
-            cohort = Cohort.objects.get(slug=TEST_COHORT_SLUG)
-        except Cohort.DoesNotExist:
-            self.stdout.write(self.style.WARNING(
-                f"Cohort '{TEST_COHORT_SLUG}' not found — skipping curriculum seed"
-            ))
-            return
+        cohort, created = Cohort.objects.get_or_create(
+            slug=TEST_COHORT_SLUG,
+            defaults={
+                "name": "System Design Cohort",
+                "description": "Seeded for e2e tests.",
+                "color": "from-blue-500 to-purple-500",
+                "image": "https://example.com/cohort.png",
+                "duration": "10 weeks",
+                "level": "Intermediate",
+                "start_date": "2026-01-01",
+                "price": 0,
+                "original_price": 0,
+            },
+        )
+        if created:
+            self.stdout.write(f"  Created cohort '{cohort.name}' ({TEST_COHORT_SLUG})")
 
         user = User.objects.get(email=TEST_EMAIL)
 
