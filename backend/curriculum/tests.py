@@ -43,7 +43,7 @@ class FlashcardsAPITests(APITestCase):
         
     @patch('curriculum.views.generate_completion')
     def test_existing_flashcards_no_ai_call(self, mock_generate):
-        Flashcard.objects.create(lesson=self.lesson, front="Existing F", back="Existing B", order=0)
+        Flashcard.objects.create(user=self.user, lesson=self.lesson, front="Existing F", back="Existing B", order=0)
         
         response = self.client.post(self.url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)

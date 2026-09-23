@@ -31,6 +31,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/algoquest_test
       SECRET_KEY: ci-test-secret-key
       DEBUG: "True"
+      GROQ_API_KEYS: ci-placeholder-key
     defaults:
       run:
         working-directory: backend
@@ -88,6 +89,7 @@ jobs:
       DATABASE_URL: postgres://postgres:postgres@localhost:5432/algoquest_e2e
       SECRET_KEY: ci-test-secret-key
       DEBUG: "True"
+      GROQ_API_KEYS: ci-placeholder-key
     steps:
       - uses: actions/checkout@v4
 
