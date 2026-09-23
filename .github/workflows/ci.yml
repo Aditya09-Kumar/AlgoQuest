@@ -142,7 +142,7 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Wait for servers to be ready
-        run: npx --yes wait-on -t 60000 http://localhost:8000/api/cohorts http://localhost:3000
+        run: npx --yes wait-on -t 60000 http-get://localhost:8000/api/cohorts http://localhost:3000
 
       - name: Run e2e tests
         working-directory: testing/e2e
