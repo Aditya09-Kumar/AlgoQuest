@@ -1,17 +1,21 @@
 import { ArrowRight, CheckCircle, PlayCircle, Circle } from "lucide-react";
 import type { CurriculumModule, CurriculumLesson } from "~/lib/api";
 import { getModuleStatus, getModuleProgress, isLessonComplete } from "~/lib/roadmap";
-import { MODULE_STATUS_META } from "~/lib/roadmapStatus";
+import { MODULE_STATUS_META, getDisplayStatus } from "~/lib/roadmapStatus";
 
 interface ModuleDetailsPanelProps {
   module: CurriculumModule | null;
-  /** The learner's actual next incomplete lesson — never derived from `module`. */
+  /** Needed to resolve the four-state badge (raw status + current-ness). */
+  currentModuleId: number | null;
+  /** Learner's next incomplete lesson — not derived from `module`. */
   nextLesson: CurriculumLesson | null;
   isCourseComplete: boolean;
-  /** Jumps straight to a lesson and switches the page back to the lesson view. */
+  /** Jumps to a lesson and switches back to the lesson view. */
   onSelectLesson: (lessonId: number) => void;
-  /** Switches back to the lesson view without changing which lesson is loaded. */
+  /** Switches back to the lesson view without changing the loaded lesson. */
   onBackToLesson: () => void;
+  /** "card": desktop card chrome. "sheet": flush padding for the mobile drawer. */
+  variant?: "card" | "sheet";
 }
 
 function LessonRow({
@@ -47,12 +51,16 @@ function LessonRow({
 
 export function ModuleDetailsPanel({
   module,
+  currentModuleId,
   nextLesson,
   isCourseComplete,
   onSelectLesson,
   onBackToLesson,
+  variant = "card",
 }: ModuleDetailsPanelProps) {
   if (!module) {
+    // RoadmapMobileDrawer never passes a null module, so "sheet" needs no empty-state copy.
+    if (variant !== "card") return null;
     return (
       <div className="rounded-2xl border border-border bg-surface-1 px-6 py-10 text-center">
         <p className="text-sm text-muted">Select a module to see details.</p>
@@ -60,14 +68,14 @@ export function ModuleDetailsPanel({
     );
   }
 
-  const status = getModuleStatus(module);
+  const status = getDisplayStatus(getModuleStatus(module), module.id === currentModuleId);
   const { label, icon: StatusIcon, textClass } = MODULE_STATUS_META[status];
   const moduleProgress = getModuleProgress(module);
 
   const showContinueButton = isCourseComplete || nextLesson !== null;
 
   return (
-    <div className="rounded-2xl border border-border bg-surface-1 px-6 py-6">
+    <div className={variant === "card" ? "rounded-2xl border border-border bg-surface-1 px-6 py-6" : "px-5 py-5"}>
       {/* Header */}
       <div className="flex items-center gap-2 mb-1.5">
         <StatusIcon className={`w-4 h-4 shrink-0 ${textClass}`} />

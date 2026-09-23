@@ -1,73 +1,64 @@
 import { useMemo } from "react";
+import { MODULE_STATUS_META, type DisplayStatus } from "~/lib/roadmapStatus";
 
 interface RoadmapConnectorProps {
-  /** Number of milestone nodes the path must reach. */
-  count: number;
-  /** 0-100 — how far along the path is "reached" (drives the primary-colored fill). */
-  progress: number;
+  /** One status per node, in path order — segment i's color/dash comes from statuses[i]. */
+  statuses: DisplayStatus[];
+  /** Horizontal bow per segment, normalized 0-100; 0 = straight spine, >0 = S-curve. */
+  amplitude: number;
+  /** Node column's center in the same 0-100 space; caller's wrapper maps it to real pixels. */
+  centerX?: number;
 }
 
-/**
- * Builds a smooth S-curve through alternating left/right waypoints, one per
- * node, in a normalized 100-wide coordinate space (see RoadmapConnector's
- * viewBox). Height is count * 100 so each node gets an even 100-unit row —
- * the SVG stretches to the real rendered height via preserveAspectRatio="none",
- * so this never needs to measure actual DOM node positions.
- */
-function buildRoadmapPath(count: number): string {
-  if (count < 2) return "";
+const ROW = 100;
 
-  const laneX = (i: number) => (i % 2 === 0 ? 30 : 70);
-  const rowY = (i: number) => i * 100 + 50;
-
-  let d = `M ${laneX(0)} ${rowY(0)}`;
-  for (let i = 1; i < count; i++) {
-    const x0 = laneX(i - 1);
-    const y0 = rowY(i - 1);
-    const x1 = laneX(i);
-    const y1 = rowY(i);
+/** Cubic-bezier segments anchored at centerX, alternating bow sides, in a normalized 100-wide space. */
+function buildSegments(count: number, amplitude: number, centerX: number): string[] {
+  const segments: string[] = [];
+  for (let i = 0; i < count - 1; i++) {
+    const y0 = i * ROW + ROW / 2;
+    const y1 = (i + 1) * ROW + ROW / 2;
     const midY = (y0 + y1) / 2;
-    d += ` C ${x0} ${midY}, ${x1} ${midY}, ${x1} ${y1}`;
+    const bow = i % 2 === 0 ? amplitude : -amplitude;
+    segments.push(
+      `M ${centerX} ${y0} C ${centerX + bow} ${midY}, ${centerX + bow} ${midY}, ${centerX} ${y1}`,
+    );
   }
-  return d;
+  return segments;
 }
 
-/** Decorative curved connector behind the roadmap's zigzag milestone cards. */
-export function RoadmapConnector({ count, progress }: RoadmapConnectorProps) {
-  const d = useMemo(() => buildRoadmapPath(count), [count]);
+/** Decorative connector behind the roadmap's single-axis milestone nodes. */
+export function RoadmapConnector({ statuses, amplitude, centerX = 50 }: RoadmapConnectorProps) {
+  const count = statuses.length;
+  const segments = useMemo(
+    () => buildSegments(count, amplitude, centerX),
+    [count, amplitude, centerX],
+  );
 
   if (count < 2) return null;
-
-  const clampedProgress = Math.min(Math.max(progress, 0), 100);
 
   return (
     <svg
       className="absolute inset-0 w-full h-full pointer-events-none"
-      viewBox={`0 0 100 ${count * 100}`}
+      viewBox={`0 0 100 ${count * ROW}`}
       preserveAspectRatio="none"
       aria-hidden="true"
     >
-      {/* Full path, muted */}
-      <path
-        d={d}
-        fill="none"
-        strokeWidth={3}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        className="stroke-border"
-      />
-      {/* Reached portion, drawn on top in primary color */}
-      <path
-        d={d}
-        fill="none"
-        strokeWidth={3}
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-        pathLength={100}
-        strokeDasharray={100}
-        strokeDashoffset={100 - clampedProgress}
-        className="stroke-primary transition-[stroke-dashoffset] duration-700 ease-out"
-      />
+      {segments.map((d, i) => {
+        const meta = MODULE_STATUS_META[statuses[i]];
+        return (
+          <path
+            key={i}
+            d={d}
+            fill="none"
+            strokeWidth={3.5}
+            strokeLinecap="round"
+            vectorEffect="non-scaling-stroke"
+            strokeDasharray={meta.connectorDashed ? "7 7" : undefined}
+            className={`${meta.connectorStroke} transition-colors duration-500`}
+          />
+        );
+      })}
     </svg>
   );
 }

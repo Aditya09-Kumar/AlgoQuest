@@ -33,7 +33,7 @@ import {
   ChevronDown,
   ChevronRight,
   ChevronLeft,
-  Download,
+  // Download, // unused now that the download button is commented out below
   CheckCircle,
   XCircle,
   Circle,
@@ -595,14 +595,16 @@ function NotesViewer({
                   </button>
                 )}
                 {hasFile && note.allowDownload ? (
-                  <a
-                    href={note.fileUrl}
-                    download
-                    className="flex items-center gap-1.5 text-xs text-primary hover:underline"
-                  >
-                    <Download className="w-3.5 h-3.5" />
-                    Download
-                  </a>
+                  // Download button hidden for now
+                  // <a
+                  //   href={note.fileUrl}
+                  //   download
+                  //   className="flex items-center gap-1.5 text-xs text-primary hover:underline"
+                  // >
+                  //   <Download className="w-3.5 h-3.5" />
+                  //   Download
+                  // </a>
+                  null
                 ) : hasFile && !note.allowDownload ? null : (
                   <span className="text-xs text-muted italic">No file</span>
                 )}
@@ -2616,8 +2618,8 @@ export default function CurriculumPage() {
         </button>
       )}
 
-      {/* Mobile Sidebar Overlay */}
-      {mobileSidebarOpen && (
+      {/* Mobile Sidebar Overlay — hidden in Roadmap view */}
+      {mobileSidebarOpen && activeView !== "roadmap" && (
         <div className="fixed inset-0 z-50 lg:hidden">
           {/* Backdrop */}
           <div
@@ -2653,9 +2655,9 @@ export default function CurriculumPage() {
 
       {/* Main Layout */}
       <motion.div layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex flex-1 overflow-hidden">
-        {/* Desktop Sidebar — slides away while Focus Mode is on */}
+        {/* Desktop Sidebar — hidden in Roadmap view, slides away while Focus Mode is on */}
         <AnimatePresence initial={false}>
-          {!focusMode && (
+          {!focusMode && activeView !== "roadmap" && (
             <motion.aside
               key="sidebar"
               exit={{ opacity: 0, x: -40 }}
