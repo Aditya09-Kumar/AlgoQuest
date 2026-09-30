@@ -127,9 +127,9 @@ class Command(BaseCommand):
             {"name": "PayPal", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg"},
             {"name": "Meta", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png"},
             {"name": "Atlassian", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Atlassian-logo.svg/1280px-Atlassian-logo.svg.png"},
-            {"name": "Qualcomm", "logo_url": "https://www.logo.wine/a/logo/Qualcomm/Qualcomm-Logo.wine.svg"},
+            {"name": "Qualcomm", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/f/fc/Qualcomm-Logo.svg"},
             {"name": "IBM", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/IBM_logo.svg/960px-IBM_logo.svg.png"},
-            {"name": "Walmart", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/c/ca/Walmart_logo.svg"},
+            {"name": "Walmart", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/b/b1/Walmart_logo_%282008%29.svg"},
             {"name": "Dream11", "logo_url": "https://upload.wikimedia.org/wikipedia/commons/e/e9/Dream11_Logo_2023.png"},
             {"name": "Groww", "logo_url": "https://groww.in/groww-logo-270.png"},
         ]
