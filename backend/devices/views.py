@@ -11,6 +11,8 @@ from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken as SimpleJWTAccessToken
 
+from analytics import events, track
+
 from .models import Device, DeviceAuditLog, DeviceTransferRequest
 from .models import RefreshToken as DeviceRefreshToken
 from .models import generate_opaque_token, hash_token
@@ -118,6 +120,7 @@ def check_device_for_login(user, device_uuid, fingerprint_hash, user_agent, plat
         metadata={'attempted_device_uuid': str(device_uuid)},
     )
     has_pending = DeviceTransferRequest.objects.filter(user=user, status='pending').exists()
+    track(events.DEVICE_LOGIN_BLOCKED, user=user, request=request, properties={'has_pending_transfer': has_pending})
     return None, Response(
         {
             'error': 'This account is already linked to a different device.',
@@ -284,6 +287,7 @@ def submit_transfer_request(request):
         metadata={'transfer_request_id': transfer_request.id},
     )
 
+    track(events.DEVICE_TRANSFER_REQUESTED, user=user, request=request, properties={'transfer_request_id': transfer_request.id})
     return Response(
         {'message': 'Request submitted. Our team will review it shortly.'},
         status=status.HTTP_201_CREATED,

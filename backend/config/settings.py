@@ -3,6 +3,7 @@ Django settings for AlgoUniversity Elevate.
 """
 
 import os
+import sys
 from pathlib import Path
 from datetime import timedelta
 from dotenv import load_dotenv
@@ -55,6 +56,7 @@ INSTALLED_APPS = [
     'devices',
     'showcase',
     'ai_gateway',
+    'analytics',
 ]
 
 MIDDLEWARE = [
@@ -66,6 +68,7 @@ MIDDLEWARE = [
     'django.contrib.auth.middleware.AuthenticationMiddleware',
     'django.contrib.messages.middleware.MessageMiddleware',
     'django.middleware.clickjacking.XFrameOptionsMiddleware',
+    'posthog.integrations.django.PosthogContextMiddleware',
 ]
 
 ROOT_URLCONF = 'config.urls'
@@ -180,6 +183,9 @@ CORS_ALLOWED_ORIGINS = [origin.strip() for origin in _cors_origins.split(',') if
 
 CORS_ALLOW_CREDENTIALS = True
 
+from corsheaders.defaults import default_headers  # noqa: E402
+CORS_ALLOW_HEADERS = (*default_headers, 'x-posthog-distinct-id', 'x-posthog-session-id')
+
 # CSRF Configuration (for production with HTTPS)
 _csrf_origins = os.getenv('CSRF_TRUSTED_ORIGINS', '')
 if _csrf_origins:
@@ -273,6 +279,19 @@ GROQ_KEY_COOLDOWN_SECONDS = int(os.getenv('GROQ_KEY_COOLDOWN_SECONDS', '60'))
 GROQ_KEY_COOLDOWN_SECONDS_AUTH_FAILURE = int(
     os.getenv('GROQ_KEY_COOLDOWN_SECONDS_AUTH_FAILURE', '3600')
 )
+
+POSTHOG_API_KEY = os.getenv('POSTHOG_API_KEY', '')
+POSTHOG_HOST = os.getenv('POSTHOG_HOST', 'https://us.i.posthog.com')
+POSTHOG_ENABLED = bool(POSTHOG_API_KEY) and 'test' not in sys.argv
+POSTHOG_DEBUG = os.getenv('POSTHOG_DEBUG', 'False').lower() == 'true'
+POSTHOG_IDENTIFY_PII = os.getenv('POSTHOG_IDENTIFY_PII', 'True').lower() == 'true'
+POSTHOG_MW_CAPTURE_EXCEPTIONS = POSTHOG_ENABLED
+
+
+def POSTHOG_MW_TAG_MAP(tags):
+    tags.pop('email', None)
+    return tags
+
 
 LOGGING = {
     'version': 1,

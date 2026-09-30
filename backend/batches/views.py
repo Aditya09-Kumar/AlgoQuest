@@ -4,6 +4,8 @@ from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from rest_framework.response import Response
 from django.contrib.auth import get_user_model
 
+from analytics import events, track
+
 from .models import Batch, BatchEnrollment
 from .serializers import (
     MyBatchSerializer,
@@ -100,6 +102,7 @@ def admin_assign_student(request, batch_id):
         assigned_by=request.user,
         notes=notes,
     )
+    track(events.BATCH_STUDENT_ASSIGNED, user=user, request=request, properties={'batch_id': batch.id, 'cohort_slug': batch.cohort.slug, 'assigned_by': request.user.pk})
     return Response(
         BatchEnrollmentDetailSerializer(enrollment).data,
         status=status.HTTP_201_CREATED
@@ -116,4 +119,5 @@ def admin_remove_student(request, batch_id, user_id):
         return Response({'error': 'Enrollment not found'}, status=status.HTTP_404_NOT_FOUND)
 
     enrollment.delete()
+    track(events.BATCH_STUDENT_REMOVED, distinct_id=str(user_id), request=request, properties={'batch_id': batch_id, 'removed_by': request.user.pk})
     return Response(status=status.HTTP_204_NO_CONTENT)

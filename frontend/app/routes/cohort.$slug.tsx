@@ -18,6 +18,7 @@ import { TransformationSection } from "~/components/sections/TransformationSecti
 import { Footer } from "~/components/layout";
 import { ScrollToTop } from "~/components/ScrollToTop";
 import { cn } from "~/lib/utils";
+import { AnalyticsEvent, setGroup, track } from "~/lib/analytics";
 
 // Default content for cohorts without backend data
 // These will be used as fallbacks when the API doesn't return cohort-specific content
@@ -139,6 +140,11 @@ export default function CohortPage() {
   const [enrollment, setEnrollment] = useState<Enrollment | null>(null);
   const [isCheckingEnrollment, setIsCheckingEnrollment] = useState(false);
 
+  useEffect(() => {
+    track(AnalyticsEvent.COHORT_VIEWED, { cohort_id: cohort.id, cohort_slug: cohort.slug, plan_count: pricingPlans.length });
+    setGroup("cohort", cohort.slug, { name: cohort.name });
+  }, [cohort.id]);
+
   const selectedPlanData = pricingPlans.find(p => p.id === selectedPlan)!;
   const isEnrolled = !!enrollment;
 
@@ -190,6 +196,7 @@ export default function CohortPage() {
 
   // Handle enroll click - always show payment modal first (breakdown view)
   const handleEnrollClick = () => {
+    track(AnalyticsEvent.CTA_CLICKED, { cta: "enroll", location: "cohort_page", cohort_slug: cohort.slug, is_authenticated: isAuthenticated });
     setShowPaymentModal(true);
   };
 
@@ -835,6 +842,16 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
       return;
     }
 
+    const checkoutProps = {
+      cohort_id: cohort.id,
+      cohort_slug: cohort.slug,
+      plan_id: selectedPlan.id,
+      plan_name: selectedPlan.name,
+      value: selectedPlan.total,
+      currency: "INR",
+    };
+    track(AnalyticsEvent.CHECKOUT_STARTED, checkoutProps);
+
     setPaymentStatus('creating-order');
     setErrorMessage("");
 
@@ -859,6 +876,7 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
         order_id: orderId,
         handler: async (response: any) => {
           setPaymentStatus('verifying');
+          track(AnalyticsEvent.CHECKOUT_COMPLETED, { ...checkoutProps, order_id: response.razorpay_order_id });
           try {
             const result = await api.verifyPayment({
               razorpay_order_id: response.razorpay_order_id,
@@ -881,16 +899,19 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
               }
               setPaymentStatus('success');
             } else {
+              track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "verification" });
               setPaymentStatus('failed');
               setErrorMessage('Payment verification failed');
             }
           } catch (error) {
+            track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "verification" });
             setPaymentStatus('failed');
             setErrorMessage('Payment verification failed');
           }
         },
         modal: {
           ondismiss: () => {
+            track(AnalyticsEvent.CHECKOUT_DISMISSED, checkoutProps);
             setPaymentStatus('cancelled');
           },
           confirm_close: true,
@@ -914,7 +935,9 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
 
       const rzp = new (window as any).Razorpay(options);
       rzp.open();
+      track(AnalyticsEvent.CHECKOUT_OPENED, checkoutProps);
     } catch (error) {
+      track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "order_creation" });
       setPaymentStatus('failed');
       setErrorMessage('Failed to create order. Please try again.');
     }

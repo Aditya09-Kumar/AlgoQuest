@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useEffect, type ReactNode } from "react";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 export type ThemePreset = "rose" | "red-500" | "red-600" | "crimson";
 export type ColorMode = "dark" | "light";
@@ -72,10 +73,12 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
   }, [colorMode]);
 
   const setTheme = (newTheme: ThemePreset) => {
+    track(AnalyticsEvent.THEME_CHANGED, { kind: "preset", value: newTheme });
     setThemeState(newTheme);
   };
 
   const toggleColorMode = () => {
+    track(AnalyticsEvent.THEME_CHANGED, { kind: "color_mode", value: colorMode === "dark" ? "light" : "dark" });
     setColorMode((prev) => (prev === "dark" ? "light" : "dark"));
   };
 

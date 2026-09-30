@@ -1,14 +1,18 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { X, Loader2 } from "lucide-react";
 import { Button } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { api, type ShowcaseSubmitData } from "~/lib/api";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 export function SubmitModal({ onClose, onSuccess }: { onClose: () => void; onSuccess: () => void }) {
   const { user } = useAuth();
+  useEffect(() => {
+    track(AnalyticsEvent.SHOWCASE_SUBMIT_OPENED, {});
+  }, []);
   const [form, setForm] = useState<ShowcaseSubmitData>({
     name: (user as { name?: string } | null)?.name || "",
     email: "",

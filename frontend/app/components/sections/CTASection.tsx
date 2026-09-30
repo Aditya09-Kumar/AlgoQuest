@@ -3,6 +3,7 @@
 import { ArrowRight } from "lucide-react";
 import { Container, Section, Button } from "~/components/ui";
 import { ScrollReveal } from "~/components/animations";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface CTASectionProps {
   title?: string;
@@ -26,7 +27,7 @@ export function CTASection({
             <p className="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
               {description}
             </p>
-            <a href={href}>
+            <a href={href} onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "primary", location: "cta_section", label: buttonText })}>
               <Button
                 size="lg"
                 className="bg-primary hover:bg-primary/90 text-white shadow-[0_0_30px_rgba(168,85,247,0.5)] hover:shadow-[0_0_40px_rgba(168,85,247,0.7)]"

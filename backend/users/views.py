@@ -11,6 +11,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
+from analytics import events, identify, track
 from devices.models import RefreshToken as DeviceRefreshToken
 from devices.models import hash_token
 from devices.views import (
@@ -71,6 +72,8 @@ def signup_view(request):
         if error_response is not None:
             return error_response
 
+    identify(user)
+    track(events.USER_SIGNED_UP, user=user, request=request, properties={'has_phone': bool(user.phone)})
     access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
     response = Response(
         {'user': UserSerializer(user).data, 'token': access}, status=status.HTTP_201_CREATED
@@ -130,14 +133,21 @@ def login_view(request):
             return error_response
 
         log_device_audit(user, 'login_success', device=device, request=request)
+        identify(user)
+        track(events.USER_LOGGED_IN, user=user, request=request, properties={'method': 'password'})
         access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
         response = Response({'user': UserSerializer(user).data, 'token': access})
         set_refresh_cookie(response, raw_refresh)
         return response
 
     attempt_record.record_failure()
-
+    track(
+        events.LOGIN_FAILED,
+        request=request,
+        properties={'method': 'password', 'attempts': attempt_record.attempts, 'locked': attempt_record.is_locked()},
+    )
     if attempt_record.is_locked():
+        track(events.ACCOUNT_LOCKED, request=request, properties={'method': 'password'})
         locked_until = attempt_record.locked_until.strftime('%Y-%m-%d %H:%M UTC')
         return Response(
             {
@@ -169,6 +179,7 @@ def logout_view(request):
             token_hash=hash_token(raw_refresh), user=request.user, revoked_at__isnull=True
         ).update(revoked_at=timezone.now())
 
+    track(events.USER_LOGGED_OUT, user=request.user, request=request)
     response = Response({'success': True})
     clear_refresh_cookie(response)
     return response
@@ -388,6 +399,8 @@ def request_otp_view(request):
         _send_otp_email(user, code)
     except Exception:
         logger.exception("Failed to send OTP email to %s", user.email)
+    else:
+        track(events.LOGIN_OTP_REQUESTED, user=user, request=request)
 
     return _SAFE_RESPONSE
 
@@ -435,6 +448,7 @@ def verify_otp_view(request):
         otp_record.attempts += 1
         otp_record.save(update_fields=['attempts'])
         remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
+        track(events.LOGIN_OTP_FAILED, user=user, request=request, properties={'attempts_remaining': max(remaining, 0)})
         if remaining <= 0:
             return _INVALID_RESPONSE
         return Response(
@@ -460,6 +474,8 @@ def verify_otp_view(request):
         return error_response
 
     log_device_audit(user, 'login_success', device=device, request=request)
+    identify(user)
+    track(events.USER_LOGGED_IN, user=user, request=request, properties={'method': 'otp'})
     access, raw_refresh, _expires_at = issue_tokens_for_device(user, device)
     response = Response({'user': UserSerializer(user).data, 'token': access})
     set_refresh_cookie(response, raw_refresh)
@@ -567,6 +583,8 @@ def password_reset_request_view(request):
         _send_password_reset_otp_email(user, code)
     except Exception:
         logger.exception("Failed to send password reset OTP email to %s", user.email)
+    else:
+        track(events.PASSWORD_RESET_REQUESTED, user=user, request=request)
 
     return _SAFE_RESPONSE
 
@@ -614,6 +632,7 @@ def password_reset_verify_otp_view(request):
         otp_record.attempts += 1
         otp_record.save(update_fields=['attempts'])
         remaining = settings.OTP_MAX_ATTEMPTS - otp_record.attempts
+        track(events.LOGIN_OTP_FAILED, user=user, request=request, properties={'purpose': 'password_reset', 'attempts_remaining': max(remaining, 0)})
         if remaining <= 0:
             return _INVALID_RESPONSE
         return Response(
@@ -627,6 +646,7 @@ def password_reset_verify_otp_view(request):
     otp_record.reset_session_expires_at = timezone.now() + timedelta(minutes=PASSWORD_RESET_SESSION_MINUTES)
     otp_record.save(update_fields=['used', 'reset_session_token', 'reset_session_expires_at'])
 
+    track(events.PASSWORD_RESET_OTP_VERIFIED, user=user, request=request)
     return Response({'reset_token': str(reset_token)})
 
 
@@ -667,6 +687,7 @@ def password_reset_set_password_view(request):
 
     DeviceRefreshToken.objects.filter(user=user, revoked_at__isnull=True).update(revoked_at=timezone.now())
 
+    track(events.PASSWORD_RESET_COMPLETED, user=user, request=request)
     return Response({'message': 'Password changed successfully. Please log in with your new password.'})
 
 
@@ -701,6 +722,7 @@ def refresh_view(request):
         'device_mismatch': ('Device mismatch.', 'DEVICE_MISMATCH'),
     }
     message, code = error_by_outcome[outcome]
+    track(events.SESSION_REFRESH_FAILED, user=token_row.user, request=request, properties={'reason': code})
     response = Response({'error': message, 'code': code}, status=status.HTTP_401_UNAUTHORIZED)
     clear_refresh_cookie(response)
     return response

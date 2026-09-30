@@ -5,6 +5,7 @@ from rest_framework.response import Response
 
 from .models import Enrollment
 from .serializers import EnrollmentSerializer, CreateEnrollmentSerializer
+from analytics import events, track
 from cohorts.models import Cohort
 
 
@@ -60,6 +61,20 @@ def enrollments_view(request):
             cohort.enrolled_count += 1
             cohort.save()
 
+            track(
+                events.ENROLLMENT_CREATED,
+                user=request.user,
+                request=request,
+                properties={
+                    'cohort_id': cohort.id,
+                    'cohort_slug': cohort.slug,
+                    'order_id': enrollment.order_id,
+                    'payment_id': enrollment.payment_id,
+                    'revenue': float(enrollment.amount),
+                    'currency': 'INR',
+                },
+                groups={'cohort': cohort.slug},
+            )
             return Response({
                 'enrollment': EnrollmentSerializer(enrollment).data
             }, status=status.HTTP_201_CREATED)

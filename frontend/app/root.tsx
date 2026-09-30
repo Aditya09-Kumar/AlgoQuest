@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import {
   isRouteErrorResponse,
   Links,
@@ -12,6 +13,8 @@ import type { Route } from "./+types/root";
 import "./app.css";
 import { ThemeProvider } from "~/lib/theme";
 import { AuthProvider } from "~/lib/auth";
+import { AnalyticsProvider } from "~/components/AnalyticsProvider";
+import { captureError } from "~/lib/analytics";
 import { ToastProvider } from "~/lib/toast";
 import { MotionProvider } from "~/components/animations";
 import { Toaster } from "~/components/ui";
@@ -64,12 +67,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
       <body>
         <ThemeProvider>
           <AuthProvider>
-            <ToastProvider>
-              <MotionProvider>
-                {children}
-              </MotionProvider>
-              <Toaster />
-            </ToastProvider>
+            <AnalyticsProvider>
+              <ToastProvider>
+                <MotionProvider>
+                  {children}
+                </MotionProvider>
+                <Toaster />
+              </ToastProvider>
+            </AnalyticsProvider>
           </AuthProvider>
         </ThemeProvider>
         <ScrollRestoration />
@@ -87,6 +92,10 @@ export function ErrorBoundary({ error }: Route.ErrorBoundaryProps) {
   let message = "Oops!";
   let details = "An unexpected error occurred.";
   let stack: string | undefined;
+
+  useEffect(() => {
+    captureError(error, { source: "route_error_boundary" });
+  }, [error]);
 
   if (isRouteErrorResponse(error)) {
     message = error.status === 404 ? "404" : "Error";

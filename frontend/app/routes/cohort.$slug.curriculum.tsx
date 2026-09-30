@@ -18,6 +18,7 @@ import {
   type QuizEvaluationResult,
 } from "~/lib/api";
 import { useRecentLessons } from "~/hooks/useRecentLessons";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 import { useScreenProtection } from "~/hooks/useScreenProtection";
 import { WatermarkOverlay } from "~/components/curriculum/WatermarkOverlay";
 import { RoadmapView } from "~/components/roadmap/RoadmapView";
@@ -332,6 +333,7 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
     // cover reappears while the new video initialises.
     setYtReady(false);
     let destroyed = false;
+    let videoStartedTracked = false;
     loadYouTubeAPI().then(() => {
       if (destroyed || !ytContainerRef.current) return;
       ytPlayerRef.current = new (window as any).YT.Player(ytContainerRef.current, {
@@ -357,7 +359,16 @@ const VideoPlayer = forwardRef<VideoPlayerRef, {
             }
           },
           onStateChange: (event: any) => {
-            // YT.PlayerState.ENDED === 0
+            // YT.PlayerState: ENDED 0, PLAYING 1, PAUSED 2
+            const videoProps = { lesson_id: lessonId, cohort_slug: cohortSlug, position_seconds: Math.round(event.target?.getCurrentTime?.() ?? 0), duration_seconds: Math.round(event.target?.getDuration?.() ?? 0) };
+            if (event.data === 1 && !videoStartedTracked) {
+              videoStartedTracked = true;
+              track(AnalyticsEvent.LESSON_VIDEO_STARTED, videoProps);
+            } else if (event.data === 2) {
+              track(AnalyticsEvent.LESSON_VIDEO_PAUSED, videoProps);
+            } else if (event.data === 0) {
+              track(AnalyticsEvent.LESSON_VIDEO_COMPLETED, videoProps);
+            }
             if (event.data === 0) setYtEnded(true);
             else                  setYtEnded(false);
           },
@@ -2388,6 +2399,7 @@ export default function CurriculumPage() {
       try {
         const data = await api.getLesson(cohortSlug, lessonId);
         setCurrentLesson(data.lesson);
+        track(AnalyticsEvent.LESSON_VIEWED, { lesson_id: lessonId, cohort_slug: cohortSlug, lesson_title: data.lesson.title, lesson_type: data.lesson.lessonType, is_free_preview: data.lesson.isFreePreview });
         setSearchParams({ lesson: String(lessonId) }, { replace: true });
       } catch {
         // Fall back to the lesson metadata we already have

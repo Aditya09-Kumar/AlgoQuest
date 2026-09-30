@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 import { useToast } from "~/lib/toast";
 import { ApiError } from "~/lib/api";
 import { DeviceBlockedModal } from "~/components/auth/DeviceBlockedModal";
@@ -66,11 +67,13 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
     e.preventDefault();
     setIsLoading(true);
 
+    track(AnalyticsEvent.AUTH_SUBMITTED, { flow: "login", method: "password" });
     try {
       await login(email, password);
       toast.success("Welcome back!");
       onSuccess?.();
     } catch (err) {
+      track(AnalyticsEvent.AUTH_FAILED, { flow: "login", method: "password", status: err instanceof ApiError ? err.status : undefined, code: err instanceof ApiError ? err.code : undefined });
       if (err instanceof ApiError && err.code === "DEVICE_MISMATCH") {
         handleDeviceMismatch(err);
       } else {
@@ -86,6 +89,7 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
     if (!email || otpCooldown > 0) return;
     setIsLoading(true);
 
+    track(AnalyticsEvent.AUTH_SUBMITTED, { flow: "login", method: "otp_request" });
     try {
       await requestOtp(email);
       toast.success("If an account exists with that email, a code has been sent.");
@@ -102,11 +106,13 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
     e.preventDefault();
     setIsLoading(true);
 
+    track(AnalyticsEvent.AUTH_SUBMITTED, { flow: "login", method: "otp_verify" });
     try {
       await loginWithOtp(email, otpCode);
       toast.success("Welcome back!");
       onSuccess?.();
     } catch (err) {
+      track(AnalyticsEvent.AUTH_FAILED, { flow: "login", method: "otp_verify", status: err instanceof ApiError ? err.status : undefined, code: err instanceof ApiError ? err.code : undefined });
       if (err instanceof ApiError && err.code === "DEVICE_MISMATCH") {
         handleDeviceMismatch(err);
       } else {

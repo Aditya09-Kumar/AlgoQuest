@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from "react";
 import { Search, PlayCircle, BookOpen, FileQuestion, X, FileText, Loader2 } from "lucide-react";
 import { useNavigate } from "react-router";
 import { fetchSearchIndex, type SearchItem } from "~/lib/api";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -66,6 +67,15 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
     item.moduleTitle.toLowerCase().includes(query.toLowerCase())
   );
 
+  useEffect(() => {
+    const q = query.trim();
+    if (!isOpen || q.length < 2 || !hasFetched) return;
+    const t = setTimeout(() => {
+      track(AnalyticsEvent.SEARCH_PERFORMED, { query: q.slice(0, 100), result_count: filteredItems.length, cohort_slug: cohortSlug });
+    }, 800);
+    return () => clearTimeout(t);
+  }, [query, isOpen, hasFetched]);
+
   const getIcon = (type: string) => {
     if (type === "video") return <PlayCircle className="w-4 h-4 text-primary" />;
     if (type === "notes") return <FileText className="w-4 h-4 text-primary" />;
@@ -74,6 +84,7 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
   };
 
   const handleSelect = (item: SearchItem) => {
+    track(AnalyticsEvent.SEARCH_RESULT_CLICKED, { lesson_id: item.lessonId, result_type: item.type, query_length: query.trim().length });
     setIsOpen(false);
     const targetSlug = item.cohortSlug || cohortSlug;
     if (targetSlug) {

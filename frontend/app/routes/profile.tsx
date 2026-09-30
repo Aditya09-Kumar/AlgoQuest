@@ -42,6 +42,7 @@ import { useToast } from "~/lib/toast";
 import { api, type ProfileData, type ProfileEnrollment } from "~/lib/api";
 import { SubmitModal } from "~/components/showcase/SubmitModal";
 import { StickyHeader } from "~/components/vsl";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 // ── Badge helpers ────────────────────────────────────────────────────────
 // Convert badge name to the slug used in /badges/*.svg filenames.
@@ -1008,6 +1009,7 @@ function Settings({
     setIsSaving(true);
     try {
       const result = await api.updateProfile(form);
+      track(AnalyticsEvent.PROFILE_UPDATED, { fields: Object.keys(form) });
       onSaved(result.user);
       toast.success("Profile saved!");
     } catch (err) {

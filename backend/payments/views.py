@@ -8,6 +8,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from analytics import events, track
 from .serializers import CreateOrderSerializer, VerifyPaymentSerializer
 
 # Import razorpay only if configured
@@ -58,6 +59,18 @@ def create_order(request):
                 }
             })
 
+            track(
+                events.PAYMENT_ORDER_CREATED,
+                user=request.user if request.user.is_authenticated else None,
+                request=request,
+                properties={
+                    'order_id': order['id'],
+                    'amount': order['amount'] / 100,
+                    'currency': order['currency'],
+                    'cohort_id': serializer.validated_data['cohortId'],
+                    'payment_plan': serializer.validated_data['paymentPlan'],
+                },
+            )
             return Response({
                 'orderId': order['id'],
                 'amount': order['amount'],
@@ -65,6 +78,7 @@ def create_order(request):
                 'applicationId': application_id,
             })
         except Exception as e:
+            track(events.PAYMENT_ORDER_FAILED, request=request, properties={'cohort_id': serializer.validated_data['cohortId'], 'error_type': type(e).__name__})
             return Response(
                 {'error': str(e)},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
@@ -93,12 +107,14 @@ def verify_payment(request):
             ).hexdigest()
 
             if hmac.compare_digest(expected_signature, signature):
+                track(events.PAYMENT_VERIFIED, request=request, properties={'order_id': order_id, 'payment_id': payment_id})
                 return Response({
                     'success': True,
                     'message': 'Payment verified successfully',
                     'paymentId': payment_id,
                 })
             else:
+                track(events.PAYMENT_VERIFICATION_FAILED, request=request, properties={'order_id': order_id, 'reason': 'invalid_signature'})
                 return Response({
                     'success': False,
                     'message': 'Invalid payment signature',

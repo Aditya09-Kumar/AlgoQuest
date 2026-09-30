@@ -10,6 +10,7 @@ import {
 import { Container, Button, Badge } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
 import { api, type ShowcaseProject, type ShowcaseFeedback } from "~/lib/api";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 // ── Textures (shared with wall) ───────────────────────────────────────────────
 
@@ -91,6 +92,7 @@ export default function ShowcaseDetailPage() {
       api.getShowcaseProjects(),
     ]).then(([detail, all]) => {
       setProject(detail.project);
+      track(AnalyticsEvent.SHOWCASE_PROJECT_VIEWED, { project_id: Number(id), cohort_slug: detail.project.cohort_slug });
       const others = all.projects.filter((p) => p.id !== Number(id));
       const sameCohort = others.filter((p) => p.cohort_slug && p.cohort_slug === detail.project.cohort_slug);
       const picks = sameCohort.length >= 3 ? sameCohort : others;

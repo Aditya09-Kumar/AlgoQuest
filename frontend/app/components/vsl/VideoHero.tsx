@@ -5,6 +5,7 @@ import { motion } from "motion/react";
 import { Play } from "lucide-react";
 import { Button } from "~/components/ui";
 import { cn } from "~/lib/utils";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 // Deterministic pseudo-random based on seed for SSR compatibility
 function seededRandom(seed: number) {
@@ -194,7 +195,10 @@ export function VideoHero({
             {!showVideo ? (
               <div
                 className="absolute inset-0 flex items-center justify-center cursor-pointer group"
-                onClick={() => setShowVideo(true)}
+                onClick={() => {
+                  track(AnalyticsEvent.VIDEO_HERO_PLAYED, {});
+                  setShowVideo(true);
+                }}
               >
                 {posterUrl ? (
                   <img
@@ -239,7 +243,7 @@ export function VideoHero({
           transition={{ delay: 0.9 }}
           className="mb-10 sm:mb-12 flex flex-col sm:flex-row items-center justify-center gap-4"
         >
-          <a href={ctaHref}>
+          <a href={ctaHref} onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "primary", location: "hero", label: ctaText })}>
             <Button
               size="lg"
               glow
@@ -250,7 +254,7 @@ export function VideoHero({
             </Button>
           </a>
           {secondaryCtaText && secondaryCtaHref && (
-            <a href={secondaryCtaHref}>
+            <a href={secondaryCtaHref} onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "secondary", location: "hero", label: secondaryCtaText })}>
               <Button
                 size="lg"
                 variant="secondary"

@@ -3,6 +3,8 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
+from analytics import events, track
+
 from .models import ProjectSubmission, ProjectFeedback
 from .serializers import (
     ProjectSubmissionListSerializer,
@@ -60,6 +62,7 @@ def submit_project(request):
         )
 
     submission = serializer.save(user=request.user)
+    track(events.SHOWCASE_PROJECT_SUBMITTED, user=request.user, request=request, properties={'submission_id': submission.id})
     return Response(
         {'message': 'Project submitted successfully! It will appear on the wall after review.', 'id': submission.id},
         status=201,
@@ -101,6 +104,7 @@ def add_feedback(request, pk):
         return Response({'errors': serializer.errors}, status=400)
 
     feedback = serializer.save(project=project, author=request.user)
+    track(events.SHOWCASE_FEEDBACK_ADDED, user=request.user, request=request, properties={'project_id': project.pk})
 
     from .serializers import ProjectFeedbackSerializer
     return Response({'feedback': ProjectFeedbackSerializer(feedback).data}, status=201)

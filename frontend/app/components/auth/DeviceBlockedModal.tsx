@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { ShieldAlert, Mail } from "lucide-react";
 import { Modal, Button } from "~/components/ui";
 import { api, ApiError } from "~/lib/api";
 import { useToast } from "~/lib/toast";
 import { getDeviceIdentity } from "~/lib/device";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface DeviceBlockedModalProps {
   isOpen: boolean;
@@ -26,6 +27,10 @@ export function DeviceBlockedModal({
   const [reason, setReason] = useState("");
   const [submitted, setSubmitted] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) track(AnalyticsEvent.DEVICE_BLOCKED_SHOWN, { can_submit_transfer: canSubmitTransferRequest });
+  }, [isOpen]);
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

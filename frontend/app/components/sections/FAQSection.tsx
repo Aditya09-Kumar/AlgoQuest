@@ -6,6 +6,7 @@ import { ChevronDown } from "lucide-react";
 import { Container, Section } from "~/components/ui";
 import { ScrollReveal } from "~/components/animations";
 import { cn } from "~/lib/utils";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface FAQ {
   question: string;
@@ -47,7 +48,10 @@ function FAQItem({ faq, isOpen, onToggle }: { faq: FAQ; isOpen: boolean; onToggl
   return (
     <div className="border-b border-border last:border-b-0">
       <button
-        onClick={onToggle}
+        onClick={() => {
+          track(AnalyticsEvent.FAQ_TOGGLED, { question: faq.question.slice(0, 120), opening: !isOpen });
+          onToggle();
+        }}
         className="w-full flex items-center justify-between py-5 text-left"
       >
         <span className="text-base sm:text-lg font-medium text-foreground pr-4">{faq.question}</span>

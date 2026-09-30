@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "motion/react";
 import { ArrowRight, X } from "lucide-react";
 import { Button } from "~/components/ui";
 import { cn } from "~/lib/utils";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface FloatingCTAProps {
   ctaText: string;
@@ -70,7 +71,7 @@ export function FloatingCTA({
               )}
 
               {/* CTA Button */}
-              <a href={ctaHref} className="flex-1 max-w-[200px]">
+              <a href={ctaHref} className="flex-1 max-w-[200px]" onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "enroll", location: "floating_cta_mobile", label: ctaText })}>
                 <Button className="w-full gap-1.5" size="sm">
                   {ctaText}
                   <ArrowRight className="w-4 h-4" />
@@ -144,7 +145,7 @@ export function FloatingCTADesktop({
                 Only <span className="text-primary font-semibold">a few</span> seats left
               </span>
             </div>
-            <a href={ctaHref}>
+            <a href={ctaHref} onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "enroll", location: "floating_cta_desktop", label: ctaText })}>
               <Button glow className="w-full gap-1.5">
                 {ctaText}
                 <ArrowRight className="w-4 h-4" />

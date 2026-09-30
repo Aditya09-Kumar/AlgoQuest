@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Modal } from "~/components/ui";
 import { LoginForm } from "./LoginForm";
 import { SignupForm } from "./SignupForm";
 import { cn } from "~/lib/utils";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 type AuthMode = "login" | "signup";
 
@@ -16,6 +17,10 @@ interface AuthModalProps {
 
 export function AuthModal({ isOpen, onClose, initialMode = "login" }: AuthModalProps) {
   const [mode, setMode] = useState<AuthMode>(initialMode);
+
+  useEffect(() => {
+    if (isOpen) track(AnalyticsEvent.AUTH_MODAL_OPENED, { initial_mode: initialMode });
+  }, [isOpen]);
 
   const handleSuccess = () => {
     onClose();

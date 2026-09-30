@@ -10,7 +10,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-
+from analytics import events, track
 from batches.models import BatchEnrollment
 from cohorts.models import Cohort
 from curriculum.models import Lesson, Module, VideoNote
@@ -154,6 +154,12 @@ def mark_lesson_complete(request, lesson_id):
             streak.total_active_days += 1
             streak.save()
             current_streak = streak.current_streak
+    track(
+        events.LESSON_COMPLETED if completed else events.LESSON_UNCOMPLETED,
+        user=request.user,
+        request=request,
+        properties={'lesson_id': lesson.id, 'cohort_slug': cohort.slug, 'module_id': lesson.module_id, 'was_completed': was_completed, 'streak_day': current_streak},
+    )
     return Response({
         'completed': progress.completed,
         'streakDay': current_streak,
@@ -326,6 +332,7 @@ def submit_mcq(request, lesson_id):
         score=score,
         total=total,
     )
+    track(events.LESSON_MCQ_SUBMITTED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'cohort_slug': cohort.slug, 'score': score, 'total': total, 'percentage': round(score / total * 100)})
 
     return Response({
         'id': attempt.id,
@@ -955,4 +962,5 @@ def toggle_bookmark(request, lesson_id):
     else:
         is_bookmarked = True
 
+    track(events.LESSON_BOOKMARK_TOGGLED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'is_bookmarked': is_bookmarked})
     return Response({'isBookmarked': is_bookmarked})

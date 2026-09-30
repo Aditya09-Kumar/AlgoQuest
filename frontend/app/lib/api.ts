@@ -5,6 +5,8 @@
  * All data is fetched from the Django backend.
  */
 
+import { AnalyticsEvent, apiHeaders, track } from "~/lib/analytics";
+
 // Configuration - Django backend URL
 // In production, this should be empty string (same domain) or the full URL
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
@@ -361,6 +363,7 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = f
     credentials: "include",
     headers: {
       "Content-Type": "application/json",
+      ...apiHeaders(),
       ...authHeader,
       ...options?.headers,
     },
@@ -384,6 +387,10 @@ async function apiFetch<T>(endpoint: string, options?: RequestInit, _retried = f
   }
 
   if (!response.ok) {
+
+    if (response.status >= 500 || response.status === 429) {
+      track(AnalyticsEvent.API_ERROR, { endpoint: endpoint.split("?")[0], status: response.status, method: options?.method ?? "GET" });
+    }
     const data = await response.json().catch(() => ({ error: "Request failed" }));
     throw new ApiError(data.error || `HTTP ${response.status}`, response.status, data);
   }

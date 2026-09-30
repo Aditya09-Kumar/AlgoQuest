@@ -1,6 +1,7 @@
 import { useEffect, useRef, useCallback, useState } from "react";
 import { api } from "~/lib/api";
 import type { User } from "~/lib/api";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface Options {
   user: User | null;
@@ -15,6 +16,7 @@ export function useScreenProtection({ user, lessonId, cohortSlug }: Options) {
 
   const logEvent = useCallback(
     (eventType: string, metadata: Record<string, unknown> = {}) => {
+      track(AnalyticsEvent.SECURITY_EVENT_DETECTED, { event_type: eventType, lesson_id: lessonId ?? undefined, cohort_slug: cohortSlug });
       if (!user) return;
       api
         .logSecurityEvent({

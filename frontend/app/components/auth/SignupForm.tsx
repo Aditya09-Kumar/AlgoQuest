@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { Button, Input } from "~/components/ui";
 import { useAuth } from "~/lib/auth";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 import { useToast } from "~/lib/toast";
 
 interface SignupFormProps {
@@ -44,11 +45,13 @@ export function SignupForm({ onSuccess, onSwitchToLogin }: SignupFormProps) {
 
     setIsLoading(true);
 
+    track(AnalyticsEvent.AUTH_SUBMITTED, { flow: "signup" });
     try {
       await signup(name, email, phone, password);
       toast.success("Account created! Welcome aboard.");
       onSuccess?.();
     } catch (err) {
+      track(AnalyticsEvent.AUTH_FAILED, { flow: "signup", status: (err as { status?: number })?.status });
       toast.error(err instanceof Error ? err.message : "Signup failed");
     } finally {
       setIsLoading(false);

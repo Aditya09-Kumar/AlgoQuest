@@ -10,6 +10,7 @@ import { useAuth } from "~/lib/auth";
 import { UserMenu } from "~/components/auth";
 import { useTheme } from "~/lib/theme";
 import { GlobalSearch } from "../GlobalSearch";
+import { AnalyticsEvent, track } from "~/lib/analytics";
 
 interface StickyHeaderProps {
   logo?: React.ReactNode;
@@ -104,7 +105,7 @@ export function StickyHeader({
               isAuthenticated ? (
                 <UserMenu />
               ) : (
-                <Link to="/signin">
+                <Link to="/signin" onClick={() => track(AnalyticsEvent.CTA_CLICKED, { cta: "sign_in", location: "sticky_header" })}>
                   <Button variant="ghost" size="sm" className="gap-1.5">
                     <LogIn className="w-4 h-4" />
                     <span className="hidden sm:inline">Sign In</span>

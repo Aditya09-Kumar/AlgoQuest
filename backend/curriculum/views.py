@@ -5,6 +5,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
+from analytics import events, track
 from cohorts.models import Cohort
 from enrollments.models import Enrollment
 from batches.models import BatchEnrollment
@@ -234,6 +235,7 @@ def lesson_notes(request, cohort_slug, lesson_id):
     daily.lessons_completed += 1
     daily.save()
 
+    track(events.LESSON_NOTE_CREATED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'cohort_slug': cohort.slug, 'video_timestamp': timestamp})
     return Response({'note': VideoNoteSerializer(note).data}, status=status.HTTP_201_CREATED)
 
 
@@ -298,6 +300,7 @@ def lesson_discussion(request, cohort_slug, lesson_id):
         return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
 
     post = LessonPost.objects.create(user=request.user, lesson=lesson, content=content)
+    track(events.DISCUSSION_POST_CREATED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'cohort_slug': cohort.slug, 'length': len(content)})
     return Response(
         {'post': LessonPostSerializer(post, context={'request': request}).data},
         status=status.HTTP_201_CREATED,
@@ -359,6 +362,7 @@ def lesson_post_reply(request, cohort_slug, lesson_id, post_id):
         return Response({'error': 'content is required'}, status=status.HTTP_400_BAD_REQUEST)
 
     reply = LessonReply.objects.create(user=request.user, post=post, content=content)
+    track(events.DISCUSSION_REPLY_CREATED, user=request.user, request=request, properties={'lesson_id': lesson_id, 'post_id': post.id, 'cohort_slug': cohort.slug, 'length': len(content)})
     return Response(
         {'reply': LessonReplySerializer(reply, context={'request': request}).data},
         status=status.HTTP_201_CREATED,
@@ -427,6 +431,7 @@ def upvote_lesson_post(request, cohort_slug, lesson_id, post_id):
         post.upvoted_by.add(request.user)
         upvoted = True
 
+    track(events.DISCUSSION_POST_UPVOTED, user=request.user, request=request, properties={'lesson_id': lesson_id, 'post_id': post.id, 'upvoted': upvoted})
     return Response({'upvoted': upvoted, 'upvoteCount': post.upvoted_by.count()})
 
 
@@ -675,6 +680,7 @@ def generate_flashcards(request, lesson_id):
     Flashcard.objects.bulk_create(created_flashcards)
     
     saved_flashcards = Flashcard.objects.filter(lesson=lesson).order_by('order')
+    track(events.AI_FLASHCARDS_GENERATED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'count': len(created_flashcards)})
     return Response({'flashcards': FlashcardSerializer(saved_flashcards, many=True).data})
 
 
@@ -866,6 +872,7 @@ def generate_quiz(request, lesson_id):
     GeneratedQuizQuestion.objects.bulk_create(created_questions)
     
     saved_questions = GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order')
+    track(events.AI_QUIZ_GENERATED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'count': len(created_questions)})
     # The serializer automatically excludes correct_answer and explanation
     return Response({'questions': GeneratedQuizQuestionSerializer(saved_questions, many=True).data})
 
@@ -929,10 +936,12 @@ def evaluate_quiz(request, lesson_id):
         total_questions=total_questions
     )
     
+    percentage = round((score / total_questions) * 100) if total_questions > 0 else 0
+    track(events.AI_QUIZ_EVALUATED, user=request.user, request=request, properties={'lesson_id': lesson.id, 'score': score, 'total': total_questions, 'percentage': percentage})
     return Response({
         "score": score,
         "total_questions": total_questions,
-        "percentage": round((score / total_questions) * 100) if total_questions > 0 else 0,
+        "percentage": percentage,
         "results": results
     })
 
