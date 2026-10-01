@@ -1,118 +1,145 @@
 "use client";
 
 import { useState } from "react";
-import { motion, AnimatePresence } from "motion/react";
-import { ChevronDown } from "lucide-react";
-import { Container, Section } from "~/components/ui";
 import { ScrollReveal } from "~/components/animations";
+import { ChevronDown } from "lucide-react";
 import { cn } from "~/lib/utils";
-import { AnalyticsEvent, track } from "~/lib/analytics";
 
-interface FAQ {
+interface FAQItem {
   question: string;
   answer: string;
 }
 
-interface FAQSectionProps {
-  faqs?: FAQ[];
-}
-
-const defaultFaqs: FAQ[] = [
+const DEFAULT_FAQS: FAQItem[] = [
   {
-    question: "What is the time commitment required?",
-    answer: "Our cohort programs require approximately 10-15 hours per week. This includes live sessions, self-paced learning, and project work. The program is designed to be completed alongside a full-time job.",
+    question: "Are enrollments open right now?",
+    answer:
+      "Enrollment is currently closed. Join the update list and we'll let you know when the next cohort is announced.",
   },
   {
-    question: "Do I need prior experience?",
-    answer: "Each cohort has different prerequisites. Our AI Engineering cohort requires basic programming knowledge, while our System Design cohort is better suited for developers with 2+ years of experience. Check individual cohort pages for specific requirements.",
+    question: "What is the difference between a live cohort and a self-paced course?",
+    answer:
+      "A live cohort runs on a fixed schedule with a group of peers, real-time mentor sessions, and shared deadlines that keep you accountable. A self-paced course gives you the same curriculum on your own timeline—ideal if you have an irregular schedule.",
   },
   {
-    question: "What payment options are available?",
-    answer: "We offer flexible payment options including one-time payment, monthly EMI plans, and early bird discounts. All prices include GST. We also offer income share agreements for select programs.",
+    question: "Who are the programs for?",
+    answer:
+      "Our programs are designed for students and early-career developers who want to move beyond tutorials and build real software. Whether you are preparing for your first internship or a job switch, there is a path for you.",
   },
   {
-    question: "Is there a refund policy?",
-    answer: "Yes, we offer a 7-day no-questions-asked refund policy. If you're not satisfied with the program within the first week, you can request a full refund.",
+    question: "How much prior experience do I need?",
+    answer:
+      "Basic programming fundamentals are helpful, but not required for Dev Season. You should be comfortable writing simple functions and understanding loops and conditionals. The AI Development Cohort benefits from some prior web development exposure.",
   },
   {
-    question: "How are the live sessions conducted?",
-    answer: "Live sessions are conducted via Zoom and are typically 2-3 hours long. All sessions are recorded and available for replay. We also have a dedicated Discord community for async discussions.",
-  },
-  {
-    question: "What kind of support do I get?",
-    answer: "You'll have access to industry mentors, teaching assistants, and a peer community. We offer 1-on-1 mentorship sessions, code reviews, and career guidance throughout the program.",
+    question: "What will I build during the program?",
+    answer:
+      "In Dev Season you build a full-stack Online Judge—a production-grade application with authentication, problem sets, code submission, and a leaderboard. In the AI Development Cohort you build AI-integrated applications using modern APIs and toolchains.",
   },
 ];
 
-function FAQItem({ faq, isOpen, onToggle }: { faq: FAQ; isOpen: boolean; onToggle: () => void }) {
+interface FAQSectionProps {
+  faqs?: FAQItem[];
+}
+
+function AccordionItem({
+  item,
+  isOpen,
+  onToggle,
+}: {
+  item: FAQItem;
+  isOpen: boolean;
+  onToggle: () => void;
+}) {
   return (
     <div className="border-b border-border last:border-b-0">
       <button
-        onClick={() => {
-          track(AnalyticsEvent.FAQ_TOGGLED, { question: faq.question.slice(0, 120), opening: !isOpen });
-          onToggle();
-        }}
-        className="w-full flex items-center justify-between py-5 text-left"
+        type="button"
+        onClick={onToggle}
+        className="w-full flex items-center justify-between py-5 text-left gap-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset rounded group"
+        aria-expanded={isOpen}
       >
-        <span className="text-base sm:text-lg font-medium text-foreground pr-4">{faq.question}</span>
-        <motion.div
-          animate={{ rotate: isOpen ? 180 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="flex-shrink-0"
+        <span
+          className={cn(
+            "text-base font-medium transition-colors duration-200",
+            isOpen ? "text-foreground" : "text-muted hover:text-foreground"
+          )}
         >
-          <ChevronDown className="w-5 h-5 text-muted" />
-        </motion.div>
+          {item.question}
+        </span>
+        <ChevronDown
+          size={18}
+          className={cn(
+            "flex-shrink-0 text-muted transition-transform duration-300",
+            isOpen && "rotate-180 text-primary"
+          )}
+          aria-hidden="true"
+        />
       </button>
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="overflow-hidden"
-          >
-            <p className="pb-5 text-muted leading-relaxed">{faq.answer}</p>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
+      <div
+        className="accordion-content"
+        style={{
+          maxHeight: isOpen ? "400px" : "0px",
+          opacity: isOpen ? 1 : 0,
+        }}
+        aria-hidden={!isOpen}
+      >
+        <p className="pb-5 text-sm text-muted leading-relaxed max-w-xl">
+          {item.answer}
+        </p>
+      </div>
     </div>
   );
 }
 
 export function FAQSection({ faqs }: FAQSectionProps) {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
+  const items = faqs ?? DEFAULT_FAQS;
+  const [openIndex, setOpenIndex] = useState<number>(0);
 
-  // Use provided faqs or fall back to defaults
-  const faqList = faqs && faqs.length > 0 ? faqs : defaultFaqs;
+  const toggle = (i: number) => setOpenIndex(openIndex === i ? -1 : i);
 
   return (
-    <Section variant="muted" padding="lg">
-      <Container size="md">
-        <ScrollReveal>
-          <div className="text-center mb-12">
-            <h2 className="text-3xl md:text-4xl font-bold mb-4">
-              Frequently Asked Questions
-            </h2>
-            <p className="text-muted max-w-2xl mx-auto">
-              Everything you need to know about our cohort programs.
-            </p>
-          </div>
-        </ScrollReveal>
+    <section
+      id="faq"
+      className="bg-surface-1 py-20 sm:py-28 border-t border-border"
+      aria-label="Frequently asked questions"
+    >
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="grid grid-cols-1 lg:grid-cols-[340px,1fr] gap-12 xl:gap-20">
 
-        <ScrollReveal delay={0.2}>
-          <div className="bg-card rounded-2xl p-6 md:p-8 border border-border">
-            {faqList.map((faq, index) => (
-              <FAQItem
-                key={index}
-                faq={faq}
-                isOpen={openIndex === index}
-                onToggle={() => setOpenIndex(openIndex === index ? null : index)}
-              />
-            ))}
-          </div>
-        </ScrollReveal>
-      </Container>
-    </Section>
+          {/* Left */}
+          <ScrollReveal direction="fadeRight">
+            <div className="lg:sticky lg:top-28 self-start">
+              <span className="editorial-eyebrow mb-4 block">Good Questions</span>
+              <h2 className="font-serif text-4xl sm:text-5xl font-bold text-foreground leading-tight mb-5">
+                Before you
+                <br />
+                choose a path.
+              </h2>
+              <p className="text-muted text-sm leading-relaxed max-w-xs">
+                Everything you need to know to take your next step with confidence.
+              </p>
+            </div>
+          </ScrollReveal>
+
+          {/* Right: Accordion */}
+          <ScrollReveal delay={0.1}>
+            <div role="list" aria-label="FAQ items">
+              {items.map((item, i) => (
+                <div key={item.question} role="listitem">
+                  <AccordionItem
+                    item={item}
+                    isOpen={openIndex === i}
+                    onToggle={() => toggle(i)}
+                  />
+                </div>
+              ))}
+            </div>
+          </ScrollReveal>
+
+        </div>
+      </div>
+    </section>
   );
 }
