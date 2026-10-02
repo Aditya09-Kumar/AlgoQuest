@@ -38,6 +38,7 @@ describe("useRecentLessons", () => {
   it("loads lessons from localStorage immediately", async () => {
     const stored = [{ ...mockLesson, viewedAt: Date.now() }];
     localStorage.setItem("algoquest_recent_lessons_v1", JSON.stringify(stored));
+    vi.mocked(api.getRecentLessons).mockImplementation(() => new Promise(() => {}));
     const { result } = renderHook(() => useRecentLessons());
     await waitFor(() => {
       expect(result.current.recentLessons).toHaveLength(1);

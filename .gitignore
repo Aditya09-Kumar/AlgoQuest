@@ -79,13 +79,20 @@ Thumbs.db
 
 # Testing
 .coverage
+.coverage.*
 htmlcov/
+coverage/
+testing/coverage/
 .tox/
 .nox/
 .pytest_cache/
 coverage.xml
 *.cover
 .hypothesis/
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
 
 # Docker
 docker-compose.yml
