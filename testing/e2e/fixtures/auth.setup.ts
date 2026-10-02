@@ -19,7 +19,7 @@ setup("authenticate as enrolled user", async ({ page }) => {
   await page.getByPlaceholder("Enter your password").fill(password);
   await page.getByRole("button", { name: /sign in/i }).click();
 
-  const landed = await page.waitForURL("/dashboard", { timeout: 15000 }).then(() => true).catch(() => false);
+  const landed = await page.waitForURL(/\/dashboard/, { timeout: 15000 }).then(() => true).catch(() => false);
 
   if (!landed) {
     const currentUrl = page.url();
