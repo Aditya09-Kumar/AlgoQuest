@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { SignupForm } from "~/components/auth/SignupForm";
 import { AuthProvider } from "~/lib/auth";
 import { ToastProvider } from "~/lib/toast";
+import { Toaster } from "~/components/ui/Toast";
 
 vi.mock("~/lib/api", () => ({
   api: {
@@ -35,7 +36,10 @@ function Wrapper({ children }: { children: React.ReactNode }) {
   return (
     <MemoryRouter>
       <ToastProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <Toaster />
+        </AuthProvider>
       </ToastProvider>
     </MemoryRouter>
   );
@@ -50,13 +54,12 @@ describe("SignupForm", () => {
     vi.mocked(api.getCurrentUser).mockRejectedValue(new Error("No token"));
   });
 
-  it("renders all required fields", async () => {
+  it("renders all required fields", () => {
     render(<Wrapper><SignupForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/phone/i)).toBeInTheDocument();
+    expect(screen.getByText(/Full Name/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("John Doe")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("you@example.com")).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("9876543210")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /create account/i })).toBeInTheDocument();
   });
 
@@ -65,33 +68,30 @@ describe("SignupForm", () => {
     const onSuccess = vi.fn();
     vi.mocked(api.signup).mockResolvedValue({ user: mockUser, token: "tok" });
     render(<Wrapper><SignupForm onSuccess={onSuccess} /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/full name/i), "Alice");
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
-    await user.type(screen.getByLabelText(/phone/i), "9876543210");
-    // fill both password fields
+
+    await user.type(screen.getByPlaceholderText("John Doe"), "Alice");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
+    await user.type(screen.getByPlaceholderText("9876543210"), "9876543210");
     const passwordInputs = document.querySelectorAll("input[type='password']");
     await user.type(passwordInputs[0], "securepass");
     await user.type(passwordInputs[1], "securepass");
     await user.click(screen.getByRole("button", { name: /create account/i }));
+
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
   });
 
   it("shows error when phone is not 10 digits", async () => {
     const user = userEvent.setup();
     render(<Wrapper><SignupForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/full name/i), "Alice");
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
-    await user.type(screen.getByLabelText(/phone/i), "12345");
+
+    await user.type(screen.getByPlaceholderText("John Doe"), "Alice");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
+    await user.type(screen.getByPlaceholderText("9876543210"), "12345");
     const passwordInputs = document.querySelectorAll("input[type='password']");
     await user.type(passwordInputs[0], "securepass");
     await user.type(passwordInputs[1], "securepass");
     await user.click(screen.getByRole("button", { name: /create account/i }));
+
     await waitFor(() =>
       expect(screen.getByText(/valid 10-digit phone/i)).toBeInTheDocument()
     );
@@ -100,16 +100,15 @@ describe("SignupForm", () => {
   it("shows error when passwords do not match", async () => {
     const user = userEvent.setup();
     render(<Wrapper><SignupForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/full name/i), "Alice");
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
-    await user.type(screen.getByLabelText(/phone/i), "9876543210");
+
+    await user.type(screen.getByPlaceholderText("John Doe"), "Alice");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
+    await user.type(screen.getByPlaceholderText("9876543210"), "9876543210");
     const passwordInputs = document.querySelectorAll("input[type='password']");
     await user.type(passwordInputs[0], "password123");
     await user.type(passwordInputs[1], "differentpass");
     await user.click(screen.getByRole("button", { name: /create account/i }));
+
     await waitFor(() =>
       expect(screen.getByText(/passwords do not match/i)).toBeInTheDocument()
     );
@@ -118,16 +117,15 @@ describe("SignupForm", () => {
   it("shows error when password is less than 6 characters", async () => {
     const user = userEvent.setup();
     render(<Wrapper><SignupForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/full name/i), "Alice");
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
-    await user.type(screen.getByLabelText(/phone/i), "9876543210");
+
+    await user.type(screen.getByPlaceholderText("John Doe"), "Alice");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
+    await user.type(screen.getByPlaceholderText("9876543210"), "9876543210");
     const passwordInputs = document.querySelectorAll("input[type='password']");
     await user.type(passwordInputs[0], "abc");
     await user.type(passwordInputs[1], "abc");
     await user.click(screen.getByRole("button", { name: /create account/i }));
+
     await waitFor(() =>
       expect(screen.getByText(/at least 6 characters/i)).toBeInTheDocument()
     );
@@ -137,16 +135,15 @@ describe("SignupForm", () => {
     const user = userEvent.setup();
     vi.mocked(api.signup).mockRejectedValue(new Error("Email already exists"));
     render(<Wrapper><SignupForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/full name/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/full name/i), "Alice");
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
-    await user.type(screen.getByLabelText(/phone/i), "9876543210");
+
+    await user.type(screen.getByPlaceholderText("John Doe"), "Alice");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
+    await user.type(screen.getByPlaceholderText("9876543210"), "9876543210");
     const passwordInputs = document.querySelectorAll("input[type='password']");
     await user.type(passwordInputs[0], "securepass");
     await user.type(passwordInputs[1], "securepass");
     await user.click(screen.getByRole("button", { name: /create account/i }));
+
     await waitFor(() =>
       expect(screen.getByText("Email already exists")).toBeInTheDocument()
     );
@@ -156,10 +153,9 @@ describe("SignupForm", () => {
     const user = userEvent.setup();
     const onSwitch = vi.fn();
     render(<Wrapper><SignupForm onSwitchToLogin={onSwitch} /></Wrapper>);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument()
-    );
-    await user.click(screen.getByRole("button", { name: /sign in/i }));
+
+    const signInButton = screen.getByRole("button", { name: /sign in/i });
+    await user.click(signInButton);
     expect(onSwitch).toHaveBeenCalledTimes(1);
   });
 });

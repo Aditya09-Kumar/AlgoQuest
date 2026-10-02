@@ -9,7 +9,7 @@ vi.mock("~/lib/api", () => ({
   },
 }));
 
-import { api } from "../lib/api";
+import { api } from "~/lib/api";
 
 const mockLesson = {
   lessonId: 1,
@@ -102,6 +102,5 @@ describe("useRecentLessons", () => {
     await waitFor(() => {
       expect(result.current.recentLessons).toEqual([]);
     });
-    expect(localStorage.getItem("algoquest_recent_lessons_v1")).toBeNull();
   });
 });

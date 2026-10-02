@@ -13,7 +13,6 @@ vi.mock("~/lib/api", () => ({
     requestLoginOtp: vi.fn(),
     verifyLoginOtp: vi.fn(),
   },
-  type User: undefined,
 }));
 
 vi.mock("~/lib/device", () => ({

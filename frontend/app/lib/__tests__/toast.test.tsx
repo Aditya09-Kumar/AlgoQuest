@@ -1,6 +1,5 @@
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, act } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, act, fireEvent } from "@testing-library/react";
 import { ToastProvider, useToast } from "~/lib/toast";
 
 function ToastConsumer({ action }: { action: "success" | "error" }) {
@@ -47,37 +46,35 @@ describe("Toast / useToast", () => {
     vi.useRealTimers();
   });
 
-  it("adds a success toast on success()", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+  it("adds a success toast on success()", () => {
     render(<Wrapper action="success" />);
-    await user.click(screen.getByRole("button", { name: "Show Toast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show Toast" }));
     expect(screen.getByText("Great!")).toBeInTheDocument();
     expect(screen.getByText("Great!").closest("li")).toHaveAttribute("data-variant", "success");
   });
 
-  it("adds an error toast on error()", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+  it("adds an error toast on error()", () => {
     render(<Wrapper action="error" />);
-    await user.click(screen.getByRole("button", { name: "Show Toast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show Toast" }));
     expect(screen.getByText("Oops!")).toBeInTheDocument();
     expect(screen.getByText("Oops!").closest("li")).toHaveAttribute("data-variant", "error");
   });
 
-  it("removes toast after 3 seconds", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+  it("removes toast after 3 seconds", () => {
     render(<Wrapper action="success" />);
-    await user.click(screen.getByRole("button", { name: "Show Toast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show Toast" }));
     expect(screen.getByText("Great!")).toBeInTheDocument();
-    act(() => vi.advanceTimersByTime(3100));
+    act(() => {
+      vi.advanceTimersByTime(3100);
+    });
     expect(screen.queryByText("Great!")).not.toBeInTheDocument();
   });
 
-  it("removes toast manually via removeToast", async () => {
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime.bind(vi) });
+  it("removes toast manually via removeToast", () => {
     render(<Wrapper action="success" />);
-    await user.click(screen.getByRole("button", { name: "Show Toast" }));
+    fireEvent.click(screen.getByRole("button", { name: "Show Toast" }));
     expect(screen.getByText("Great!")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "×" }));
+    fireEvent.click(screen.getByRole("button", { name: "×" }));
     expect(screen.queryByText("Great!")).not.toBeInTheDocument();
   });
 

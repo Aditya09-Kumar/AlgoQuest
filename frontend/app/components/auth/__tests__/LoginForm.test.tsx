@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router";
 import { LoginForm } from "~/components/auth/LoginForm";
 import { AuthProvider } from "~/lib/auth";
 import { ToastProvider } from "~/lib/toast";
+import { Toaster } from "~/components/ui/Toast";
 
 // ── Mocks ────────────────────────────────────────────────────────────────────
 
@@ -53,7 +54,10 @@ function Wrapper({ children }: { children: React.ReactNode }) {
   return (
     <MemoryRouter>
       <ToastProvider>
-        <AuthProvider>{children}</AuthProvider>
+        <AuthProvider>
+          {children}
+          <Toaster />
+        </AuthProvider>
       </ToastProvider>
     </MemoryRouter>
   );
@@ -68,26 +72,21 @@ describe("LoginForm", () => {
     vi.mocked(api.getCurrentUser).mockRejectedValue(new Error("No token"));
   });
 
-  it("renders email and password fields", async () => {
+  it("renders email and password fields", () => {
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    });
+    expect(screen.getByText(/^Email$/i)).toBeInTheDocument();
+    expect(screen.getByPlaceholderText("you@example.com")).toBeInTheDocument();
     expect(document.querySelector("input[type='password']")).toBeInTheDocument();
   });
 
-  it("renders Sign In submit button", async () => {
+  it("renders Sign In submit button", () => {
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
-    });
+    expect(screen.getByRole("button", { name: /sign in/i })).toBeInTheDocument();
   });
 
-  it("renders 'Forgot password?' link", async () => {
+  it("renders 'Forgot password?' link", () => {
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByRole("link", { name: /forgot password/i })).toBeInTheDocument();
-    });
+    expect(screen.getByRole("link", { name: /forgot password/i })).toBeInTheDocument();
   });
 
   it("calls login on form submit with correct credentials", async () => {
@@ -98,12 +97,11 @@ describe("LoginForm", () => {
       token: "tok",
     });
     render(<Wrapper><LoginForm onSuccess={onSuccess} /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByLabelText(/email/i)).toBeInTheDocument();
-    });
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
+
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
     await user.type(document.querySelector("input[type='password']")!, "password123");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
+
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1));
     expect(api.login).toHaveBeenCalledWith("a@b.com", "password123", "uuid-123", "hash-abc");
   });
@@ -112,10 +110,11 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     vi.mocked(api.login).mockRejectedValue(new Error("Invalid credentials"));
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
+
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
     await user.type(document.querySelector("input[type='password']")!, "wrong");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
+
     await waitFor(() =>
       expect(screen.getByText("Invalid credentials")).toBeInTheDocument()
     );
@@ -131,10 +130,11 @@ describe("LoginForm", () => {
       })
     );
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => expect(screen.getByLabelText(/email/i)).toBeInTheDocument());
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
+
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
     await user.type(document.querySelector("input[type='password']")!, "pass");
     await user.click(screen.getByRole("button", { name: /sign in/i }));
+
     await waitFor(() =>
       expect(screen.getByTestId("device-blocked-modal")).toBeInTheDocument()
     );
@@ -143,10 +143,9 @@ describe("LoginForm", () => {
   it("switches to OTP mode when 'Use a one-time code' is clicked", async () => {
     const user = userEvent.setup();
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /one-time code/i })).toBeInTheDocument()
-    );
-    await user.click(screen.getByRole("button", { name: /one-time code/i }));
+
+    const otpButton = screen.getByRole("button", { name: /one-time code/i });
+    await user.click(otpButton);
     expect(screen.getByRole("button", { name: /send code/i })).toBeInTheDocument();
   });
 
@@ -154,29 +153,24 @@ describe("LoginForm", () => {
     const user = userEvent.setup();
     vi.mocked(api.requestLoginOtp).mockResolvedValue({ message: "Code sent" });
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /one-time code/i })).toBeInTheDocument()
-    );
+
     await user.click(screen.getByRole("button", { name: /one-time code/i }));
-    await user.type(screen.getByLabelText(/email/i), "a@b.com");
+    await user.type(screen.getByPlaceholderText("you@example.com"), "a@b.com");
     await user.click(screen.getByRole("button", { name: /send code/i }));
+
     await waitFor(() => expect(api.requestLoginOtp).toHaveBeenCalledWith("a@b.com"));
   });
 
-  it("renders Sign up link", async () => {
+  it("renders Sign up link", () => {
     render(<Wrapper><LoginForm /></Wrapper>);
-    await waitFor(() => {
-      expect(screen.getByRole("button", { name: /sign up/i })).toBeInTheDocument();
-    });
+    expect(screen.getByRole("button", { name: /sign up/i })).toBeInTheDocument();
   });
 
   it("calls onSwitchToSignup when 'Sign up' is clicked", async () => {
     const user = userEvent.setup();
     const onSwitch = vi.fn();
     render(<Wrapper><LoginForm onSwitchToSignup={onSwitch} /></Wrapper>);
-    await waitFor(() =>
-      expect(screen.getByRole("button", { name: /sign up/i })).toBeInTheDocument()
-    );
+
     await user.click(screen.getByRole("button", { name: /sign up/i }));
     expect(onSwitch).toHaveBeenCalledTimes(1);
   });
