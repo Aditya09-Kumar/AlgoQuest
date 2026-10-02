@@ -8,3 +8,14 @@ export { AchievementSection } from "./AchievementSection";
 export { WhyDifferentSection } from "./WhyDifferentSection";
 export { EverythingYouNeedSection } from "./EverythingYouNeedSection";
 export { MentorInsightsSection } from "./MentorInsightsSection";
+
+// ─── New editorial homepage sections ─────────────────────────────────────────
+export { Navbar } from "./Navbar";
+export { EditorialHero } from "./EditorialHero";
+export { StatsStrip } from "./StatsStrip";
+export { ChoosePathSection } from "./ChoosePathSection";
+export { VideoSection } from "./VideoSection";
+export { LearningJourneySection } from "./LearningJourneySection";
+export { FormatSection } from "./FormatSection";
+export { TestimonialsCarousel } from "./TestimonialsCarousel";
+export { CTAEmailSection } from "./CTAEmailSection";

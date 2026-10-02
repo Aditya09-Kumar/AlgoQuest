@@ -13,7 +13,7 @@ export function UserMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
-  // Close menu when clicking outside
+  // Close menu when clicking outside or pressing Escape
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
@@ -21,8 +21,18 @@ export function UserMenu() {
       }
     };
 
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setIsOpen(false);
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
 
   if (isLoading || !user) {
@@ -38,25 +48,29 @@ export function UserMenu() {
     <div ref={menuRef} className="relative">
       {/* Trigger Button */}
       <button
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup="menu"
+        aria-label={`User menu for ${user.name}`}
         className={cn(
-          "flex items-center gap-2 px-3 py-2 rounded-xl",
+          "flex items-center gap-2.5 px-3 py-1.5 sm:py-2 rounded-xl",
           "bg-surface-2 hover:bg-surface-3 border border-border",
-          "transition-colors duration-200"
+          "transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         )}
       >
         {user.avatar ? (
           <img
             src={user.avatar}
             alt={user.name}
-            className="w-6 h-6 rounded-full"
+            className="w-6 h-6 rounded-full object-cover"
           />
         ) : (
-          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center">
-            <User className="w-4 h-4 text-primary" />
+          <div className="w-6 h-6 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+            <User className="w-3.5 h-3.5 text-primary" />
           </div>
         )}
-        <span className="text-sm font-medium text-foreground hidden sm:block max-w-[100px] truncate">
+        <span className="text-sm font-semibold text-foreground max-w-[120px] truncate">
           {user.name}
         </span>
         <ChevronDown
@@ -71,16 +85,18 @@ export function UserMenu() {
       <AnimatePresence>
         {isOpen && (
           <motion.div
-            initial={{ opacity: 0, y: 8, scale: 0.96 }}
+            role="menu"
+            aria-orientation="vertical"
+            initial={{ opacity: 0, y: 6, scale: 0.98 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 8, scale: 0.96 }}
-            transition={{ duration: 0.15 }}
-            className="absolute right-0 mt-2 w-56 rounded-xl bg-surface-1 border border-border shadow-lg overflow-hidden z-50"
+            exit={{ opacity: 0, y: 6, scale: 0.98 }}
+            transition={{ duration: 0.15, ease: "easeOut" }}
+            className="absolute right-0 mt-2 w-60 rounded-2xl bg-card border border-border shadow-2xl overflow-hidden z-50 py-1"
           >
-            {/* User Info */}
+            {/* User Info Header */}
             <div className="px-4 py-3 border-b border-border">
-              <p className="text-sm font-medium text-foreground truncate">{user.name}</p>
-              <p className="text-xs text-muted truncate">{user.email}</p>
+              <p className="text-sm font-bold text-foreground truncate">{user.name}</p>
+              <p className="text-xs text-muted truncate mt-0.5">{user.email}</p>
             </div>
 
             {/* Menu Items */}
@@ -88,36 +104,45 @@ export function UserMenu() {
               {pathname !== "/dashboard" && (
                 <Link
                   to="/dashboard"
+                  role="menuitem"
                   onClick={() => setIsOpen(false)}
-                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                  className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:bg-surface-2"
                 >
-                  <LayoutDashboard className="w-4 h-4 text-muted" />
-                  Dashboard
+                  <LayoutDashboard className="w-4 h-4 text-muted flex-shrink-0" />
+                  <span>Dashboard</span>
                 </Link>
               )}
               <Link
                 to="/showcase"
+                role="menuitem"
                 onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:bg-surface-2"
               >
-                <Layers className="w-4 h-4 text-muted" />
-                Showcase
+                <Layers className="w-4 h-4 text-muted flex-shrink-0" />
+                <span>Showcase</span>
               </Link>
               <Link
                 to="/profile"
+                role="menuitem"
                 onClick={() => setIsOpen(false)}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:bg-surface-2"
               >
-                <Settings className="w-4 h-4 text-muted" />
-                Profile
+                <Settings className="w-4 h-4 text-muted flex-shrink-0" />
+                <span>Profile</span>
               </Link>
+
+              {/* Divider */}
               <div className="my-1 border-t border-border" />
+
+              {/* Sign out */}
               <button
+                type="button"
+                role="menuitem"
                 onClick={handleLogout}
-                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors"
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:bg-surface-2 text-left"
               >
-                <LogOut className="w-4 h-4 text-muted" />
-                Sign out
+                <LogOut className="w-4 h-4 text-muted flex-shrink-0" />
+                <span>Sign out</span>
               </button>
             </div>
           </motion.div>

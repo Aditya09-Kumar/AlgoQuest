@@ -4,7 +4,13 @@ import { useNavigate } from "react-router";
 import { fetchSearchIndex, type SearchItem } from "~/lib/api";
 import { AnalyticsEvent, track } from "~/lib/analytics";
 
-export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
+export function GlobalSearch({
+  cohortSlug,
+  className,
+}: {
+  cohortSlug?: string;
+  className?: string;
+}) {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<SearchItem[]>([]);
@@ -95,9 +101,11 @@ export function GlobalSearch({ cohortSlug }: { cohortSlug?: string }) {
   return (
     <>
       <button 
+        type="button"
         onClick={() => setIsOpen(true)}
-        className="w-8 h-8 flex items-center justify-center rounded-lg text-muted hover:text-foreground hover:bg-surface-2 transition-colors"
+        className={className || "p-2 text-muted hover:text-foreground hover:bg-surface-2 rounded-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"}
         title="Search (Cmd+K)"
+        aria-label="Search (Cmd+K)"
       >
         <Search className="w-4 h-4" />
       </button>
