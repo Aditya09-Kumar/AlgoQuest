@@ -1,16 +1,12 @@
 "use client";
 
 import { ScrollReveal } from "~/components/animations";
-import { useTheme } from "~/lib/theme";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 const VIDEO_EMBED_URL =
   "https://www.youtube.com/embed/shdZxDCQffU?si=z-VMzTZA8dxfomvp&rel=0&modestbranding=1";
 
 export function VideoSection() {
-  const { colorMode } = useTheme();
-  const isDark = colorMode === "dark";
-  const logoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
-
   return (
     <section
       id="how-it-works"
@@ -24,11 +20,9 @@ export function VideoSection() {
               <div className="flex items-center gap-3 mb-4">
                 <span className="editorial-eyebrow">See It in Action</span>
                 <span className="text-border hidden sm:inline">•</span>
-                <img
-                  src={logoSrc}
-                  alt="AlgoUniversity"
-                  className="h-5 opacity-80 hidden sm:inline object-contain"
-                />
+                <span className="hidden sm:inline-flex">
+                  <BrandLogo size="inline" />
+                </span>
               </div>
               <h2 className="font-serif text-4xl sm:text-5xl font-bold text-foreground leading-tight">
                 {"Don't"} just learn it.

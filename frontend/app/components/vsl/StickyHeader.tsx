@@ -11,6 +11,7 @@ import { UserMenu } from "~/components/auth";
 import { useTheme } from "~/lib/theme";
 import { GlobalSearch } from "../GlobalSearch";
 import { AnalyticsEvent, track } from "~/lib/analytics";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 interface StickyHeaderProps {
   logo?: React.ReactNode;
@@ -44,7 +45,6 @@ export function StickyHeader({
 
   const isVisible = alwaysVisible || scrollVisible;
   const isDark = colorMode === "dark";
-  const defaultLogoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   if (!isVisible) return null;
 
@@ -66,7 +66,7 @@ export function StickyHeader({
           <div className="flex items-center gap-4">
             <Link to="/">
               {logo || (
-                <img src={defaultLogoSrc} alt="AlgoUniversity" className="h-12" />
+                <BrandLogo size="nav" surface={isDark ? "dark" : "auto"} />
               )}
             </Link>
           </div>

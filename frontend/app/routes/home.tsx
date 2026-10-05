@@ -13,7 +13,6 @@ import {
   FormatSection,
   TestimonialsCarousel,
   FAQSection,
-  CTAEmailSection,
 } from "~/components/sections";
 import { Container, Section, Button, Card, CardContent } from "~/components/ui";
 import { ScrollReveal, StaggerContainer, StaggerItem } from "~/components/animations";
@@ -105,9 +104,6 @@ export default function Home() {
       {/* 10. FAQ */}
       <FAQSection />
 
-      {/* 11. CTA / email signup */}
-      <CTAEmailSection />
-
       {/* ── Dynamic sections for authenticated users ─────────────────────── */}
 
       {/* Enrolled Programs */}
@@ -157,36 +153,6 @@ export default function Home() {
         </Section>
       )}
 
-      {/* All Cohorts */}
-      {allCohorts.length > 0 && (
-        <Section id="upcoming-cohorts" variant="default" padding="md">
-          <Container>
-            <ScrollReveal>
-              <div className="text-center mb-12">
-                <h2 className="text-3xl sm:text-4xl md:text-5xl font-bold text-foreground mb-4">
-                  Upcoming Cohorts
-                </h2>
-                <p className="text-muted text-base sm:text-lg max-w-2xl mx-auto">
-                  Intensive, mentor-led programs designed to help you crack top tech companies.
-                </p>
-              </div>
-            </ScrollReveal>
-
-            <StaggerContainer className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
-              {allCohorts.map((cohort) => {
-                const maxEnrolled = Math.max(...allCohorts.map((c) => c.enrolledCount));
-                const isFeatured = cohort.enrolledCount === maxEnrolled;
-                return (
-                  <StaggerItem key={cohort.id}>
-                    <CohortInfoCard cohort={cohort} isFeatured={isFeatured} />
-                  </StaggerItem>
-                );
-              })}
-            </StaggerContainer>
-          </Container>
-        </Section>
-      )}
-
       {/* 12. Footer */}
       <Footer contact={content?.contact} />
     </div>
@@ -194,12 +160,6 @@ export default function Home() {
 }
 
 // ─── Enrolled Cohort Card ────────────────────────────────────────────────────
-
-const LEVEL_STYLES: Record<string, string> = {
-  Beginner: "bg-green-500/20 text-green-400 border-green-500/30",
-  Intermediate: "bg-yellow-500/20 text-yellow-400 border-yellow-500/30",
-  Advanced: "bg-red-500/20 text-red-400 border-red-500/30",
-};
 
 function EnrolledCohortCard({ cohort }: { cohort: Cohort }) {
   return (
@@ -243,38 +203,6 @@ function EnrolledCohortCard({ cohort }: { cohort: Cohort }) {
             <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover/btn:translate-x-1" />
           </Button>
         </Link>
-      </CardContent>
-    </Card>
-  );
-}
-
-// ─── Cohort Info Card ────────────────────────────────────────────────────────
-
-function CohortInfoCard({ cohort, isFeatured }: { cohort: Cohort; isFeatured?: boolean }) {
-  return (
-    <Card
-      className={cn(
-        "h-full flex flex-col transition-all duration-300",
-        isFeatured
-          ? "border-primary/50 shadow-lg shadow-primary/10"
-          : "hover:border-border/80"
-      )}
-    >
-      <CardContent className="flex flex-col flex-1 p-6">
-        <div className="flex items-start justify-between mb-5">
-          <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-            <CheckCircle2 className="w-5 h-5 text-primary" />
-          </div>
-          <span className="flex items-center gap-1.5 text-xs text-muted bg-surface-2 border border-border px-2.5 py-1 rounded-full">
-            <Clock className="w-3 h-3" />
-            {cohort.duration}
-          </span>
-        </div>
-
-        <h3 className="text-xl font-bold text-foreground mb-3">{cohort.name}</h3>
-        <p className="text-muted text-sm leading-relaxed flex-1">{cohort.description}</p>
-
-        <div className="flex items-center justify-between pt-5 mt-5 border-t border-border" />
       </CardContent>
     </Card>
   );

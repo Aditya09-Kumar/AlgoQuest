@@ -10,6 +10,7 @@ import { cn } from "~/lib/utils";
 import { useAuth } from "~/lib/auth";
 import { UserMenu } from "~/components/auth";
 import { useTheme } from "~/lib/theme";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 export async function loader() {
   const content = await api.getLandingPageContent().catch(() => null);
@@ -83,7 +84,7 @@ const fallbackFaqs: FAQ[] = [
     category: "Payments",
     question: "Are there any scholarships or discounts available?",
     answer:
-      "We occasionally run early bird offers and limited-time discounts — these are announced via our newsletter and on the cohort page. We also offer referral discounts if you refer a friend who enrols.",
+      "We occasionally run early bird offers and limited-time discounts — these are announced on the cohort page. We also offer referral discounts if you refer a friend who enrols.",
   },
   {
     category: "Payments",
@@ -175,7 +176,6 @@ export default function FAQPage() {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { colorMode } = useTheme();
   const isDark = colorMode === "dark";
-  const logoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   const faqList = (apiFaqs && apiFaqs.length > 0 ? apiFaqs : fallbackFaqs) as FAQ[];
   const filtered =
@@ -200,7 +200,7 @@ export default function FAQPage() {
         <Container>
           <div className={cn("flex items-center justify-between h-16", isDark && "force-dark")}>
             <Link to="/">
-              <img src={logoSrc} alt="AlgoUniversity" className="h-12" />
+              <BrandLogo size="nav" />
             </Link>
             {!authLoading && (
               isAuthenticated ? (

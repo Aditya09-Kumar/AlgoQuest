@@ -26,7 +26,7 @@ describe("Footer Component", () => {
 
     expect(screen.getByText("Questions")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "FAQ" })).toBeInTheDocument();
-    expect(screen.getByText("Cohort updates")).toBeInTheDocument();
+    expect(screen.queryByText("Cohort updates")).not.toBeInTheDocument();
 
     expect(screen.getByText("Contact")).toBeInTheDocument();
     expect(screen.getByText("contact@algoelevate.ai")).toBeInTheDocument();

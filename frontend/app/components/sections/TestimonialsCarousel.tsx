@@ -49,166 +49,131 @@ const TESTIMONIALS: Testimonial[] = [
   },
 ];
 
+const AUTOPLAY_MS = 5000;
+
 export function TestimonialsCarousel() {
   const [current, setCurrent] = useState(0);
   const [paused, setPaused] = useState(false);
-  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const total = TESTIMONIALS.length;
 
-  const next = useCallback(() => {
-    setCurrent((c) => (c + 1) % total);
-  }, [total]);
-
-  const prev = useCallback(() => {
-    setCurrent((c) => (c - 1 + total) % total);
-  }, [total]);
+  const next = useCallback(() => setCurrent((c) => (c + 1) % total), [total]);
+  const prev = useCallback(() => setCurrent((c) => (c - 1 + total) % total), [total]);
 
   useEffect(() => {
     if (paused) return;
-    intervalRef.current = setInterval(next, 5000);
-    return () => {
-      if (intervalRef.current) clearInterval(intervalRef.current);
-    };
+    // Respect reduced-motion: no auto-rotation, manual controls still work
+    if (typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const id = setInterval(next, AUTOPLAY_MS);
+    return () => clearInterval(id);
   }, [paused, next]);
+
+  const go = (fn: () => void) => () => {
+    fn();
+    setPaused(true);
+  };
 
   // Keyboard navigation
   const handleKeyDown = (e: React.KeyboardEvent) => {
-    if (e.key === "ArrowLeft") { prev(); setPaused(true); }
-    if (e.key === "ArrowRight") { next(); setPaused(true); }
+    if (e.key === "ArrowLeft") go(prev)();
+    if (e.key === "ArrowRight") go(next)();
   };
+
+  const iconBtn =
+    "w-8 h-8 rounded-full border border-border flex items-center justify-center text-muted hover:text-foreground hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
   return (
     <section
-      className="bg-background py-20 sm:py-28 border-t border-border"
+      className="bg-background py-12 sm:py-16 border-t border-border"
       aria-label="Student testimonials"
       aria-roledescription="carousel"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 text-center">
 
-        {/* Header */}
+        {/* Header: one compact block */}
         <ScrollReveal>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mb-14 items-end">
-            <div>
-              <span className="editorial-eyebrow mb-4 block">
-                Learning Is Better With a Community
-              </span>
-              <h2 className="font-serif text-4xl sm:text-5xl font-bold text-foreground leading-tight">
-                Real learners.
-                <br />
-                Real progress.
-              </h2>
-            </div>
-            <div className="md:pl-8 flex items-end justify-start md:justify-end">
-              {/* Nav arrows */}
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => { prev(); setPaused(true); }}
-                  className="w-9 h-9 rounded-full border border-border bg-surface-2 flex items-center justify-center text-muted hover:text-foreground hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  aria-label="Previous testimonial"
-                >
-                  <ChevronLeft size={16} />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => { next(); setPaused(true); }}
-                  className="w-9 h-9 rounded-full border border-border bg-surface-2 flex items-center justify-center text-muted hover:text-foreground hover:border-primary/40 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                  aria-label="Next testimonial"
-                >
-                  <ChevronRight size={16} />
-                </button>
-              </div>
-            </div>
-          </div>
+          <span className="editorial-eyebrow mb-3 block">
+            Learning Is Better With a Community
+          </span>
+          <h2 className="font-serif text-2xl sm:text-3xl font-bold text-foreground leading-tight">
+            Real learners. Real progress.
+          </h2>
+          <p className="mt-3 inline-flex items-center gap-1.5 text-xs text-muted">
+            <Star size={12} className="text-primary fill-primary" aria-hidden="true" />
+            <span className="font-semibold text-foreground">4.6/5</span>
+            <span>Average learner rating</span>
+          </p>
         </ScrollReveal>
 
-        {/* Carousel */}
+        {/* Slider. Slides share one grid cell and cross-fade, so the section
+            height is fixed to the tallest quote and never jumps. */}
         <div
-          className="relative overflow-hidden rounded-2xl"
+          className="mt-8 grid"
           onMouseEnter={() => setPaused(true)}
           onMouseLeave={() => setPaused(false)}
+          onFocus={() => setPaused(true)}
+          onBlur={() => setPaused(false)}
           onKeyDown={handleKeyDown}
           tabIndex={0}
-          aria-live="polite"
+          aria-live={paused ? "polite" : "off"}
           aria-atomic="true"
           role="group"
           aria-label="Testimonials slider"
         >
-          <div
-            className="flex transition-transform duration-500 ease-in-out"
-            style={{ transform: `translateX(-${current * 100}%)` }}
-            aria-label={`Testimonial ${current + 1} of ${total}`}
-          >
-            {TESTIMONIALS.map((t, i) => (
-              <div
+          {TESTIMONIALS.map((t, i) => {
+            const active = i === current;
+            return (
+              <figure
                 key={t.name}
-                className="w-full flex-shrink-0 bg-card text-card-foreground border border-border rounded-2xl p-8 sm:p-10 lg:p-12 shadow-lg"
-                aria-hidden={i !== current}
+                className={`col-start-1 row-start-1 flex flex-col items-center justify-between transition-opacity duration-500 motion-reduce:transition-none ${
+                  active ? "opacity-100" : "opacity-0 invisible"
+                }`}
+                aria-hidden={!active}
                 role="group"
                 aria-roledescription="slide"
                 aria-label={`Testimonial from ${t.name}`}
               >
-                <div className="grid grid-cols-1 lg:grid-cols-[1fr,auto] gap-8 lg:gap-12 items-start">
-                  {/* Quote */}
-                  <div>
-                    {/* Stars */}
-                    <div className="flex gap-1 mb-6" aria-label="5 star rating">
-                      {Array.from({ length: 5 }).map((_, si) => (
-                        <Star
-                          key={si}
-                          size={14}
-                          className="text-primary fill-primary"
-                          aria-hidden="true"
-                        />
-                      ))}
-                    </div>
-                    <blockquote className="font-serif text-xl sm:text-2xl lg:text-3xl font-medium text-foreground italic leading-snug mb-8 max-w-2xl">
-                      &ldquo;{t.quote}&rdquo;
-                    </blockquote>
-                    {/* Attribution */}
-                    <div className="flex items-center gap-4">
-                      <div className="w-10 h-10 rounded-full bg-primary/20 border border-primary/30 flex items-center justify-center flex-shrink-0">
-                        <span className="text-primary font-bold text-xs">{t.initials}</span>
-                      </div>
-                      <div>
-                        <p className="text-foreground font-semibold text-sm">{t.name}</p>
-                        <p className="text-muted text-xs mt-0.5">{t.role}</p>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Side rating block */}
-                  <div className="hidden lg:flex flex-col items-end gap-2 flex-shrink-0 pt-1">
-                    <div className="flex gap-1" aria-hidden="true">
-                      {Array.from({ length: 5 }).map((_, si) => (
-                        <Star key={si} size={16} className="text-primary fill-primary" />
-                      ))}
-                    </div>
-                    <p className="text-4xl font-bold text-foreground">4.6/5</p>
-                    <p className="text-xs text-muted uppercase tracking-wider">Average learner rating</p>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
+                <blockquote className="text-base sm:text-lg text-foreground leading-relaxed max-w-2xl">
+                  &ldquo;{t.quote}&rdquo;
+                </blockquote>
+                <figcaption className="mt-5 flex items-center gap-3 text-left">
+                  <span
+                    className="w-8 h-8 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center text-primary text-[11px] font-bold flex-shrink-0"
+                    aria-hidden="true"
+                  >
+                    {t.initials}
+                  </span>
+                  <span className="text-sm leading-tight">
+                    <span className="block font-semibold text-foreground">{t.name}</span>
+                    <span className="block text-xs text-muted">{t.role}</span>
+                  </span>
+                </figcaption>
+              </figure>
+            );
+          })}
         </div>
 
-        {/* Pagination dots */}
-        <div className="flex items-center justify-center gap-2 mt-6" aria-label="Slide navigation">
-          {TESTIMONIALS.map((_, i) => (
-            <button
-              key={i}
-              type="button"
-              onClick={() => { setCurrent(i); setPaused(true); }}
-              className={`transition-all duration-300 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
-                i === current
-                  ? "w-6 h-1.5 bg-primary"
-                  : "w-1.5 h-1.5 bg-border hover:bg-muted"
-              }`}
-              aria-label={`Go to testimonial ${i + 1}`}
-              aria-current={i === current ? "true" : undefined}
-            />
-          ))}
+        {/* Controls: arrows + dots in one row */}
+        <div className="mt-6 flex items-center justify-center gap-4">
+          <button type="button" onClick={go(prev)} className={iconBtn} aria-label="Previous testimonial">
+            <ChevronLeft size={16} />
+          </button>
+          <div className="flex items-center gap-2" aria-label="Slide navigation">
+            {TESTIMONIALS.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                onClick={go(() => setCurrent(i))}
+                className={`transition-all duration-300 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                  i === current ? "w-5 h-1.5 bg-primary" : "w-1.5 h-1.5 bg-border hover:bg-muted"
+                }`}
+                aria-label={`Go to testimonial ${i + 1}`}
+                aria-current={i === current ? "true" : undefined}
+              />
+            ))}
+          </div>
+          <button type="button" onClick={go(next)} className={iconBtn} aria-label="Next testimonial">
+            <ChevronRight size={16} />
+          </button>
         </div>
       </div>
     </section>

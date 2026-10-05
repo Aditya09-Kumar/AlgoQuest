@@ -8,6 +8,7 @@ import { useAuth } from "~/lib/auth";
 import { UserMenu } from "~/components/auth/UserMenu";
 import { GlobalSearch } from "~/components/GlobalSearch";
 import { cn } from "~/lib/utils";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 const NAV_LINKS = [
   { label: "Programs", href: "#programs" },
@@ -24,7 +25,6 @@ export function Navbar() {
   const { pathname } = useLocation();
 
   const isDark = colorMode === "dark";
-  const logoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   useEffect(() => {
     const handler = () => setScrolled(window.scrollY > 12);
@@ -65,11 +65,7 @@ export function Navbar() {
               className="flex items-center focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded"
               aria-label="AlgoUniversity"
             >
-              <img
-                src={logoSrc}
-                alt="AlgoUniversity"
-                className="h-5 sm:h-6 max-w-[140px] sm:max-w-[170px] object-contain opacity-90 hover:opacity-100 transition-opacity"
-              />
+              <BrandLogo size="nav" />
             </Link>
           </div>
 
@@ -230,13 +226,6 @@ export function Navbar() {
               </button>
             )}
 
-            <a
-              href="#cta"
-              className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white text-sm font-semibold px-4 py-2 rounded-lg transition-colors w-full justify-center"
-              onClick={() => setMobileOpen(false)}
-            >
-              Get cohort updates &#8594;
-            </a>
           </div>
         </div>
       )}

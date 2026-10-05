@@ -18,6 +18,7 @@ import {
 import { useTheme } from "~/lib/theme";
 import { UserMenu } from "~/components/auth";
 import { GlobalSearch } from "./GlobalSearch";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 export type CohortNavTab =
   | "curriculum"
@@ -154,8 +155,6 @@ export function CohortPageNav({
     : NAV_ITEMS;
 
   const { colorMode, toggleColorMode } = useTheme();
-  const isDark = colorMode === "dark";
-  const logoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   const { base: tabBase, active: tabActive, inactive: tabInactive } = COHORT_TAB_CLASS;
 
@@ -173,7 +172,7 @@ export function CohortPageNav({
         {menuToggle}
 
         <Link to="/" className="shrink-0">
-          <img src={logoSrc} alt="AlgoUniversity" className="h-12" />
+          <BrandLogo size="nav" />
         </Link>
 
         <div className="hidden sm:block w-px h-5 bg-border" />

@@ -1,7 +1,7 @@
 "use client";
 
 import { Link } from "react-router";
-import { useTheme } from "~/lib/theme";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 interface FooterProps {
   variant?: "default" | "minimal";
@@ -14,9 +14,6 @@ interface FooterProps {
 
 export function Footer({ variant = "default" }: FooterProps) {
   const year = 2026;
-  const { colorMode } = useTheme();
-  const isDark = colorMode === "dark";
-  const logoSrc = isDark ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   if (variant === "minimal") {
     return (
@@ -43,11 +40,7 @@ export function Footer({ variant = "default" }: FooterProps) {
             {/* AlgoUniversity logo image only */}
             <div>
               <Link to="/" className="inline-block focus:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded">
-                <img
-                  src={logoSrc}
-                  alt="AlgoUniversity"
-                  className="h-6 object-contain opacity-80 hover:opacity-100 transition-opacity"
-                />
+                <BrandLogo size="footer" />
               </Link>
             </div>
           </div>
@@ -101,14 +94,6 @@ export function Footer({ variant = "default" }: FooterProps) {
                   >
                     FAQ
                   </Link>
-                </li>
-                <li>
-                  <a
-                    href="#cta"
-                    className="text-sm text-muted hover:text-foreground transition-colors duration-200"
-                  >
-                    Cohort updates
-                  </a>
                 </li>
               </ul>
             </div>

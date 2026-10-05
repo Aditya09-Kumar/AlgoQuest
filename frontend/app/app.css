@@ -301,4 +301,30 @@ html[data-color-mode="light"] .glass {
   overflow: hidden;
   transition: max-height 0.35s cubic-bezier(0.4, 0, 0.2, 1),
               opacity 0.3s ease;
-}
+}
+/* Logo marquee: two identical sets side by side, shifted by exactly one set */
+@keyframes logo-marquee-scroll {
+  from { transform: translateX(0); }
+  to   { transform: translateX(-50%); }
+}
+.logo-marquee-track {
+  animation: logo-marquee-scroll linear infinite;
+  will-change: transform;
+}
+.logo-marquee:hover .logo-marquee-track { animation-play-state: paused; }
+.logo-marquee-mask {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+          mask-image: linear-gradient(to right, transparent, #000 8%, #000 92%, transparent);
+}
+@media (prefers-reduced-motion: reduce) {
+  .logo-marquee-track { animation: none; width: auto; flex-wrap: wrap; justify-content: center; }
+  .logo-marquee-set[aria-hidden="true"] { display: none; }
+  .logo-marquee-set { flex-wrap: wrap; justify-content: center; }
+  .logo-marquee-mask { -webkit-mask-image: none; mask-image: none; }
+}
+
+/* Brand logo: swap variants by colour mode in CSS so the right one paints on
+   first render (the root script sets data-color-mode before hydration). */
+.brand-logo--on-light { display: none; }
+html[data-color-mode="light"] .brand-logo--on-dark  { display: none; }
+html[data-color-mode="light"] .brand-logo--on-light { display: inline-block; }

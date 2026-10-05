@@ -1,8 +1,8 @@
 import { useNavigate, useSearchParams, Link } from "react-router";
 import { LoginForm } from "~/components/auth";
 import { useAuth } from "~/lib/auth";
-import { useTheme } from "~/lib/theme";
 import { useEffect } from "react";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 export function meta() {
   return [
@@ -15,8 +15,6 @@ export default function SignIn() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { isAuthenticated, isLoading } = useAuth();
-  const { colorMode } = useTheme();
-  const logoSrc = colorMode === "dark" ? "/AlgoU_yc_white.png" : "/AlgoU_yc_black.png";
 
   const redirectTo = searchParams.get("redirect") || "/dashboard";
 
@@ -31,7 +29,7 @@ export default function SignIn() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/" className="inline-block mb-6">
-            <img src={logoSrc} alt="AlgoUniversity" className="h-9 mx-auto" />
+            <BrandLogo size="auth" className="mx-auto" />
           </Link>
           <h1 className="text-2xl font-bold text-foreground mb-2">Welcome back</h1>
           <p className="text-sm text-muted">Sign in to continue your learning journey.</p>

@@ -48,6 +48,6 @@ describe("EditorialHero Component", () => {
   it("renders enrollment status notice", () => {
     render(<EditorialHero />);
     expect(screen.getByText(/Cohort enrollment is currently closed\./i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Next cohort updates are available\./i })).toHaveAttribute("href", "#cta");
+    expect(screen.queryByRole("link", { name: /cohort updates/i })).not.toBeInTheDocument();
   });
 });

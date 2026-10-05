@@ -2301,6 +2301,9 @@ export default function CurriculumPage() {
   });
   const [isLoading, setIsLoading] = useState(true);
   const [lessonLoading, setLessonLoading] = useState(false);
+  const [pendingLessonId, setPendingLessonId] = useState<number | null>(null);
+  const lessonRequestRef = useRef(0);
+  const mainRef = useRef<HTMLElement>(null);
   const [error, setError] = useState<string | null>(null);
   const [mobileSidebarOpen, setMobileSidebarOpen] = useState(false);
   const [bookmarkedLessonIds, setBookmarkedLessonIds] = useState<Set<number>>(new Set());
@@ -2395,13 +2398,17 @@ export default function CurriculumPage() {
       lessonId: number,
       curriculumData?: CurriculumResponse,
     ) => {
+      const requestId = ++lessonRequestRef.current;
       setLessonLoading(true);
+      setPendingLessonId(lessonId);
       try {
         const data = await api.getLesson(cohortSlug, lessonId);
+        if (requestId !== lessonRequestRef.current) return;
         setCurrentLesson(data.lesson);
         track(AnalyticsEvent.LESSON_VIEWED, { lesson_id: lessonId, cohort_slug: cohortSlug, lesson_title: data.lesson.title, lesson_type: data.lesson.lessonType, is_free_preview: data.lesson.isFreePreview });
         setSearchParams({ lesson: String(lessonId) }, { replace: true });
       } catch {
+        if (requestId !== lessonRequestRef.current) return;
         // Fall back to the lesson metadata we already have
         const meta = findLesson(
           (curriculumData ?? curriculum)?.modules ?? [],
@@ -2409,12 +2416,18 @@ export default function CurriculumPage() {
         );
         if (meta) setCurrentLesson(meta);
       } finally {
-        setLessonLoading(false);
-        setIsLoading(false);
+        if (requestId === lessonRequestRef.current) {
+          setLessonLoading(false);
+          setPendingLessonId(null);
+          setIsLoading(false);
+        }
       }
     },
     [curriculum, setSearchParams],
   );
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [currentLesson?.id]);
 
   const handleSelectLesson = (lessonId: number) => {
     if (!slug) return;
@@ -2654,7 +2667,7 @@ export default function CurriculumPage() {
             <div className="flex-1 overflow-y-auto">
               <Sidebar
                 modules={curriculum.modules}
-                currentLessonId={currentLesson?.id ?? null}
+                currentLessonId={pendingLessonId ?? currentLesson?.id ?? null}
                 onSelectLesson={handleSelectLesson}
                 onCompleteLesson={handleCompleteLesson}
                 bookmarkedLessonIds={bookmarkedLessonIds}
@@ -2678,7 +2691,7 @@ export default function CurriculumPage() {
             >
               <Sidebar
                 modules={curriculum.modules}
-                currentLessonId={currentLesson?.id ?? null}
+                currentLessonId={pendingLessonId ?? currentLesson?.id ?? null}
                 onSelectLesson={handleSelectLesson}
                 onCompleteLesson={handleCompleteLesson}
                 bookmarkedLessonIds={bookmarkedLessonIds}
@@ -2689,7 +2702,7 @@ export default function CurriculumPage() {
         </AnimatePresence>
 
         {/* Content */}
-        <motion.main layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex-1 overflow-y-auto">
+        <motion.main ref={mainRef} layout transition={{ duration: 0.28, ease: "easeInOut" }} className="flex-1 overflow-y-auto">
           {activeView === "roadmap" ? (
             <div className="px-4 sm:px-6 py-6 sm:py-8">
               <RoadmapView
@@ -2708,19 +2721,27 @@ export default function CurriculumPage() {
                   : "max-w-4xl mx-auto px-4 sm:px-6 py-6 sm:py-8"
               }
             >
-              {lessonLoading ? (
+              {currentLesson ? (
+                <div
+                  aria-busy={lessonLoading}
+                  className={`transition-opacity duration-200 ${
+                    lessonLoading ? "opacity-60 pointer-events-none" : "opacity-100"
+                  }`}
+                >
+                  <LessonContent
+                    key={currentLesson.id}
+                    lesson={currentLesson}
+                    cohortSlug={slug!}
+                    onLessonComplete={() => {}}
+                    isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
+                    onToggleBookmark={handleToggleBookmark}
+                    focusMode={focusMode}
+                  />
+                </div>
+              ) : lessonLoading ? (
                 <div className="flex items-center justify-center py-24">
                   <Loader2 className="w-6 h-6 animate-spin text-primary" />
                 </div>
-              ) : currentLesson ? (
-                <LessonContent
-                  lesson={currentLesson}
-                  cohortSlug={slug!}
-                  onLessonComplete={() => {}}
-                  isBookmarked={bookmarkedLessonIds.has(currentLesson.id)}
-                  onToggleBookmark={handleToggleBookmark}
-                  focusMode={focusMode}
-                />
               ) : (
                 <div className="flex flex-col items-center justify-center py-24 text-center">
                   <BookOpen className="w-12 h-12 text-muted mb-4" />

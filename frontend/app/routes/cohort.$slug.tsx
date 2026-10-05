@@ -19,6 +19,7 @@ import { Footer } from "~/components/layout";
 import { ScrollToTop } from "~/components/ScrollToTop";
 import { cn } from "~/lib/utils";
 import { AnalyticsEvent, setGroup, track } from "~/lib/analytics";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 // Default content for cohorts without backend data
 // These will be used as fallbacks when the API doesn't return cohort-specific content
@@ -252,7 +253,7 @@ export default function CohortPage() {
               <span className="hidden sm:inline">Back to Cohorts</span>
             </Link>
             <Link to="/">
-              <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-8 sm:h-10" />
+              <BrandLogo size="nav" surface="dark" />
             </Link>
             {/* Right side: theme toggle + Auth + CTA */}
             <div className="flex items-center gap-3">

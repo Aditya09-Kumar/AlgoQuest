@@ -13,7 +13,6 @@ const PROGRAMS = [
     tags: ["Live cohort", "Mentor-guided"],
     tagIcons: [Monitor, Monitor],
     enrollmentStatus: "Enrollment closed",
-    href: "#cta",
   },
   {
     icon: Cpu,
@@ -24,7 +23,6 @@ const PROGRAMS = [
     tags: ["Live cohort", "Build with AI"],
     tagIcons: [Monitor, Cpu],
     enrollmentStatus: "Enrollment closed",
-    href: "#cta",
   },
 ];
 
@@ -61,7 +59,7 @@ export function ChoosePathSection() {
         </ScrollReveal>
 
         {/* Cards Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
 
           {/* Program Cards */}
           {PROGRAMS.map((program, i) => {
@@ -103,52 +101,12 @@ export function ChoosePathSection() {
                       <span className="w-1.5 h-1.5 rounded-full bg-primary" />
                       {program.enrollmentStatus}
                     </span>
-                    <a
-                      href={program.href}
-                      className="text-xs text-muted hover:text-foreground transition-colors font-semibold flex items-center gap-1"
-                    >
-                      Program updates <span aria-hidden="true">&#8594;</span>
-                    </a>
                   </div>
                 </article>
               </ScrollReveal>
             );
           })}
 
-          {/* Red CTA Card */}
-          <ScrollReveal delay={0.16}>
-            <article className="relative h-full bg-primary rounded-2xl p-6 flex flex-col overflow-hidden min-h-[260px] shadow-lg shadow-primary/10">
-              {/* Subtle decorative circle */}
-              <div
-                className="absolute bottom-0 right-0 w-32 h-32 rounded-full opacity-15"
-                style={{ background: "rgba(255,255,255,0.2)", transform: "translate(30%, 30%)" }}
-                aria-hidden="true"
-              />
-
-              <span className="text-[10px] uppercase tracking-[0.15em] text-white/80 font-semibold mb-5 block">
-                Stay in the Loop
-              </span>
-
-              <h3 className="font-serif text-2xl sm:text-3xl font-bold text-white leading-tight mb-3">
-                Not open today.
-                <br />
-                Not out of reach.
-              </h3>
-
-              <p className="text-white/90 text-sm leading-relaxed mb-6 flex-1">
-                Enrollment is currently closed. Be first to hear when the next
-                cohort is announced.
-              </p>
-
-              <a
-                href="#cta"
-                className="inline-flex items-center justify-between gap-2 bg-white/10 hover:bg-white/20 border border-white/25 text-white text-sm font-semibold px-4 py-3 rounded-xl transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-white w-full mt-auto"
-              >
-                Get next cohort updates
-                <span aria-hidden="true">&#8594;</span>
-              </a>
-            </article>
-          </ScrollReveal>
         </div>
       </div>
     </section>

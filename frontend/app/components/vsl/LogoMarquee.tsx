@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { motion } from "motion/react";
 import { cn } from "~/lib/utils";
 import { useTheme } from "~/lib/theme";
 
@@ -102,43 +101,55 @@ function trimTransparent(img: HTMLImageElement): { src: string; width: number; h
   return { src: out.toDataURL("image/png"), width: w, height: h };
 }
 
+type ProcessedLogo = { src: string; width: number; height: number };
+
+// Module-level cache: each URL is fetched + cropped once, no matter how many
+// times (or in how many rows) it renders.
+const logoCache = new Map<string, Promise<ProcessedLogo>>();
+
+function loadImage(url: string, cors: boolean): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    if (cors) img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = reject;
+    img.src = url;
+  });
+}
+
+function processLogo(url: string): Promise<ProcessedLogo> {
+  let cached = logoCache.get(url);
+  if (!cached) {
+    cached = (async () => {
+      // CORS-enabled load lets us read pixels to crop padding; if the host
+      // doesn't allow it, fall back to the uncropped image.
+      try {
+        const trimmed = trimTransparent(await loadImage(url, true));
+        if (trimmed) return trimmed;
+      } catch {
+        /* fall through to plain load */
+      }
+      const plain = await loadImage(url, false);
+      // SVGs without intrinsic size can report 0; fall back to a wide ratio
+      return { src: url, width: plain.naturalWidth || 3, height: plain.naturalHeight || 1 };
+    })();
+    logoCache.set(url, cached);
+    cached.catch(() => logoCache.delete(url));
+  }
+  return cached;
+}
+
 function LogoImage({ logo }: { logo: Logo }) {
-  const [state, setState] = useState<{ src: string; width: number; height: number } | null>(null);
+  const [state, setState] = useState<ProcessedLogo | null>(null);
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     if (!logo.logo) return;
     let cancelled = false;
-    const url = logo.logo;
-
-    const loadPlain = () => {
-      const plain = new Image();
-      plain.onload = () => {
-        if (cancelled) return;
-        // SVGs without intrinsic size can report 0; fall back to a wide ratio
-        setState({ src: url, width: plain.naturalWidth || 3, height: plain.naturalHeight || 1 });
-      };
-      plain.onerror = () => !cancelled && setFailed(true);
-      plain.src = url;
-    };
-
-    // CORS-enabled load lets us read pixels to crop padding; if the host
-    // doesn't allow it, fall back to the uncropped image.
-    const cors = new Image();
-    cors.crossOrigin = "anonymous";
-    cors.onload = () => {
-      if (cancelled) return;
-      try {
-        const trimmed = trimTransparent(cors);
-        if (trimmed) setState(trimmed);
-        else loadPlain();
-      } catch {
-        loadPlain();
-      }
-    };
-    cors.onerror = loadPlain;
-    cors.src = url;
-
+    processLogo(logo.logo).then(
+      (r) => !cancelled && setState(r),
+      () => !cancelled && setFailed(true),
+    );
     return () => {
       cancelled = true;
     };
@@ -159,12 +170,14 @@ function LogoImage({ logo }: { logo: Logo }) {
       src={state?.src}
       alt={logo.name}
       draggable={false}
-      className="object-contain transition-opacity duration-300 opacity-80 group-hover:opacity-100"
+      className={cn(
+        "object-contain transition-opacity duration-500",
+        state ? "opacity-70 group-hover:opacity-100" : "opacity-0",
+      )}
       style={{
         filter: "invert(1) grayscale(1) brightness(1.5)",
         width: size?.width ?? LOGO_MAX_W * 0.6,
         height: size?.height ?? LOGO_MAX_H * 0.6,
-        visibility: size ? "visible" : "hidden",
       }}
     />
   );
@@ -178,9 +191,57 @@ function LogoItem({ logo }: { logo: Logo }) {
   );
 }
 
+// Each half of the track must be wider than the widest viewport, otherwise a
+// gap shows at the right edge as the strip scrolls. Repeat short lists to fill.
+const MIN_ITEMS_PER_SET = 14;
+// Seconds of scroll per logo at speed=25 (keeps px/s constant for any list size).
+const SECONDS_PER_LOGO_BASE = 25 / 12;
+
+function MarqueeRow({
+  logos,
+  speed,
+  reverse = false,
+  rowKey,
+}: {
+  logos: Logo[];
+  speed: number;
+  reverse?: boolean;
+  rowKey: string;
+}) {
+  if (logos.length === 0) return null;
+  const repeats = Math.ceil(MIN_ITEMS_PER_SET / logos.length);
+  const set = Array.from({ length: repeats }, () => logos).flat();
+  const duration = set.length * SECONDS_PER_LOGO_BASE * (speed / 25);
+
+  return (
+    <div className="logo-marquee-mask relative overflow-hidden">
+      <div
+        className="logo-marquee-track flex items-center w-max"
+        style={{
+          animationDuration: `${duration}s`,
+          animationDirection: reverse ? "reverse" : "normal",
+        }}
+      >
+        {[0, 1].map((copy) => (
+          <div
+            key={copy}
+            className="logo-marquee-set flex items-center shrink-0"
+            // The second copy exists only to make the loop seamless
+            aria-hidden={copy === 1 || undefined}
+          >
+            {set.map((logo, i) => (
+              <LogoItem key={`${rowKey}-${copy}-${i}`} logo={logo} />
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export function LogoMarquee({
   logos,
-  logosRow2 = defaultLogosRow2,
+  logosRow2,
   title = "Our alumni work at",
   speed = 25,
   className,
@@ -189,63 +250,32 @@ export function LogoMarquee({
   const { colorMode } = useTheme();
   const isLight = colorMode === 'light';
 
-  // Single-row mode shows every default company; two-row mode splits them
-  logos = logos ?? (twoRows ? defaultLogosRow1 : [...defaultLogosRow1, ...defaultLogosRow2]);
-
-  // Quadruple logos for seamless infinite scroll
-  const duplicatedRow1 = [...logos, ...logos, ...logos, ...logos];
-  const duplicatedRow2 = [...logosRow2, ...logosRow2, ...logosRow2, ...logosRow2];
+  const all = logos ?? [...defaultLogosRow1, ...defaultLogosRow2];
+  let row1 = all;
+  let row2: Logo[] = [];
+  if (twoRows) {
+    if (logosRow2) {
+      row2 = logosRow2;
+    } else if (all.length > 1) {
+      // Split one list across both rows so no company is shown twice
+      const mid = Math.ceil(all.length / 2);
+      row1 = all.slice(0, mid);
+      row2 = all.slice(mid);
+    }
+  }
 
   return (
-    <div className={cn("py-8 bg-black/40 overflow-hidden", className)}>
+    <div className={cn("logo-marquee py-8 bg-black/40 overflow-hidden", className)}>
       {title && (
         <p className={`text-center text-sm font-medium mb-6 ${isLight ? 'text-gray-200' : 'text-gray-400'}`}>
           {title}
         </p>
       )}
 
-      <div className="space-y-6">
-        {/* Row 1 - scrolls left */}
-        <div className="relative overflow-hidden">
-          <motion.div
-            className="flex items-center w-max"
-            animate={{ x: ["0%", "-25%"] }}
-            transition={{
-              x: {
-                repeat: Infinity,
-                repeatType: "loop",
-                duration: speed,
-                ease: "linear",
-              },
-            }}
-          >
-            {duplicatedRow1.map((logo, index) => (
-              <LogoItem key={`row1-${logo.name}-${index}`} logo={logo} />
-            ))}
-          </motion.div>
-        </div>
-
-        {/* Row 2 - scrolls right (reverse) */}
-        {twoRows && (
-          <div className="relative overflow-hidden">
-            <motion.div
-              className="flex items-center w-max"
-              animate={{ x: ["-25%", "0%"] }}
-              transition={{
-                x: {
-                  repeat: Infinity,
-                  repeatType: "loop",
-                  duration: speed,
-                  ease: "linear",
-                },
-              }}
-            >
-              {duplicatedRow2.map((logo, index) => (
-                <LogoItem key={`row2-${logo.name}-${index}`} logo={logo} />
-              ))}
-            </motion.div>
-          </div>
-        )}
+      <div className="space-y-4">
+        <MarqueeRow logos={row1} speed={speed} rowKey="row1" />
+        {/* Row 2 scrolls the opposite way */}
+        <MarqueeRow logos={row2} speed={speed} reverse rowKey="row2" />
       </div>
     </div>
   );

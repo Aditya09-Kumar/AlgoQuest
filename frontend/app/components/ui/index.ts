@@ -6,3 +6,4 @@ export { Section, type SectionProps } from "./Section";
 export { Input, type InputProps } from "./Input";
 export { Modal, type ModalProps } from "./Modal";
 export { Toaster } from "./Toast";
+export { BrandLogo, type BrandLogoProps } from "./BrandLogo";

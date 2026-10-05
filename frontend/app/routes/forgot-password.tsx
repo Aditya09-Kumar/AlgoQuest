@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "~/lib/api";
 import { useToast } from "~/lib/toast";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 const OTP_RESEND_COOLDOWN = 60;
 const PWD_RESET_TOKEN_KEY = "pwd_reset_token";
@@ -82,7 +83,7 @@ export default function ForgotPassword() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/">
-            <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-16 mx-auto mb-4" />
+            <BrandLogo size="auth" surface="dark" className="mx-auto mb-4" />
           </Link>
           <h1 className="text-2xl font-bold text-white mb-2">
             {step === "email" ? "Forgot your password?" : "Check your email"}

@@ -18,4 +18,3 @@ export { VideoSection } from "./VideoSection";
 export { LearningJourneySection } from "./LearningJourneySection";
 export { FormatSection } from "./FormatSection";
 export { TestimonialsCarousel } from "./TestimonialsCarousel";
-export { CTAEmailSection } from "./CTAEmailSection";

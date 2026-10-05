@@ -111,12 +111,7 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
               transition={{ duration: 0.4, delay: 0.36 }}
             >
               <CheckCircle2 size={13} className="text-muted-foreground flex-shrink-0" />
-              <span>
-                Cohort enrollment is currently closed.{" "}
-                <a href="#cta" className="text-primary font-medium hover:underline">
-                  Next cohort updates are available.
-                </a>
-              </span>
+              <span>Cohort enrollment is currently closed.</span>
             </motion.div>
           </div>
 

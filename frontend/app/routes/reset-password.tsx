@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { api } from "~/lib/api";
 import { useToast } from "~/lib/toast";
+import { BrandLogo } from "~/components/ui/BrandLogo";
 
 const PWD_RESET_TOKEN_KEY = "pwd_reset_token";
 
@@ -87,7 +88,7 @@ export default function ResetPassword() {
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
           <Link to="/">
-            <img src="/AlgoU_yc_white.png" alt="AlgoUniversity" className="h-9 mx-auto mb-6" />
+            <BrandLogo size="auth" surface="dark" className="mx-auto mb-6" />
           </Link>
           <h1 className="text-2xl font-bold text-white mb-2">Set a new password</h1>
           <p className="text-sm text-gray-400">Choose a strong password for your account.</p>
