@@ -1,7 +1,20 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Play, X } from "lucide-react";
+import type { MouseEvent } from "react";
+import {
+  Check,
+  Play,
+  X,
+  Sparkles,
+  Users,
+  Code2,
+  Trophy,
+  BookOpen,
+  Briefcase,
+  Target,
+  MessageSquare,
+} from "lucide-react";
 import { Section, Container } from "~/components/ui";
 import { ScrollReveal } from "~/components/animations";
 import type { ProgramOverviewConfig } from "~/lib/api";
@@ -44,6 +57,30 @@ function getYouTubeEmbedUrl(url: string): string {
   return url;
 }
 
+const TILE_ICONS = [Sparkles, Users, Code2, Trophy, BookOpen, Briefcase, Target, MessageSquare];
+
+/**
+ * Bento layout: with 5+ features the first tile is a large hero tile, the next
+ * four tuck beside it in a 2x2, and the rest fill two-up rows (an odd last tile
+ * spans the full row). Fewer features simply split the row evenly.
+ */
+function getTileSpan(index: number, total: number): string {
+  if (total >= 5) {
+    if (index === 0) return "sm:col-span-2 lg:col-span-2 lg:row-span-2";
+    if (index <= 4) return "";
+    const isLastOdd = index === total - 1 && (total - 5) % 2 === 1;
+    return isLastOdd ? "sm:col-span-2 lg:col-span-4" : "sm:col-span-1 lg:col-span-2";
+  }
+  const isLastOdd = index === total - 1 && total % 2 === 1;
+  return isLastOdd ? "sm:col-span-2 lg:col-span-4" : "lg:col-span-2";
+}
+
+function handleSpotlight(e: MouseEvent<HTMLElement>) {
+  const rect = e.currentTarget.getBoundingClientRect();
+  e.currentTarget.style.setProperty("--spot-x", `${e.clientX - rect.left}px`);
+  e.currentTarget.style.setProperty("--spot-y", `${e.clientY - rect.top}px`);
+}
+
 export function EverythingYouNeedSection({
   features,
   programOverview,
@@ -51,75 +88,66 @@ export function EverythingYouNeedSection({
 }: EverythingYouNeedSectionProps) {
   const [showVideoModal, setShowVideoModal] = useState(false);
 
-  // Split features into left and right columns
-  const midpoint = Math.ceil(features.length / 2);
-  const leftItems = features.slice(0, midpoint);
-  const rightItems = features.slice(midpoint);
-
   return (
-    <Section variant="default" padding="lg" className="bg-gradient-to-b from-black to-gray-900">
+    <Section variant="default" padding="lg" className="relative overflow-hidden bg-background">
+      <div className="hero-aurora absolute inset-0 pointer-events-none opacity-60" aria-hidden="true" />
       <Container>
         <ScrollReveal>
-          <h2 className="text-3xl lg:text-5xl font-bold text-white text-center mb-16 lg:mb-24">
+          <h2 className="relative text-3xl lg:text-5xl font-bold text-foreground text-center mb-4">
             Everything You Need to Become{" "}
-            <span className="text-primary">{cohortName}</span>
+            <span className="hero-accent-text">{cohortName}</span>
           </h2>
+          <p className="relative text-muted text-center max-w-xl mx-auto mb-12 lg:mb-16">
+            One program, every tool you need to go from learning to shipping.
+          </p>
         </ScrollReveal>
 
-        <div className="grid lg:grid-cols-3 gap-8 lg:gap-12 items-center">
-          {/* Left Column */}
-          <div className="space-y-5 lg:space-y-6">
-            {leftItems.map((item, index) => (
-              <div key={index} className="flex items-center gap-3 lg:gap-4">
-                <div className="flex-shrink-0 w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
-                  <Check size={16} className="text-white" />
-                </div>
-                <span className="text-white text-base lg:text-lg font-medium">{item}</span>
-              </div>
-            ))}
-          </div>
-
-          {/* Center - Checklist Visual (shown last on mobile) */}
-          <div className="flex justify-center order-last lg:order-none">
-            <div className="relative w-56 h-72 lg:w-64 lg:h-80">
-              <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent rounded-2xl blur-2xl"></div>
-              <div className="relative z-10 w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 rounded-2xl border border-white/20 p-5 lg:p-6 shadow-2xl">
-                <div className="flex flex-col h-full">
-                  <div className="bg-primary/20 border border-primary rounded-lg p-3 mb-4">
-                    <div className="text-white font-bold text-base lg:text-lg mb-2">
-                      Program Checklist
-                    </div>
-                    <div className="space-y-2">
-                      {[1, 2, 3, 4].map((i) => (
-                        <div key={i} className="flex items-center gap-2">
-                          <Check size={14} className="text-primary" />
-                          <div className="h-2 bg-white/20 rounded flex-1"></div>
-                        </div>
-                      ))}
-                    </div>
+        <ul className="relative grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-4 grid-flow-dense list-none p-0 m-0">
+          {features.map((item, index) => {
+            const Icon = TILE_ICONS[index % TILE_ICONS.length];
+            const isHero = features.length >= 5 && index === 0;
+            return (
+              <li
+                key={index}
+                onMouseMove={handleSpotlight}
+                className={`bento-tile group relative overflow-hidden rounded-2xl border border-border bg-card p-5 lg:p-6 transition-colors duration-200 hover:border-primary/50 ${getTileSpan(index, features.length)} ${isHero ? "flex flex-col justify-between min-h-[260px] lg:min-h-[320px]" : "min-h-[132px]"}`}
+              >
+                <span className="bento-spotlight" aria-hidden="true" />
+                <div className="relative flex items-start justify-between gap-4">
+                  <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-3">
+                    <Icon size={20} aria-hidden="true" />
                   </div>
-                  <div className="flex-1 flex items-end justify-center">
-                    <div className="w-16 h-24 bg-primary rounded-t-lg relative">
-                      <div className="absolute top-2 left-1/2 -translate-x-1/2 w-12 h-16 border-2 border-white rounded-sm"></div>
-                    </div>
-                  </div>
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums" aria-hidden="true">
+                    {String(index + 1).padStart(2, "0")}
+                  </span>
                 </div>
-              </div>
-            </div>
-          </div>
 
-          {/* Right Column */}
-          <div className="space-y-5 lg:space-y-6">
-            {rightItems.map((item, index) => (
-              <div key={index} className="flex items-center gap-3 lg:gap-4">
-                <div className="flex-shrink-0 w-7 h-7 lg:w-8 lg:h-8 rounded-full bg-primary flex items-center justify-center shadow-[0_0_15px_rgba(239,68,68,0.6)]">
-                  <Check size={16} className="text-white" />
+                <div className="relative mt-5">
+                  <span
+                    className={`block font-semibold text-foreground leading-snug ${isHero ? "font-serif text-2xl lg:text-4xl" : "text-base lg:text-lg"}`}
+                  >
+                    {item}
+                  </span>
                 </div>
-                <span className="text-white text-base lg:text-lg font-medium">{item}</span>
-              </div>
-            ))}
-          </div>
-        </div>
+
+                {isHero && (
+                  <div className="relative mt-6 space-y-2" aria-hidden="true">
+                    {[78, 56, 38].map((w, i) => (
+                      <div key={w} className="flex items-center gap-2">
+                        <span
+                          className={`flex h-4 w-4 items-center justify-center rounded-full ${i < 2 ? "bg-primary text-white" : "border border-border"}`}
+                        >
+                          {i < 2 && <Check size={10} />}
+                        </span>
+                        <span className="h-1.5 rounded-full bg-border" style={{ width: `${w}%` }} />
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
 
         {/* Video Section */}
         {programOverview?.videoUrl && (
@@ -146,12 +174,12 @@ export function EverythingYouNeedSection({
             {(programOverview.title || programOverview.subtitle) && (
               <div className="mt-4 text-center">
                 {programOverview.title && (
-                  <div className="text-white font-bold text-lg mb-1">
+                  <div className="text-foreground font-bold text-lg mb-1">
                     {programOverview.title}
                   </div>
                 )}
                 {programOverview.subtitle && (
-                  <div className="text-gray-400 text-sm">
+                  <div className="text-muted text-sm">
                     {programOverview.subtitle}
                   </div>
                 )}

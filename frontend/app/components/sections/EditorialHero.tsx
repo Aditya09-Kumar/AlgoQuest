@@ -24,18 +24,12 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
       id="hero"
       aria-label="Hero section"
     >
-      {/* Subtle red glow top-left */}
-      <div
-        className="absolute top-0 left-0 w-[640px] h-[480px] pointer-events-none"
-        style={{
-          background:
-            "radial-gradient(ellipse at 0% 0%, rgba(239,68,68,0.08) 0%, transparent 70%)",
-        }}
-        aria-hidden="true"
-      />
+      {/* Aurora glow + masked grid */}
+      <div className="hero-aurora absolute inset-0 pointer-events-none" aria-hidden="true" />
+      <div className="hero-grid-mask absolute inset-0 pointer-events-none" aria-hidden="true" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-10 sm:pt-24 sm:pb-16 lg:pt-28 lg:pb-20">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 xl:gap-20 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-[1.2fr_1fr] gap-12 xl:gap-16 items-center">
 
           {/* ── LEFT: Copy ── */}
           <div className="flex flex-col">
@@ -52,16 +46,16 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
 
             {/* Main Heading */}
             <motion.h1
-              className="font-serif text-5xl sm:text-6xl xl:text-7xl font-bold leading-[1.06] tracking-tight mb-6"
+              className="font-serif text-5xl sm:text-6xl xl:text-[4.25rem] font-bold leading-[1.04] tracking-tight mb-6"
               initial={{ opacity: 0, y: 24 }}
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.55, delay: 0.08, ease: "easeOut" }}
             >
               <span className="text-foreground">Elevate Your Skills,</span>
               <br />
-              <span className="text-primary italic">Elevate Your</span>
+              <span className="hero-accent-text italic">Elevate Your</span>
               <br />
-              <span className="text-primary italic">Career</span>
+              <span className="hero-accent-text italic">Career</span>
             </motion.h1>
 
             {/* Sub-copy */}
@@ -71,10 +65,10 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
               animate={isInView ? { opacity: 1, y: 0 } : {}}
               transition={{ duration: 0.5, delay: 0.18, ease: "easeOut" }}
             >
-              <p className="text-foreground font-semibold text-base sm:text-lg leading-snug">
+              <p className="text-foreground font-semibold text-lg sm:text-xl leading-snug">
                 Learn from FAANG mentors in live cohorts &amp; self-paced courses.
               </p>
-              <p className="text-muted text-sm sm:text-base leading-relaxed">
+              <p className="text-muted text-base leading-relaxed">
                 Get a{" "}
                 <span className="text-primary font-medium">clearer route</span> from curious
                 learner to confident builder—with real projects and people in your
@@ -91,9 +85,9 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
             >
               <a
                 href="#programs"
-                className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary-hover text-white font-semibold text-sm sm:text-base px-5 py-3 rounded-lg transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+                className="hero-cta-primary inline-flex items-center gap-2 bg-primary hover:bg-primary-hover text-white font-semibold text-sm sm:text-base px-6 py-3.5 rounded-xl transition-all duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
               >
-                Explore the cohorts <span aria-hidden="true">&#8594;</span>
+                Explore the cohorts <span className="hero-cta-arrow" aria-hidden="true">&#8594;</span>
               </a>
               <a
                 href="#how-it-works"
@@ -105,7 +99,7 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
 
             {/* Enrollment status */}
             <motion.div
-              className="flex items-center gap-2 text-xs text-muted"
+              className="inline-flex items-center gap-2 self-start text-xs text-muted rounded-full border border-border bg-surface-1/60 px-3 py-1.5"
               initial={{ opacity: 0 }}
               animate={isInView ? { opacity: 1 } : {}}
               transition={{ duration: 0.4, delay: 0.36 }}
@@ -122,16 +116,44 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
             animate={isInView ? { opacity: 1, x: 0 } : {}}
             transition={{ duration: 0.6, delay: 0.2, ease: "easeOut" }}
           >
+            {/* Glow behind card */}
+            <div
+              className="absolute -inset-6 -z-0 rounded-[2rem] blur-3xl opacity-60 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(60% 60% at 50% 50%, color-mix(in srgb, var(--color-primary) 35%, transparent), transparent 70%)",
+              }}
+              aria-hidden="true"
+            />
+
             {/* "Make your next move" pill */}
             <div
-              className="absolute -top-4 -right-2 z-20 w-16 h-16 rounded-full bg-primary flex items-center justify-center text-center text-white text-[10px] font-semibold leading-tight shadow-lg shadow-primary/30"
+              className="hero-float absolute -top-5 -right-2 z-20 w-[72px] h-[72px] rounded-full bg-primary flex items-center justify-center text-center text-white text-[10px] font-semibold leading-tight shadow-lg shadow-primary/30"
               aria-hidden="true"
             >
               Make<br />your<br />next<br />move.
             </div>
 
+            {/* Floating chips */}
+            <div
+              className="hero-chip hero-float-delay absolute -bottom-5 right-6 z-20 flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-foreground"
+              aria-hidden="true"
+            >
+              <span aria-hidden="true">🔥</span> 12-day streak
+            </div>
+            <div
+              className="hero-chip hero-float absolute -bottom-5 left-6 z-20 flex items-center gap-2 rounded-full px-3 py-2 text-xs font-medium text-foreground"
+              aria-hidden="true"
+            >
+              <span className="relative flex h-2 w-2">
+                <span className="hero-ping absolute inline-flex h-full w-full rounded-full bg-success" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+              </span>
+              Rank #4 on leaderboard
+            </div>
+
             {/* Card */}
-            <div className="relative rounded-2xl overflow-hidden border border-border shadow-2xl bg-card text-card-foreground">
+            <div className="hero-glow-card relative z-10 rounded-2xl overflow-hidden border border-border bg-card text-card-foreground">
               {/* Card header */}
               <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-1">
                 <div className="flex gap-1.5" aria-hidden="true">
@@ -150,7 +172,7 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
                 <h2 className="font-serif text-2xl sm:text-3xl font-bold italic text-foreground mb-1">
                   Progress, in practice.
                 </h2>
-                <p className="text-[10px] uppercase tracking-widest text-muted mb-8">
+                <p className="text-[11px] uppercase tracking-widest text-muted mb-8">
                   A path from learning to making
                 </p>
 
@@ -211,6 +233,3 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
     </section>
   );
 }
-
-
-
