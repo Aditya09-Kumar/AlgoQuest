@@ -69,14 +69,14 @@ export function Navbar() {
             </Link>
           </div>
 
-          {/* ── Center: Limited Seats + Enrollment Closed indicator ── */}
+          {/* ── Center: Limited Seats indicator ── */}
           <div className="hidden sm:flex items-center gap-2 text-xs sm:text-sm font-medium px-3 py-1 rounded-full bg-primary/5 border border-primary/15">
             <span className="relative flex h-2 w-2">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
             </span>
-            <span className="text-red-500 font-medium">Limited Seats</span>
-            <span className="text-red-500 font-bold">Enrollment Closed!</span>
+            <span className="text-red-500 font-medium">Limited Seats Available —</span>
+            <span className="text-red-500 font-bold">Enroll Now</span>
           </div>
 
           {/* ── Right: Search + Theme toggle + Authentication State (Log in / UserMenu) ── */}
@@ -142,8 +142,8 @@ export function Navbar() {
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-400 opacity-75" />
               <span className="relative inline-flex rounded-full h-2 w-2 bg-red-500" />
             </span>
-            <span className="text-red-500 font-medium">Limited Seats</span>
-            <span className="text-red-500 font-bold">Enrollment Closed!</span>
+            <span className="text-red-500 font-medium">Limited Seats Available —</span>
+            <span className="text-red-500 font-bold">Enroll Now</span>
           </div>
 
           {/* User info on mobile if authenticated */}
