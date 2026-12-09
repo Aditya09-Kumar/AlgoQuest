@@ -889,6 +889,67 @@ export const api = {
       body: JSON.stringify({ content }),
     });
   },
+  // ── CTF ───────────────────────────────────────────────────────────────────
+
+  async getCtfEvents(): Promise<{ events: CtfEvent[] }> {
+    return apiFetch<{ events: CtfEvent[] }>("/api/ctf/events");
+  },
+
+  async getCtfEvent(slug: string): Promise<CtfEventDetail> {
+    return apiFetch<CtfEventDetail>(`/api/ctf/events/${slug}`);
+  },
+
+  async registerCtf(
+    slug: string,
+    body: { action: "solo" } | { action: "create"; name: string } | { action: "join"; invite_code: string },
+  ): Promise<{ my_team: CtfTeam }> {
+    return apiFetch(`/api/ctf/events/${slug}/register`, { method: "POST", body: JSON.stringify(body) });
+  },
+
+  async leaveCtf(slug: string): Promise<{ left: boolean }> {
+    return apiFetch(`/api/ctf/events/${slug}/leave`, { method: "POST" });
+  },
+
+  async getCtfChallenges(slug: string): Promise<{ challenges: CtfChallengeSummary[]; phase: CtfPhase; my_team: CtfTeam | null }> {
+    return apiFetch(`/api/ctf/events/${slug}/challenges`);
+  },
+
+  async getCtfChallenge(slug: string, id: number): Promise<{ challenge: CtfChallengeDetail }> {
+    return apiFetch(`/api/ctf/events/${slug}/challenges/${id}`);
+  },
+
+  async submitCtfFlag(slug: string, id: number, flag: string): Promise<CtfSubmitResult> {
+    return apiFetch(`/api/ctf/events/${slug}/challenges/${id}/submit`, { method: "POST", body: JSON.stringify({ flag }) });
+  },
+
+  async unlockCtfHint(slug: string, id: number, hintId: number): Promise<{ hint: CtfHint }> {
+    return apiFetch(`/api/ctf/events/${slug}/challenges/${id}/hints/${hintId}/unlock`, { method: "POST" });
+  },
+
+  async getCtfScoreboard(slug: string): Promise<CtfScoreboard> {
+    return apiFetch(`/api/ctf/events/${slug}/scoreboard`);
+  },
+
+  async getCtfLeaderboard(): Promise<CtfGlobalLeaderboard> {
+    return apiFetch("/api/ctf/leaderboard");
+  },
+
+  /** Download an attachment with the auth header (plain <a href> can't send the bearer token). */
+  async downloadCtfFile(slug: string, challengeId: number, file: { id: number; name: string }): Promise<void> {
+    const token = typeof window !== "undefined" ? localStorage.getItem(AUTH_TOKEN_KEY) : null;
+    const res = await fetch(`${API_BASE_URL}/api/ctf/events/${slug}/challenges/${challengeId}/files/${file.id}`, {
+      credentials: "include",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    });
+    if (!res.ok) throw new ApiError("Download failed", res.status);
+    const url = URL.createObjectURL(await res.blob());
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = file.name;
+    a.click();
+    URL.revokeObjectURL(url);
+  },
+
   async getLessonChecklist(lessonId: number): Promise<LessonChecklist> {
     const token =
       typeof window !== "undefined"
@@ -1574,4 +1635,114 @@ export interface SearchIndexResponse {
 
 export async function fetchSearchIndex(cohortSlug?: string): Promise<SearchIndexResponse> {
   return apiFetch<SearchIndexResponse>(`/api/curriculum/${cohortSlug || 'all'}/search-index`);
+}
+
+
+// ── CTF types ───────────────────────────────────────────────────────────────
+
+export type CtfPhase = "upcoming" | "live" | "ended";
+export type CtfCategory = "web" | "crypto" | "pwn" | "rev" | "forensics" | "stego" | "osint" | "misc" | "dsa";
+export type CtfDifficulty = "easy" | "medium" | "hard" | "insane";
+
+export interface CtfEvent {
+  slug: string;
+  title: string;
+  tagline: string;
+  kind: "practice" | "competition";
+  team_mode: "solo" | "team";
+  max_team_size: number;
+  banner_url: string;
+  starts_at: string | null;
+  ends_at: string | null;
+  freeze_at: string | null;
+  phase: CtfPhase;
+  frozen: boolean;
+  registration_open: boolean;
+  require_enrollment: boolean;
+  cohort_slug: string | null;
+  challenge_count: number;
+  participant_count: number;
+}
+
+export interface CtfTeam {
+  id: number;
+  name: string;
+  is_solo: boolean;
+  invite_code?: string;
+  members: { name: string; is_captain: boolean }[];
+}
+
+export interface CtfEventDetail {
+  event: CtfEvent & { description: string; rules: string; prizes: string };
+  my_team: CtfTeam | null;
+  can_play: boolean | null;
+}
+
+export interface CtfChallengeSummary {
+  id: number;
+  title: string;
+  category: CtfCategory;
+  difficulty: CtfDifficulty;
+  points: number;
+  solves: number;
+  solved: boolean;
+  tags: string[];
+  hint_count: number;
+  file_count: number;
+}
+
+export interface CtfHint {
+  id: number;
+  cost: number;
+  unlocked: boolean;
+  content: string | null;
+}
+
+export interface CtfChallengeDetail {
+  id: number;
+  title: string;
+  category: CtfCategory;
+  difficulty: CtfDifficulty;
+  description: string;
+  author: string;
+  tags: string[];
+  connection_info: string;
+  points: number;
+  solves: number;
+  solved: boolean;
+  attempts: number;
+  max_attempts: number;
+  files: { id: number; name: string; size: number | null }[];
+  hints: CtfHint[];
+  recent_solvers: { team: string; solved_at: string; first_blood: boolean }[];
+}
+
+export interface CtfSubmitResult {
+  status: "correct" | "incorrect" | "already_solved";
+  message: string;
+  points?: number;
+  first_blood?: boolean;
+}
+
+export interface CtfScoreRow {
+  rank: number;
+  team_id: number;
+  team: string;
+  score: number;
+  solves: number;
+  last_solve_at: string | null;
+}
+
+export interface CtfScoreboard {
+  rows: CtfScoreRow[];
+  my_row?: CtfScoreRow | null;
+  timeline: Record<string, { t: string; score: number }[]>;
+  frozen: boolean;
+  my_team_id: number | null;
+  total_teams?: number;
+}
+
+export interface CtfGlobalLeaderboard {
+  rows: { rank: number; name: string; score: number; solved: number }[];
+  me: { score: number; solved: number; by_category: Record<string, number> } | null;
 }

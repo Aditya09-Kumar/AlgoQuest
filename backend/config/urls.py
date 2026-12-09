@@ -43,6 +43,8 @@ urlpatterns = [
     path('api/devices', include('devices.urls')),
     # Project Showcase routes
     path('api/showcase', include('showcase.urls')),
+    # CTF arena & competitions
+    path('api/ctf', include('ctf.urls')),
 ]
 
 if settings.DEBUG:

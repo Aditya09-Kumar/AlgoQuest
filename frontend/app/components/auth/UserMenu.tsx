@@ -3,7 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useLocation } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
-import { User, LogOut, ChevronDown, LayoutDashboard, Settings, Layers } from "lucide-react";
+import { User, LogOut, ChevronDown, LayoutDashboard, Settings, Layers, Flag } from "lucide-react";
 import { useAuth } from "~/lib/auth";
 import { cn } from "~/lib/utils";
 
@@ -120,6 +120,15 @@ export function UserMenu() {
               >
                 <Layers className="w-4 h-4 text-muted flex-shrink-0" />
                 <span>Showcase</span>
+              </Link>
+              <Link
+                to="/ctf"
+                role="menuitem"
+                onClick={() => setIsOpen(false)}
+                className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-foreground hover:bg-surface-2 transition-colors focus:outline-none focus:bg-surface-2"
+              >
+                <Flag className="w-4 h-4 text-muted flex-shrink-0" />
+                <span>CTF Arena</span>
               </Link>
               <Link
                 to="/profile"

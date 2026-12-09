@@ -184,6 +184,13 @@ export function Navbar() {
                   Showcase
                 </Link>
                 <Link
+                  to="/ctf"
+                  onClick={() => setMobileOpen(false)}
+                  className="py-1.5 px-2 bg-surface-1 rounded-lg text-foreground hover:bg-surface-3 transition-colors"
+                >
+                  CTF Arena
+                </Link>
+                <Link
                   to="/profile"
                   onClick={() => setMobileOpen(false)}
                   className="py-1.5 px-2 bg-surface-1 rounded-lg text-foreground hover:bg-surface-3 transition-colors"

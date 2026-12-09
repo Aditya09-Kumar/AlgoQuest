@@ -26,6 +26,7 @@ vi.mock("lucide-react", () => ({
   LayoutDashboard: () => <span />,
   Settings: () => <span />,
   Layers: () => <span />,
+  Flag: () => <span />,
 }));
 
 vi.mock("~/lib/analytics", () => ({

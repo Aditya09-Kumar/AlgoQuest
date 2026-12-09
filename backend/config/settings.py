@@ -57,6 +57,7 @@ INSTALLED_APPS = [
     'showcase',
     'ai_gateway',
     'analytics',
+    'ctf',
 ]
 
 MIDDLEWARE = [

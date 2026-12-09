@@ -20,6 +20,9 @@ export default [
   // Showcase
   route("showcase", "routes/showcase.tsx"),
   route("showcase/:id", "routes/showcase.$id.tsx"),
+  // CTF arena
+  route("ctf", "routes/ctf.tsx"),
+  route("ctf/:slug", "routes/ctf.$slug.tsx"),
   // Legal pages
   route("privacy", "routes/privacy.tsx"),
   route("faq", "routes/faq.tsx"),
