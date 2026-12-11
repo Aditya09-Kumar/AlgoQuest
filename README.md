@@ -1,15 +1,14 @@
-# AlgoElevate
+# AlgoQuest by AlgoUniversity YC S21
 
-A cohort-based learning platform where users can browse programs, enroll via integrated payments, and track their progress through a personalized dashboard.
-
-**Repository**: https://github.com/AlgoUniversity-Elevate/AlgoQuest-LMS
+We have received immense love and support from our students, successfully placed 20000+ students across MNCs, it's time we give back to the community. 
+An open-source cohort-based learning platform where users can browse programs, enroll via integrated payments, and track their progress through a personalized dashboard. Providing sole organisations and educators a ready platform so that they can focus more on the content and imparting education while our team takes care of the engineering efforts :) 
 
 ## Features
 
-- Cohort programs with enrollment and Razorpay payments
-- Course player with curriculum, notes, bookmarks and a knowledge base
-- Dashboard and leaderboard
-- AI flashcards and quiz generation (Groq, with NVIDIA NIM as fallback)
+- Cohort programs with enrollment.
+- Course player with curriculum, notes, bookmarks and a knowledge base.
+- Dashboard and leaderboard.
+- AI flashcards and quiz generation (Groq, with NVIDIA NIM as fallback).
 - Capture-the-flag arena (see [docs/ctf.md](docs/ctf.md))
 - Passwordless OTP login and single-device account binding
 - Product analytics with PostHog (see [docs/analytics/posthog.md](docs/analytics/posthog.md))
@@ -21,7 +20,7 @@ A cohort-based learning platform where users can browse programs, enroll via int
 - **Database**: SQLite (dev) / PostgreSQL (prod)
 - **Payments**: Razorpay
 - **AI**: Groq / NVIDIA NIM (OpenAI-compatible)
-- **Analytics**: PostHog (optional)
+- **Analytics**: PostHog
 
 ## Prerequisites
 
@@ -151,7 +150,7 @@ AlgoQuest-LMS/
 # Required for production
 DEBUG=False
 SECRET_KEY=your-secret-key
-DATABASE_URL=postgres://user:pass@localhost:5432/elevate
+DATABASE_URL=postgres://user:pass@localhost:5432/<xxxx>
 ALLOWED_HOSTS=yourdomain.com,localhost
 CORS_ALLOWED_ORIGINS=https://yourdomain.com
 
@@ -234,18 +233,11 @@ Contributions are welcome.
 
 Never commit real secrets. Use `.env` files (they are gitignored) and copy from the `.env.example` files. To report a security issue, do not open a public issue. Contact the maintainers privately.
 
-## Production Deployment
-
-See [deploy/README.md](deploy/README.md) for detailed instructions on deploying to a production server with:
-
-- Gunicorn (Django)
-- PM2 (React Router SSR)
-- Nginx (reverse proxy)
-- PostgreSQL
-- SSL/TLS certificates
 
 ## License
 
 Released under the [MIT License](LICENSE) by [AlgoUniversity](https://www.algouniversity.com/).
 
 The AlgoUniversity name, logos, brand assets and mentor photos are not covered by this license.
+
+With <3 from AlgoUniversity YC S21 ❤️
