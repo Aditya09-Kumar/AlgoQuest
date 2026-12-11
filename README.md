@@ -246,4 +246,6 @@ See [deploy/README.md](deploy/README.md) for detailed instructions on deploying 
 
 ## License
 
-Proprietary - [AlgoUniversity](https://www.algouniversity.com/)
+Released under the [MIT License](LICENSE) by [AlgoUniversity](https://www.algouniversity.com/).
+
+The AlgoUniversity name, logos, brand assets and mentor photos are not covered by this license.
