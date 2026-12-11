@@ -2,7 +2,17 @@
 
 A cohort-based learning platform where users can browse programs, enroll via integrated payments, and track their progress through a personalized dashboard.
 
-**Repository**: https://github.com/V4T54L/AlgoQuest-LMS
+**Repository**: https://github.com/AlgoUniversity-Elevate/AlgoQuest-LMS
+
+## Features
+
+- Cohort programs with enrollment and Razorpay payments
+- Course player with curriculum, notes, bookmarks and a knowledge base
+- Dashboard and leaderboard
+- AI flashcards and quiz generation (Groq, with NVIDIA NIM as fallback)
+- Capture-the-flag arena (see [docs/ctf.md](docs/ctf.md))
+- Passwordless OTP login and single-device account binding
+- Product analytics with PostHog (see [docs/analytics/posthog.md](docs/analytics/posthog.md))
 
 ## Tech Stack
 
@@ -10,6 +20,8 @@ A cohort-based learning platform where users can browse programs, enroll via int
 - **Backend**: Django REST Framework + SimpleJWT
 - **Database**: SQLite (dev) / PostgreSQL (prod)
 - **Payments**: Razorpay
+- **AI**: Groq / NVIDIA NIM (OpenAI-compatible)
+- **Analytics**: PostHog (optional)
 
 ## Prerequisites
 
@@ -22,7 +34,7 @@ A cohort-based learning platform where users can browse programs, enroll via int
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/V4T54L/AlgoQuest-LMS.git
+git clone https://github.com/AlgoUniversity-Elevate/AlgoQuest-LMS.git
 cd AlgoQuest-LMS
 ```
 
@@ -105,6 +117,15 @@ AlgoQuest-LMS/
 │   ├── content/            # Landing page content (testimonials, FAQs, etc.)
 │   ├── enrollments/        # User enrollments
 │   ├── payments/           # Razorpay integration
+│   ├── curriculum/         # Modules, lessons, assignments
+│   ├── knowledge_base/     # Knowledge base content
+│   ├── progress/           # Learning progress and streaks
+│   ├── ai_gateway/         # AI provider gateway (flashcards, quizzes)
+│   ├── ctf/                # Capture-the-flag arena
+│   ├── devices/ security/  # Device binding and security
+│   ├── showcase/           # Project showcase
+│   ├── analytics/          # PostHog events
+│   ├── tests/              # Backend tests
 │   └── requirements.txt
 ├── frontend/               # React Router 7 app
 │   ├── app/
@@ -112,6 +133,8 @@ AlgoQuest-LMS/
 │   │   ├── components/     # React components
 │   │   └── lib/            # API client & utilities
 │   └── public/
+├── docs/                   # Feature docs (CTF, analytics)
+├── testing/e2e/            # Playwright end-to-end tests
 ├── deploy/                 # Production deployment configs
 │   ├── README.md           # Deployment guide
 │   ├── nginx.conf
@@ -191,6 +214,25 @@ The Django admin panel includes:
 |----------|--------|------|-------------|
 | `/api/order` | POST | Optional | Create Razorpay order |
 | `/api/payment/verify` | POST | No | Verify payment |
+
+## Testing
+
+```bash
+make test           # all tests
+make test-backend   # backend only
+```
+
+See [TESTING.md](TESTING.md) for the full guide. CI runs on every pull request.
+
+## Contributing
+
+Contributions are welcome.
+
+1. Fork the repo and create a branch (`feat/...` or `fix/...`).
+2. Keep changes small and focused. Run `make lint` and `make test` before opening a PR.
+3. Open a pull request against `main` with a short description of what and why.
+
+Never commit real secrets. Use `.env` files (they are gitignored) and copy from the `.env.example` files. To report a security issue, do not open a public issue. Contact the maintainers privately.
 
 ## Production Deployment
 
