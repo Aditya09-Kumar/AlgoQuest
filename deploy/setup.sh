@@ -23,8 +23,8 @@ if [ "$EUID" -ne 0 ]; then
     error "Please run with sudo: sudo bash deploy/setup.sh"
 fi
 
-APP_DIR="/home/azureuser/AlgoQuest-LMS"
-APP_USER="${SUDO_USER:-azureuser}"
+APP_DIR="/home/appuser/AlgoQuest-LMS"
+APP_USER="${SUDO_USER:-appuser}"
 
 log "Starting AlgoUniversity Elevate server setup..."
 

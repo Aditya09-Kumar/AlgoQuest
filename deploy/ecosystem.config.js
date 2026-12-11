@@ -1,5 +1,5 @@
 // AlgoUniversity Elevate - PM2 Configuration
-// Location: /home/azureuser/AlgoQuest-LMS/deploy/ecosystem.config.js
+// Location: /home/appuser/AlgoQuest-LMS/deploy/ecosystem.config.js
 //
 // Commands:
 //   pm2 start deploy/ecosystem.config.js
@@ -13,7 +13,7 @@ module.exports = {
   apps: [
     {
       name: "algoelevate-frontend",
-      cwd: "/home/azureuser/AlgoQuest-LMS/frontend",
+      cwd: "/home/appuser/AlgoQuest-LMS/frontend",
       script: "npm",
       args: "start",
       interpreter: "none",
@@ -28,9 +28,9 @@ module.exports = {
       watch: false,
       max_memory_restart: "500M",
       // Logging
-      log_file: "/home/azureuser/AlgoQuest-LMS/logs/frontend-combined.log",
-      out_file: "/home/azureuser/AlgoQuest-LMS/logs/frontend-out.log",
-      error_file: "/home/azureuser/AlgoQuest-LMS/logs/frontend-error.log",
+      log_file: "/home/appuser/AlgoQuest-LMS/logs/frontend-combined.log",
+      out_file: "/home/appuser/AlgoQuest-LMS/logs/frontend-out.log",
+      error_file: "/home/appuser/AlgoQuest-LMS/logs/frontend-error.log",
       log_date_format: "YYYY-MM-DD HH:mm:ss Z",
       merge_logs: true,
       // Restart policy

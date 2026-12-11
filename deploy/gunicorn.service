@@ -14,19 +14,19 @@ Description=AlgoUniversity Elevate Django Backend (Gunicorn)
 After=network.target
 
 [Service]
-User=azureuser
+User=appuser
 Group=www-data
-WorkingDirectory=/home/azureuser/AlgoQuest-LMS/backend
-Environment="PATH=/home/azureuser/AlgoQuest-LMS/backend/venv/bin"
-EnvironmentFile=/home/azureuser/AlgoQuest-LMS/.env.backend
-ExecStart=/home/azureuser/AlgoQuest-LMS/backend/venv/bin/gunicorn \
-    --config /home/azureuser/AlgoQuest-LMS/deploy/gunicorn.conf.py \
+WorkingDirectory=/home/appuser/AlgoQuest-LMS/backend
+Environment="PATH=/home/appuser/AlgoQuest-LMS/backend/venv/bin"
+EnvironmentFile=/home/appuser/AlgoQuest-LMS/.env.backend
+ExecStart=/home/appuser/AlgoQuest-LMS/backend/venv/bin/gunicorn \
+    --config /home/appuser/AlgoQuest-LMS/deploy/gunicorn.conf.py \
     config.wsgi:application
 ExecReload=/bin/kill -s HUP $MAINPID
 Restart=always
 RestartSec=3
-StandardOutput=append:/home/azureuser/AlgoQuest-LMS/logs/gunicorn-stdout.log
-StandardError=append:/home/azureuser/AlgoQuest-LMS/logs/gunicorn-stderr.log
+StandardOutput=append:/home/appuser/AlgoQuest-LMS/logs/gunicorn-stdout.log
+StandardError=append:/home/appuser/AlgoQuest-LMS/logs/gunicorn-stderr.log
 
 [Install]
 WantedBy=multi-user.target
