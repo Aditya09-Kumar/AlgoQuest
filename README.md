@@ -246,4 +246,4 @@ See [deploy/README.md](deploy/README.md) for detailed instructions on deploying 
 
 ## License
 
-Proprietary - AlgoUniversity
+Proprietary - [AlgoUniversity](https://www.algouniversity.com/)
