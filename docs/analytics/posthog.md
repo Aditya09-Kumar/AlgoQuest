@@ -11,7 +11,7 @@ Analytics is **off by default**: with no key configured, every call is a no-op (
 
 **Identity.** `distinct_id = str(user.pk)` on both sides. The browser calls `identify()` after auth
 resolves; the backend uses the same id. Every API request carries `X-POSTHOG-DISTINCT-ID` and
-`X-POSTHOG-SESSION-ID`, so anonymous server events (failed login, order creation) and session
+`X-POSTHOG-SESSION-ID`, so anonymous server events (failed login, enrollment) and session
 replays line up with the browser. `reset()` runs on logout.
 
 **Privacy.** Passwords, OTPs, tokens and phone numbers are never sent. Email/name are set on the
@@ -35,7 +35,7 @@ add `data-ph-mask` / `data-ph-block` to hide other elements. `respect_dnt` is on
    ```
    `npm ci && npm run build && pm2 restart` as usual.
 4. **Nginx**: `deploy/nginx.conf` now contains the `/ingest` reverse proxy. Copy it to
-   `/etc/nginx/sites-available/algoelevate`, then `sudo nginx -t && sudo systemctl reload nginx`.
+   `/etc/nginx/sites-available/algoquest`, then `sudo nginx -t && sudo systemctl reload nginx`.
    (Switch the hosts to `eu.i.posthog.com` / `eu-assets.i.posthog.com` for an EU project.)
 5. **Verify**: open the site, then PostHog → *Activity* → live events. You should see `$pageview`,
    then after login an identified person, then `user_logged_in` (source: backend).

@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
@@ -39,7 +41,7 @@ export function LoginForm({ onSuccess, onSwitchToSignup }: LoginFormProps) {
 
   const handleDeviceMismatch = (err: ApiError) => {
     setDeviceBlocked({
-      supportEmail: String(err.data.support_email ?? "support@algouniversity.com"),
+      supportEmail: String(err.data.support_email ?? "support@example.com"),
       canSubmitTransferRequest: Boolean(err.data.can_submit_transfer_request),
       transferTicket: String(err.data.transfer_ticket ?? ""),
     });

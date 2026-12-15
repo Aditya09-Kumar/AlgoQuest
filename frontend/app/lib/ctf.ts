@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import type { CtfCategory, CtfDifficulty, CtfPhase } from "~/lib/api";
 
 export const CATEGORY_META: Record<CtfCategory, { label: string; color: string }> = {

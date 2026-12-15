@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from rest_framework import serializers
 from .models import Enrollment
 
@@ -28,6 +30,3 @@ class CreateEnrollmentSerializer(serializers.Serializer):
     """Serializer for creating enrollments."""
     cohortId = serializers.CharField()
     cohortSlug = serializers.CharField()
-    paymentId = serializers.CharField(required=False, allow_blank=True)
-    orderId = serializers.CharField(required=False, allow_blank=True)
-    amount = serializers.DecimalField(max_digits=10, decimal_places=2)

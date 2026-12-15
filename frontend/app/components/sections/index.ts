@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 export { StatsSection } from "./StatsSection";
 export { TestimonialsSection } from "./TestimonialsSection";
 export { FAQSection } from "./FAQSection";

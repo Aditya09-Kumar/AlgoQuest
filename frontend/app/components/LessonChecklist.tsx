@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState, useEffect } from "react";
 import { CheckCircle2, Circle, Loader2, Bookmark } from "lucide-react";
 import { api, type LessonChecklist as ChecklistData } from "~/lib/api";

@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
 import { Map as MapIcon } from "lucide-react";
 import type { CurriculumResponse } from "~/lib/api";

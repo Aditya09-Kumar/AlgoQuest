@@ -1,4 +1,6 @@
 #!/usr/bin/env python
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 """Django's command-line utility for administrative tasks."""
 import os
 import sys

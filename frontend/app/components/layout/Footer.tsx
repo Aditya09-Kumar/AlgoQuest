@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { Link } from "react-router";
@@ -106,18 +108,10 @@ export function Footer({ variant = "default" }: FooterProps) {
               <ul className="space-y-3">
                 <li>
                   <a
-                    href="mailto:contact@algoelevate.ai"
+                    href="mailto:contact@example.com"
                     className="text-sm text-muted hover:text-foreground transition-colors duration-200 block break-all"
                   >
-                    contact@algoelevate.ai
-                  </a>
-                </li>
-                <li>
-                  <a
-                    href="tel:+918790191552"
-                    className="text-sm text-muted hover:text-foreground transition-colors duration-200 block"
-                  >
-                    +91 8790191552
+                    contact@example.com
                   </a>
                 </li>
               </ul>

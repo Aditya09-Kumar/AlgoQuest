@@ -1,5 +1,7 @@
 #!/bin/bash
-# AlgoUniversity Elevate - Deployment Script
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
+# AlgoQuest - Deployment Script
 # Run this to deploy latest changes from git
 #
 # Usage: ./deploy/deploy.sh [--backend-only] [--frontend-only] [--skip-build]
@@ -50,7 +52,7 @@ cd $APP_DIR
 
 echo ""
 echo "=========================================="
-echo "  AlgoUniversity Elevate Deployment"
+echo "  AlgoQuest Deployment"
 echo "=========================================="
 echo ""
 
@@ -116,7 +118,7 @@ if [ "$BACKEND_ONLY" = false ]; then
 
     # Restart PM2
     log "Restarting PM2..."
-    pm2 restart algoelevate-frontend
+    pm2 restart algoquest-frontend
 
     success "Frontend deployment complete"
 fi
@@ -135,7 +137,7 @@ else
 fi
 
 # Check PM2
-if pm2 show algoelevate-frontend > /dev/null 2>&1; then
+if pm2 show algoquest-frontend > /dev/null 2>&1; then
     PM2_STATUS=$(pm2 jlist | python3 -c "import sys,json; apps=json.load(sys.stdin); print(apps[0]['pm2_env']['status'] if apps else 'unknown')")
     if [ "$PM2_STATUS" = "online" ]; then
         success "PM2 frontend is running"
@@ -143,7 +145,7 @@ if pm2 show algoelevate-frontend > /dev/null 2>&1; then
         warn "PM2 frontend status: $PM2_STATUS"
     fi
 else
-    error "PM2 frontend not found! Check: pm2 logs algoelevate-frontend"
+    error "PM2 frontend not found! Check: pm2 logs algoquest-frontend"
 fi
 
 # Check Nginx
@@ -160,6 +162,6 @@ echo "=========================================="
 echo ""
 echo "Useful commands:"
 echo "  View backend logs:  sudo journalctl -u gunicorn -f"
-echo "  View frontend logs: pm2 logs algoelevate-frontend"
-echo "  View nginx logs:    sudo tail -f /var/log/nginx/algoelevate.error.log"
+echo "  View frontend logs: pm2 logs algoquest-frontend"
+echo "  View nginx logs:    sudo tail -f /var/log/nginx/algoquest.error.log"
 echo ""

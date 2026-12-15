@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useRef } from "react";
@@ -107,7 +109,7 @@ export function GuaranteeSection({
 
             {/* Trust text */}
             <p className="text-xs text-muted mt-6 relative">
-              Your payment is secured by industry-standard encryption
+              Your data is protected with industry-standard encryption
             </p>
           </div>
         </motion.div>

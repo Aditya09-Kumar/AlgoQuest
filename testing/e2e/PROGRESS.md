@@ -24,7 +24,7 @@ cd backend && source venv/bin/activate && python manage.py create_test_user
 Run all tests:
 ```bash
 cd testing/e2e
-TEST_USER_EMAIL=testuser@algoelevate.ai TEST_USER_PASSWORD=TestPass123! TEST_COHORT_SLUG=system-design npm test
+TEST_USER_EMAIL=testuser@example.com TEST_USER_PASSWORD=TestPass123! TEST_COHORT_SLUG=system-design npm test
 ```
 
 ---
@@ -37,14 +37,13 @@ TEST_USER_EMAIL=testuser@algoelevate.ai TEST_USER_PASSWORD=TestPass123! TEST_COH
 | `tests/auth.spec.ts` | Login, wrong password error, forgot password, sign out |
 | `tests/dashboard.spec.ts` | Dashboard load, unauth redirect, profile nav |
 | `tests/curriculum.spec.ts` | Enrolled access, curriculum page, hub, unauth gate |
-| `tests/payment.spec.ts` | Order API auth guard, order creation, tampered payment reject |
 | `tests/progress.spec.ts` | Mark lesson complete, MCQ submission |
 
 ---
 
 ## What was needed to make it work
 
-- **Test user** — `testuser@algoelevate.ai` seeded via `create_test_user` management command
+- **Test user** — `testuser@example.com` seeded via `create_test_user` management command
   - Must be `is_staff=True` to bypass single-device binding
   - Enrollment must be `status='active'` (not `completed`) for `_is_enrolled()` check to pass
 - **Test data** — `create_test_user` seeds a published module + video lesson + MCQ lesson in the `system-design` cohort
@@ -57,7 +56,7 @@ TEST_USER_EMAIL=testuser@algoelevate.ai TEST_USER_PASSWORD=TestPass123! TEST_COH
 1. Branch: `e2e-testing`
 2. Commit: `testing/` folder + `backend/users/management/commands/create_test_user.py` + `docs/azure-video-storage-research.md`
 3. Open PR → paste link in team chat with:
-   > "E2E done — 24/24 passing. Tool: Playwright. Covers auth, dashboard, curriculum access gating, payment API, lesson progress + MCQ. Setup: `python manage.py create_test_user` then `npm test` in `testing/e2e/`."
+   > "E2E done — 24/24 passing. Tool: Playwright. Covers auth, dashboard, curriculum access gating, lesson progress + MCQ. Setup: `python manage.py create_test_user` then `npm test` in `testing/e2e/`."
 
 ---
 
@@ -73,7 +72,6 @@ testing/e2e/
   tests/auth.spec.ts
   tests/dashboard.spec.ts
   tests/curriculum.spec.ts
-  tests/payment.spec.ts
   tests/progress.spec.ts
 
 backend/users/management/commands/create_test_user.py   ← seeds test user + lessons

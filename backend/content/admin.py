@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django.contrib import admin
 from import_export import resources
 from import_export.admin import ImportExportModelAdmin

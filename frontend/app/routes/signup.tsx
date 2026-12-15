@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useNavigate, Link } from "react-router";
 import { SignupForm } from "~/components/auth";
 import { useAuth } from "~/lib/auth";
@@ -29,7 +31,7 @@ export default function SignUp() {
             <BrandLogo size="auth" className="mx-auto" />
           </Link>
           <h1 className="text-2xl font-bold text-foreground mb-2">Create your account</h1>
-          <p className="text-sm text-muted">Join 20,000+ engineers leveling up their careers.</p>
+          <p className="text-sm text-muted">Create an account to start learning.</p>
         </div>
 
         <div className="bg-surface-1 border border-border rounded-2xl p-8">

@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { ArrowRight, CheckCircle, PlayCircle, Circle } from "lucide-react";
 import type { CurriculumModule, CurriculumLesson } from "~/lib/api";
 import { getModuleStatus, getModuleProgress, isLessonComplete } from "~/lib/roadmap";

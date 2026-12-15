@@ -1,11 +1,12 @@
 # AlgoQuest by AlgoUniversity YC S21
 
-We have received immense love and support from our students, successfully placed 20000+ students across MNCs, it's time we give back to the community. 
-An open-source cohort-based learning platform where users can browse programs, enroll via integrated payments, and track their progress through a personalized dashboard. Providing sole organisations and educators a ready platform so that they can focus more on the content and imparting education while our team takes care of the engineering efforts :) 
+An open-source, cohort-based learning platform (LMS). Browse programs, enroll, follow a curriculum with lessons, notes and quizzes, and track progress on a dashboard. Includes AI-generated flashcards and quizzes, a capture-the-flag arena and device-bound logins.
+
+> **Note:** All landing-page content (mentors, testimonials, stats, FAQs) in the seed data is **fake sample content**. Replace it, and the logos and branding, with your own before deploying. See [TRADEMARKS.md](TRADEMARKS.md).
 
 ## Features
 
-- Cohort programs with enrollment.
+- Cohort programs with self-service enrollment (no payment integration included).
 - Course player with curriculum, notes, bookmarks and a knowledge base.
 - Dashboard and leaderboard.
 - AI flashcards and quiz generation (Groq, with NVIDIA NIM as fallback).
@@ -18,7 +19,6 @@ An open-source cohort-based learning platform where users can browse programs, e
 - **Frontend**: React Router 7 + Tailwind CSS
 - **Backend**: Django REST Framework + SimpleJWT
 - **Database**: SQLite (dev) / PostgreSQL (prod)
-- **Payments**: Razorpay
 - **AI**: Groq / NVIDIA NIM (OpenAI-compatible)
 - **Analytics**: PostHog
 
@@ -33,8 +33,8 @@ An open-source cohort-based learning platform where users can browse programs, e
 ### 1. Clone the Repository
 
 ```bash
-git clone https://github.com/AlgoUniversity-Elevate/AlgoQuest-LMS.git
-cd AlgoQuest-LMS
+git clone https://github.com/AlgoUniversity-Elevate/AlgoQuest-LMS.git AlgoQuest
+cd AlgoQuest
 ```
 
 ### 2. Backend Setup
@@ -49,7 +49,8 @@ source venv/bin/activate  # Windows: venv\Scripts\activate
 # Install dependencies
 pip install -r requirements.txt
 
-# Setup environment (optional for dev - uses SQLite by default)
+# Setup environment (required: .env.example enables DEBUG and a dev SECRET_KEY
+# for local development; uses SQLite by default)
 cp .env.example .env
 
 # Run migrations
@@ -108,14 +109,13 @@ make seed
 ## Project Structure
 
 ```
-AlgoQuest-LMS/
+AlgoQuest/
 ├── backend/                 # Django REST API
 │   ├── config/             # Project settings
 │   ├── users/              # User model & auth
 │   ├── cohorts/            # Cohort & pricing models
 │   ├── content/            # Landing page content (testimonials, FAQs, etc.)
 │   ├── enrollments/        # User enrollments
-│   ├── payments/           # Razorpay integration
 │   ├── curriculum/         # Modules, lessons, assignments
 │   ├── knowledge_base/     # Knowledge base content
 │   ├── progress/           # Learning progress and streaks
@@ -147,23 +147,19 @@ AlgoQuest-LMS/
 ### Backend (.env)
 
 ```bash
-# Required for production
+# Required for production (the app refuses to start without SECRET_KEY when DEBUG is off)
 DEBUG=False
-SECRET_KEY=your-secret-key
+SECRET_KEY=<long random string>
 DATABASE_URL=postgres://user:pass@localhost:5432/<xxxx>
 ALLOWED_HOSTS=yourdomain.com,localhost
 CORS_ALLOWED_ORIGINS=https://yourdomain.com
 
-# Razorpay
-RAZORPAY_KEY_ID=rzp_test_xxxxx
-RAZORPAY_KEY_SECRET=your-secret
 ```
 
 ### Frontend (.env)
 
 ```bash
 VITE_API_BASE_URL=http://localhost:8000
-VITE_RAZORPAY_KEY_ID=rzp_test_xxxxx
 ```
 
 ## Admin Features
@@ -204,15 +200,8 @@ The Django admin panel includes:
 | Endpoint | Method | Auth | Description |
 |----------|--------|------|-------------|
 | `/api/enrollments` | GET | Yes | List user's enrollments |
-| `/api/enrollments` | POST | Yes | Create enrollment |
+| `/api/enrollments` | POST | Yes | Enroll in a cohort |
 | `/api/enrollments/check` | GET | Optional | Check enrollment status |
-
-### Payments
-
-| Endpoint | Method | Auth | Description |
-|----------|--------|------|-------------|
-| `/api/order` | POST | Optional | Create Razorpay order |
-| `/api/payment/verify` | POST | No | Verify payment |
 
 ## Testing
 
@@ -231,13 +220,24 @@ Contributions are welcome.
 2. Keep changes small and focused. Run `make lint` and `make test` before opening a PR.
 3. Open a pull request against `main` with a short description of what and why.
 
-Never commit real secrets. Use `.env` files (they are gitignored) and copy from the `.env.example` files. To report a security issue, do not open a public issue. Contact the maintainers privately.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for details. Never commit real secrets. Use `.env` files (they are gitignored) and copy from the `.env.example` files. To report a security issue, do not open a public issue; see [SECURITY.md](SECURITY.md).
 
+
+## Analytics and privacy
+
+Analytics (PostHog) are **off by default**. They turn on only if you set `POSTHOG_API_KEY` (backend) or `VITE_POSTHOG_KEY` (frontend). Even then, user identification with PII (`POSTHOG_IDENTIFY_PII`) and session recordings (`VITE_POSTHOG_RECORDINGS`) are off unless you enable them. If you enable analytics, update the privacy policy page (`frontend/app/routes/privacy.tsx`) to reflect your own data practices. The shipped privacy and terms pages describe AlgoUniversity's own service and are **not legal advice** for your deployment.
+
+## Security and deployment
+
+This software is provided as is, without warranty. Before exposing an instance to the internet:
+
+- Set `DEBUG=False`, a strong `SECRET_KEY`, and your own `ALLOWED_HOSTS`, `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`.
+- Serve over HTTPS and use a shared cache (e.g. Redis) so login/OTP rate limits apply across workers.
+- Do not run `create_test_user` on production data. It creates a staff user with a known password and refuses to run unless `DEBUG=True`.
+- Review [SECURITY.md](SECURITY.md) and the [deployment guide](deploy/README.md) (written for an Azure VM setup; adapt it to your infrastructure).
 
 ## License
 
-Released under the [MIT License](LICENSE) by [AlgoUniversity](https://www.algouniversity.com/).
+Licensed under the [Apache License 2.0](LICENSE). Copyright 2026 AlgoUniversity YC S21.
 
-The AlgoUniversity name, logos, brand assets and mentor photos are not covered by this license.
-
-With <3 from AlgoUniversity YC S21 ❤️
+The AlgoUniversity / AlgoQuest names, logos and brand assets are **not** licensed for reuse. See [NOTICE](NOTICE) and [TRADEMARKS.md](TRADEMARKS.md).

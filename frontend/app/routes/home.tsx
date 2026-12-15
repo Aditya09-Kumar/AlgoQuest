@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState, useEffect } from "react";
 import { useLoaderData, Link } from "react-router";
 import { api, type Cohort } from "~/lib/api";
@@ -30,7 +32,7 @@ export async function loader() {
 export function meta() {
   const title = "AlgoQuest | AlgoUniversity";
   const description =
-    "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship from FAANG engineers.";
+    "Join our cohort programs to master AI Engineering, System Design, and AI Development. Build production-ready applications & systems with live mentorship.";
   const image = "/android-chrome-512x512.png";
 
   return [

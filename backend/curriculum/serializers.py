@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from datetime import timedelta
 from rest_framework import serializers
 from .models import Module, Lesson, Video, Notes, MCQ, HTMLEmbed, VideoNote, LessonPost, LessonReply, Flashcard, GeneratedQuizQuestion, GeneratedQuizAttempt

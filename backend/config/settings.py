@@ -1,5 +1,7 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 """
-Django settings for AlgoUniversity Elevate.
+Django settings for AlgoQuest.
 """
 
 import os
@@ -14,13 +16,25 @@ load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
-# SECURITY WARNING: keep the secret key used in production secret!
-SECRET_KEY = os.getenv('SECRET_KEY', 'django-insecure-development-key-change-in-production')
-
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = os.getenv('DEBUG', 'True').lower() == 'true'
+# DEBUG is off unless explicitly enabled (copy .env.example to .env for local dev).
+DEBUG = os.getenv('DEBUG', 'False').lower() == 'true'
 
-USE_X_FORWARDED_HOST = True
+# SECURITY WARNING: keep the secret key used in production secret!
+# There is no default outside DEBUG: the app refuses to start without one.
+SECRET_KEY = os.getenv('SECRET_KEY', '')
+if not SECRET_KEY:
+    if DEBUG:
+        SECRET_KEY = 'django-insecure-dev-only-key'
+    else:
+        from django.core.exceptions import ImproperlyConfigured
+        raise ImproperlyConfigured(
+            'SECRET_KEY is not set. Set the SECRET_KEY environment variable '
+            '(or DEBUG=True for local development only).'
+        )
+
+# Only enable when running behind a trusted reverse proxy that sets X-Forwarded-Host.
+USE_X_FORWARDED_HOST = os.getenv('USE_X_FORWARDED_HOST', 'False').lower() == 'true'
 
 # Allowed hosts - parse from comma-separated env var
 ALLOWED_HOSTS = [
@@ -46,7 +60,6 @@ INSTALLED_APPS = [
     'users',
     'cohorts',
     'enrollments',
-    'payments',
     'content',
     'batches',
     'curriculum',
@@ -160,13 +173,22 @@ MEDIA_ROOT = BASE_DIR / 'media'
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # REST Framework configuration
+_TESTING = 'test' in sys.argv or 'pytest' in sys.modules
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
         'rest_framework_simplejwt.authentication.JWTAuthentication',
     ),
+    # Secure by default: every view requires authentication unless it
+    # explicitly opts out with @permission_classes([AllowAny]).
     'DEFAULT_PERMISSION_CLASSES': (
-        'rest_framework.permissions.AllowAny',
+        'rest_framework.permissions.IsAuthenticated',
     ),
+    # Auth/OTP views opt in via config.throttling. Tune via env.
+    # Tests share one process-wide cache, so limits are lifted when testing.
+    'DEFAULT_THROTTLE_RATES': {
+        'auth': os.getenv('THROTTLE_AUTH', '30/min' if not _TESTING else '100000/min'),
+        'otp': os.getenv('THROTTLE_OTP', '10/min' if not _TESTING else '100000/min'),
+    },
 }
 
 # JWT Configuration
@@ -198,13 +220,11 @@ if not DEBUG:
     SECURE_SSL_REDIRECT = False  # Nginx handles SSL
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
-    SECURE_BROWSER_XSS_FILTER = True
     SECURE_CONTENT_TYPE_NOSNIFF = True
+    SECURE_HSTS_SECONDS = int(os.getenv('SECURE_HSTS_SECONDS', '31536000'))
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_REFERRER_POLICY = 'same-origin'
     X_FRAME_OPTIONS = 'SAMEORIGIN'
-
-# Razorpay Configuration
-RAZORPAY_KEY_ID = os.getenv('RAZORPAY_KEY_ID', '')
-RAZORPAY_KEY_SECRET = os.getenv('RAZORPAY_KEY_SECRET', '')
 
 # Email Configuration
 EMAIL_BACKEND = os.getenv('EMAIL_BACKEND', 'django.core.mail.backends.console.EmailBackend')
@@ -213,7 +233,7 @@ EMAIL_PORT = int(os.getenv('EMAIL_PORT', '587'))
 EMAIL_USE_TLS = os.getenv('EMAIL_USE_TLS', 'True').lower() == 'true'
 EMAIL_HOST_USER = os.getenv('EMAIL_HOST_USER', '')
 EMAIL_HOST_PASSWORD = os.getenv('EMAIL_HOST_PASSWORD', '')
-DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AlgoElevate <noreply@algoelevate.ai>')
+DEFAULT_FROM_EMAIL = os.getenv('DEFAULT_FROM_EMAIL', 'AlgoQuest <noreply@example.com>')
 FRONTEND_URL = os.getenv('FRONTEND_URL', 'http://localhost:5173')
 
 # Dedicated mailbox for OTP login emails (falls back to the main email
@@ -243,7 +263,7 @@ DEVICE_REFRESH_COOKIE_NAME = os.getenv('DEVICE_REFRESH_COOKIE_NAME', 'refresh_to
 # tied to DEBUG the same way SESSION_COOKIE_SECURE/CSRF_COOKIE_SECURE are above.
 DEVICE_REFRESH_COOKIE_SECURE = not DEBUG
 DEVICE_REFRESH_COOKIE_SAMESITE = os.getenv('DEVICE_REFRESH_COOKIE_SAMESITE', 'Strict')
-DEVICE_SUPPORT_EMAIL = os.getenv('DEVICE_SUPPORT_EMAIL', 'support@algouniversity.com')
+DEVICE_SUPPORT_EMAIL = os.getenv('DEVICE_SUPPORT_EMAIL', 'support@example.com')
 DEVICE_TRANSFER_MAX_APPROVED_PER_30_DAYS = int(os.getenv('DEVICE_TRANSFER_MAX_APPROVED_PER_30_DAYS', '2'))
 DEVICE_TRANSFER_TICKET_MAX_AGE_SECONDS = int(os.getenv('DEVICE_TRANSFER_TICKET_MAX_AGE_SECONDS', '600'))
 # Set to True to disable device-mismatch blocking while still registering/logging
@@ -285,7 +305,7 @@ POSTHOG_API_KEY = os.getenv('POSTHOG_API_KEY', '')
 POSTHOG_HOST = os.getenv('POSTHOG_HOST', 'https://us.i.posthog.com')
 POSTHOG_ENABLED = bool(POSTHOG_API_KEY) and 'test' not in sys.argv
 POSTHOG_DEBUG = os.getenv('POSTHOG_DEBUG', 'False').lower() == 'true'
-POSTHOG_IDENTIFY_PII = os.getenv('POSTHOG_IDENTIFY_PII', 'True').lower() == 'true'
+POSTHOG_IDENTIFY_PII = os.getenv('POSTHOG_IDENTIFY_PII', 'False').lower() == 'true'
 POSTHOG_MW_CAPTURE_EXCEPTIONS = POSTHOG_ENABLED
 
 

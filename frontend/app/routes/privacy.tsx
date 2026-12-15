@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { Link } from "react-router";
 import { BrandLogo } from "~/components/ui/BrandLogo";
 

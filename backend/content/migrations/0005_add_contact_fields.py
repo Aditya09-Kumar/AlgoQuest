@@ -13,12 +13,12 @@ class Migration(migrations.Migration):
         migrations.AddField(
             model_name='landingpageconfig',
             name='contact_email',
-            field=models.EmailField(default='contact@algoelevate.ai', max_length=254),
+            field=models.EmailField(default='contact@example.com', max_length=254),
         ),
         migrations.AddField(
             model_name='landingpageconfig',
             name='contact_phone',
-            field=models.CharField(default='+91 8790191552', max_length=20),
+            field=models.CharField(default='', max_length=20),
         ),
         migrations.AddField(
             model_name='landingpageconfig',

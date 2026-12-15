@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django.contrib import admin
 from django.utils import timezone
 from .models import ProjectSubmission, ProjectFeedback

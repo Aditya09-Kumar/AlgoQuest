@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 """
 URL configuration for config project.
 """
@@ -5,7 +7,6 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.views.static import serve
-from payments import views as payments_views
 from progress import views as progress_views
 
 
@@ -29,9 +30,6 @@ urlpatterns = [
     # Curriculum routes
     path('api/curriculum', include('curriculum.urls')),
     path('api/admin/curriculum', include('curriculum.admin_urls')),
-    # Payment routes
-    path('api/order', payments_views.create_order, name='create-order'),
-    path('api/payment/verify', payments_views.verify_payment, name='verify-payment'),
     # Progress & Profile routes
     path('api/progress', include('progress.urls')),
     path('api/profile', progress_views.profile_view, name='profile'),

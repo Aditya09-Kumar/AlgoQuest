@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useState } from "react";
@@ -5,7 +7,7 @@ import { ScrollReveal } from "~/components/animations";
 import { Check } from "lucide-react";
 
 const FEATURES = [
-  "FAANG mentor guidance",
+  "Mentor guidance",
   "Hands-on projects",
   "A community of learners",
 ];

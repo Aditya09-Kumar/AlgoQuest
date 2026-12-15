@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useEffect } from "react";
 import {
   isRouteErrorResponse,
@@ -61,8 +63,6 @@ export function Layout({ children }: { children: React.ReactNode }) {
             if (m) document.documentElement.setAttribute('data-color-mode', m);
           } catch(e) {}
         `}} />
-        {/* Razorpay Checkout Script */}
-        <script src="https://checkout.razorpay.com/v1/checkout.js"></script>
       </head>
       <body>
         <ThemeProvider>

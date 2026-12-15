@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useRef } from "react";
@@ -66,7 +68,7 @@ export function EditorialHero({ stats }: EditorialHeroProps) {
               transition={{ duration: 0.5, delay: 0.18, ease: "easeOut" }}
             >
               <p className="text-foreground font-semibold text-lg sm:text-xl leading-snug">
-                Learn from FAANG mentors in live cohorts &amp; self-paced courses.
+                Learn in live cohorts &amp; self-paced courses.
               </p>
               <p className="text-muted text-base leading-relaxed">
                 Get a{" "}

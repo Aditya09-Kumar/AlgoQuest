@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState, useEffect } from "react";
 import { Link, useLoaderData } from "react-router";
 import { api, type Cohort, type PricingPlan, type Enrollment, type Instructor, type Testimonial, type FAQ, type PainPoint, type Transformation, type Achievement, type LandingPageContent } from "~/lib/api";
@@ -26,29 +28,24 @@ import { BrandLogo } from "~/components/ui/BrandLogo";
 
 const DEFAULT_MENTORS: Instructor[] = [
   {
-    name: "Nipun Mittal",
-    role: "Staff ML Engineer @ Google",
-    bio: "10+ years building ML systems at scale. Led teams at Google Brain working on LLMs and recommendation systems.",
-    image: "/mentors/nipun.png",
-    achievementBadges: [
-      { icon: "Trophy", text: "Google L7" },
-      { icon: "Star", text: "50+ Papers" },
-    ],
-    experienceLogos: [
-      { name: "Google", url: "https://www.google.com/images/branding/googlelogo/2x/googlelogo_color_272x92dp.png" },
-    ],
-    linkedinUrl: "https://linkedin.com/in/nipunmittal",
+    name: "Sample Mentor",
+    role: "Mentor",
+    bio: "Placeholder mentor profile. Add real mentors in the Django admin under Content > Instructors.",
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=mentor",
+    achievementBadges: [],
+    experienceLogos: [],
+    linkedinUrl: "",
   },
 ];
 
 const DEFAULT_TESTIMONIALS: Testimonial[] = [
   {
     id: 100,
-    name: "Alumni",
+    name: "Sample Learner",
     role: "Software Engineer",
-    company: "FAANG",
+    company: "Example Co.",
     image: "https://randomuser.me/api/portraits/men/32.jpg",
-    content: "This program transformed my career. The mentorship and curriculum are world-class.",
+    content: "Sample testimonial text. Replace it from the Django admin.",
     rating: 5,
     featured: true,
     type: "text",
@@ -59,10 +56,6 @@ const DEFAULT_FAQS: FAQ[] = [
   {
     question: "What is the time commitment required?",
     answer: "Our cohort programs require approximately 10-15 hours per week. This includes live sessions, self-paced learning, and project work.",
-  },
-  {
-    question: "Is there a refund policy?",
-    answer: "Yes, we offer a 7-day no-questions-asked refund policy. If you're not satisfied within the first week, you can request a full refund.",
   },
   {
     question: "What kind of support do I get?",
@@ -99,15 +92,14 @@ const DEFAULT_PAIN_POINTS: PainPoint[] = [
 
 const DEFAULT_TRANSFORMATIONS: Transformation[] = [
   { before: "Watching tutorials", after: "Building production systems" },
-  { before: "Applying to 100 jobs", after: "Getting referrals from alumni" },
-  { before: "₹6-12 LPA salary", after: "₹25-50+ LPA salary" },
+  { before: "Applying to 100 jobs", after: "Interviewing with confidence" },
   { before: "Imposter syndrome", after: "Confident engineer" },
 ];
 
 export function meta({ data }: { data: { cohort: Cohort } | undefined }) {
   const cohort = data?.cohort;
   return [
-    { title: cohort ? `${cohort.name} - AlgoUniversity` : "Cohort - AlgoUniversity" },
+    { title: cohort ? `${cohort.name} - AlgoQuest` : "Cohort - AlgoQuest" },
     { name: "description", content: cohort?.description || "Join our cohort program" },
   ];
 }
@@ -134,7 +126,7 @@ export default function CohortPage() {
   const { user, isAuthenticated, isLoading: authLoading } = useAuth();
   const { colorMode, toggleColorMode } = useTheme();
   const [selectedPlan, setSelectedPlan] = useState(pricingPlans[0].id);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [showEnrollModal, setShowEnrollModal] = useState(false);
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [pendingEnroll, setPendingEnroll] = useState(false);
   const [showHeaderCTA, setShowHeaderCTA] = useState(false);
@@ -195,23 +187,23 @@ export default function CohortPage() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Handle enroll click - always show payment modal first (breakdown view)
+  // Handle enroll click - always show enroll modal first (breakdown view)
   const handleEnrollClick = () => {
     track(AnalyticsEvent.CTA_CLICKED, { cta: "enroll", location: "cohort_page", cohort_slug: cohort.slug, is_authenticated: isAuthenticated });
-    setShowPaymentModal(true);
+    setShowEnrollModal(true);
   };
 
-  // Handle auth requirement from payment modal
+  // Handle auth requirement from enroll modal
   const handleAuthRequired = () => {
     setPendingEnroll(true);
     setShowAuthModal(true);
   };
 
-  // After successful auth, if user was in payment flow, keep modal open
+  // After successful auth, if user was in enroll flow, keep modal open
   useEffect(() => {
     if (isAuthenticated && pendingEnroll) {
       setPendingEnroll(false);
-      // Payment modal stays open, user can now proceed
+      // Enroll modal stays open, user can now proceed
     }
   }, [isAuthenticated, pendingEnroll]);
 
@@ -612,7 +604,7 @@ export default function CohortPage() {
                   <Badge variant="warning" size="md" className="mb-4">Pricing</Badge>
                   <h2 className="text-3xl md:text-4xl font-bold mb-4 text-foreground">Invest in Your Future</h2>
                   <p className="text-muted max-w-2xl mx-auto">
-                    Choose a payment option that works best for you. All plans include full access to the cohort program.
+                    All plans include full access to the cohort program.
                   </p>
                 </div>
               </ScrollReveal>
@@ -625,7 +617,7 @@ export default function CohortPage() {
                       onSelect={() => setSelectedPlan(plan.id)}
                       onEnroll={() => {
                         setSelectedPlan(plan.id);
-                        setShowPaymentModal(true);
+                        setShowEnrollModal(true);
                       }}
                     />
                   </StaggerItem>
@@ -636,15 +628,7 @@ export default function CohortPage() {
               <div className="flex flex-col sm:flex-row flex-wrap justify-center gap-4 sm:gap-8 mt-12 pt-12 border-t border-border items-center">
                 <div className="flex items-center gap-2 text-muted">
                   <Check className="w-5 h-5 text-success" />
-                  <span>7-day money-back guarantee</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted">
-                  <Check className="w-5 h-5 text-success" />
-                  <span>Secure payment via Razorpay</span>
-                </div>
-                <div className="flex items-center gap-2 text-muted">
-                  <Check className="w-5 h-5 text-success" />
-                  <span>Instant access after payment</span>
+                  <span>Instant access after enrolling</span>
                 </div>
               </div>
             </>
@@ -713,15 +697,15 @@ export default function CohortPage() {
         }}
       />
 
-      {/* Payment Modal */}
-      {showPaymentModal && (
-        <PaymentModal
+      {/* Enroll Modal */}
+      {showEnrollModal && (
+        <EnrollModal
           cohort={cohort}
           selectedPlan={selectedPlanData}
           user={user}
           isAuthenticated={isAuthenticated}
           onAuthRequired={handleAuthRequired}
-          onClose={() => setShowPaymentModal(false)}
+          onClose={() => setShowEnrollModal(false)}
         />
       )}
 
@@ -822,9 +806,9 @@ function PricingCard({ plan, isSelected, onSelect, onEnroll }: { plan: PricingPl
   );
 }
 
-type PaymentStatus = 'idle' | 'creating-order' | 'processing-payment' | 'verifying' | 'success' | 'failed' | 'cancelled';
+type EnrollStatus = 'idle' | 'enrolling' | 'success' | 'failed';
 
-interface PaymentModalProps {
+interface EnrollModalProps {
   cohort: Cohort;
   selectedPlan: PricingPlan;
   user: { id: string; name: string; email: string; phone?: string; avatar?: string } | null;
@@ -833,11 +817,11 @@ interface PaymentModalProps {
   onClose: () => void;
 }
 
-function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequired, onClose }: PaymentModalProps) {
-  const [paymentStatus, setPaymentStatus] = useState<PaymentStatus>('idle');
+function EnrollModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequired, onClose }: EnrollModalProps) {
+  const [status, setStatus] = useState<EnrollStatus>('idle');
   const [errorMessage, setErrorMessage] = useState("");
 
-  const handleConfirmPayment = async () => {
+  const handleConfirm = async () => {
     if (!isAuthenticated || !user) {
       onAuthRequired();
       return;
@@ -848,116 +832,28 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
       cohort_slug: cohort.slug,
       plan_id: selectedPlan.id,
       plan_name: selectedPlan.name,
-      value: selectedPlan.total,
-      currency: "INR",
     };
     track(AnalyticsEvent.CHECKOUT_STARTED, checkoutProps);
-
-    setPaymentStatus('creating-order');
+    setStatus('enrolling');
     setErrorMessage("");
 
     try {
-      const { orderId, amount, currency, applicationId } = await api.createOrder({
-        name: user.name,
-        email: user.email,
-        phone: user.phone || "",
-        cohortId: cohort.id,
-        paymentPlan: selectedPlan.id,
-        amount: selectedPlan.total,
-      });
-
-      setPaymentStatus('processing-payment');
-
-      const options = {
-        key: import.meta.env.VITE_RAZORPAY_KEY_ID,
-        amount: amount,
-        currency: currency,
-        name: "AlgoUniversity",
-        description: `${cohort.name} - ${selectedPlan.name}`,
-        order_id: orderId,
-        handler: async (response: any) => {
-          setPaymentStatus('verifying');
-          track(AnalyticsEvent.CHECKOUT_COMPLETED, { ...checkoutProps, order_id: response.razorpay_order_id });
-          try {
-            const result = await api.verifyPayment({
-              razorpay_order_id: response.razorpay_order_id,
-              razorpay_payment_id: response.razorpay_payment_id,
-              razorpay_signature: response.razorpay_signature,
-              applicationId,
-            });
-
-            if (result.success) {
-              try {
-                await api.createEnrollment({
-                  cohortId: cohort.id,
-                  cohortSlug: cohort.slug,
-                  paymentId: response.razorpay_payment_id,
-                  orderId: response.razorpay_order_id,
-                  amount: selectedPlan.total,
-                });
-              } catch (e) {
-                console.error("Failed to create enrollment:", e);
-              }
-              setPaymentStatus('success');
-            } else {
-              track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "verification" });
-              setPaymentStatus('failed');
-              setErrorMessage('Payment verification failed');
-            }
-          } catch (error) {
-            track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "verification" });
-            setPaymentStatus('failed');
-            setErrorMessage('Payment verification failed');
-          }
-        },
-        modal: {
-          ondismiss: () => {
-            track(AnalyticsEvent.CHECKOUT_DISMISSED, checkoutProps);
-            setPaymentStatus('cancelled');
-          },
-          confirm_close: true,
-          escape: true,
-          animation: true,
-          backdropclose: false,
-        },
-        prefill: {
-          name: user.name,
-          email: user.email,
-          contact: user.phone || "",
-        },
-        readonly: {
-          email: true,
-          contact: !!user.phone,
-        },
-        theme: {
-          color: "#a855f7", // Match primary purple
-        },
-      };
-
-      const rzp = new (window as any).Razorpay(options);
-      rzp.open();
-      track(AnalyticsEvent.CHECKOUT_OPENED, checkoutProps);
+      await api.createEnrollment({ cohortId: cohort.id, cohortSlug: cohort.slug });
+      track(AnalyticsEvent.CHECKOUT_COMPLETED, checkoutProps);
+      setStatus('success');
     } catch (error) {
-      track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "order_creation" });
-      setPaymentStatus('failed');
-      setErrorMessage('Failed to create order. Please try again.');
+      track(AnalyticsEvent.CHECKOUT_FAILED, { ...checkoutProps, stage: "enrollment" });
+      setStatus('failed');
+      setErrorMessage(error instanceof Error ? error.message : 'Enrollment failed. Please try again.');
     }
   };
 
-  const handleRetry = () => {
-    setPaymentStatus('idle');
-    setErrorMessage("");
-  };
-
-  // Modal card styles for different states
   const modalCardBase = "max-w-md w-full bg-gradient-to-br from-gray-900 to-black rounded-2xl backdrop-blur-sm";
   const successGlow = "border border-green-500/30 shadow-[0_0_50px_rgba(34,197,94,0.2)]";
   const errorGlow = "border border-red-500/30 shadow-[0_0_50px_rgba(239,68,68,0.2)]";
-  const warningGlow = "border border-orange-500/30 shadow-[0_0_50px_rgba(249,115,22,0.2)]";
   const primaryGlow = "border border-primary/30 shadow-[0_0_50px_rgba(168,85,247,0.2)]";
 
-  // Status screens
-  if (paymentStatus === 'success') {
+  if (status === 'success') {
     return (
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div className={cn(modalCardBase, successGlow)}>
@@ -965,44 +861,28 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
             <div className="w-20 h-20 bg-green-500/20 rounded-full flex items-center justify-center mx-auto mb-6 ring-1 ring-green-500/30">
               <CheckCircle className="w-12 h-12 text-green-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-4 text-white">Payment Successful!</h2>
-            <p className="text-gray-400 mb-6">
-              Welcome to {cohort.name}! Check your email for further instructions.
-            </p>
-            <Button onClick={onClose} className="w-full">
-              Continue
-            </Button>
+            <h2 className="text-2xl font-bold mb-4 text-white">You're enrolled!</h2>
+            <p className="text-gray-400 mb-6">Welcome to {cohort.name}!</p>
+            <Button onClick={onClose} className="w-full">Continue</Button>
           </div>
         </div>
       </div>
     );
   }
 
-  if (paymentStatus === 'failed' || paymentStatus === 'cancelled') {
-    const isCancelled = paymentStatus === 'cancelled';
+  if (status === 'failed') {
     return (
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
-        <div className={cn(modalCardBase, isCancelled ? warningGlow : errorGlow)}>
+        <div className={cn(modalCardBase, errorGlow)}>
           <div className="py-8 px-6 text-center">
-            <div className={cn(
-              "w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ring-1",
-              isCancelled ? "bg-orange-500/20 ring-orange-500/30" : "bg-red-500/20 ring-red-500/30"
-            )}>
-              <XCircle className={cn("w-12 h-12", isCancelled ? "text-orange-500" : "text-red-500")} />
+            <div className="w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ring-1 bg-red-500/20 ring-red-500/30">
+              <XCircle className="w-12 h-12 text-red-500" />
             </div>
-            <h2 className="text-2xl font-bold mb-4 text-white">
-              {isCancelled ? 'Payment Cancelled' : 'Payment Failed'}
-            </h2>
-            <p className="text-gray-400 mb-6">
-              {errorMessage || 'Your payment was not completed. Please try again.'}
-            </p>
+            <h2 className="text-2xl font-bold mb-4 text-white">Enrollment Failed</h2>
+            <p className="text-gray-400 mb-6">{errorMessage}</p>
             <div className="flex gap-4">
-              <Button onClick={onClose} variant="secondary" className="flex-1">
-                Cancel
-              </Button>
-              <Button onClick={handleRetry} className="flex-1">
-                Try Again
-              </Button>
+              <Button onClick={onClose} variant="secondary" className="flex-1">Cancel</Button>
+              <Button onClick={() => setStatus('idle')} className="flex-1">Try Again</Button>
             </div>
           </div>
         </div>
@@ -1010,7 +890,7 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
     );
   }
 
-  if (paymentStatus === 'creating-order' || paymentStatus === 'processing-payment' || paymentStatus === 'verifying') {
+  if (status === 'enrolling') {
     return (
       <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-50 p-4">
         <div className={cn(modalCardBase, primaryGlow)}>
@@ -1018,98 +898,50 @@ function PaymentModal({ cohort, selectedPlan, user, isAuthenticated, onAuthRequi
             <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-6 ring-1 ring-primary/30">
               <Loader2 className="w-12 h-12 text-primary animate-spin" />
             </div>
-            <h2 className="text-2xl font-bold mb-4 text-white">
-              {paymentStatus === 'creating-order' && 'Creating Order...'}
-              {paymentStatus === 'processing-payment' && 'Processing Payment...'}
-              {paymentStatus === 'verifying' && 'Verifying Payment...'}
-            </h2>
-            <p className="text-gray-400">
-              Please do not close this window.
-            </p>
+            <h2 className="text-2xl font-bold mb-4 text-white">Enrolling...</h2>
           </div>
         </div>
       </div>
     );
   }
 
-  // Confirmation screen
   return (
     <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-start sm:items-center justify-center z-50 p-4 overflow-y-auto">
       <div className={cn("max-w-lg w-full bg-gradient-to-br from-gray-900 to-black rounded-2xl my-auto", primaryGlow)}>
         <div className="flex items-center justify-between p-6 border-b border-white/10">
-          <h2 className="text-xl font-bold text-white">Confirm Your Order</h2>
-          <button onClick={onClose} className="text-gray-400 hover:text-white transition">
+          <h2 className="text-xl font-bold text-white">Confirm Enrollment</h2>
+          <button onClick={onClose} className="text-gray-400 hover:text-white transition" aria-label="Close">
             <X className="w-6 h-6" />
           </button>
         </div>
-
         <div className="p-6">
-          {/* Course Info */}
           <div className="flex items-start gap-4 mb-6 pb-6 border-b border-white/10">
-            <img
-              src={cohort.image}
-              alt={cohort.name}
-              className="w-20 h-14 object-cover rounded-lg ring-1 ring-white/10"
-            />
+            <img src={cohort.image} alt={cohort.name} className="w-20 h-14 object-cover rounded-lg ring-1 ring-white/10" />
             <div>
               <h3 className="font-semibold text-white">{cohort.name}</h3>
               <p className="text-sm text-gray-400">{cohort.duration}</p>
-              {/* <p className="text-sm text-gray-400">{cohort.duration} • {cohort.level}</p> */}
+              <p className="text-sm text-gray-400">{selectedPlan.name}</p>
             </div>
           </div>
-
-          {/* User Info */}
-          <div className="mb-6 pb-6 border-b border-white/10">
-            <h4 className="text-sm font-medium text-gray-400 mb-3">Billing Details</h4>
-            {isAuthenticated && user ? (
-              <div className="space-y-2">
-                <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-gray-400 flex-shrink-0">Name</span>
-                  <span className="text-white text-right truncate">{user.name}</span>
-                </div>
-                <div className="flex justify-between gap-3 text-sm">
-                  <span className="text-gray-400 flex-shrink-0">Email</span>
-                  <span className="text-white text-right break-all">{user.email}</span>
-                </div>
-                {user.phone && (
-                  <div className="flex justify-between gap-3 text-sm">
-                    <span className="text-gray-400 flex-shrink-0">Phone</span>
-                    <span className="text-white text-right">{user.phone}</span>
-                  </div>
-                )}
+          {isAuthenticated && user ? (
+            <div className="mb-6 space-y-2 text-sm">
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-400">Name</span>
+                <span className="text-white text-right truncate">{user.name}</span>
               </div>
-            ) : (
-              <div className="bg-white/5 rounded-xl p-4 text-center border border-white/10">
-                <p className="text-sm text-gray-300 mb-2">Sign in to complete your purchase</p>
-                <p className="text-xs text-gray-500">You'll be prompted to sign in when you proceed</p>
-              </div>
-            )}
-          </div>
-
-          {/* Order Summary */}
-          <div className="mb-6">
-            <h4 className="text-sm font-medium text-gray-400 mb-3">Order Summary</h4>
-            <div className="bg-white/5 rounded-xl p-4 space-y-3 border border-white/10">
-              <div className="flex justify-between">
-                <span className="text-gray-400">{selectedPlan.name}</span>
-                <span className="text-white">₹{(selectedPlan.price || selectedPlan.pricePerMonth)?.toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-gray-400">GST (18%)</span>
-                <span className="text-white">₹{Math.round((selectedPlan.price || selectedPlan.pricePerMonth || 0) * 0.18).toLocaleString()}</span>
-              </div>
-              <div className="flex justify-between pt-3 border-t border-white/10">
-                <span className="font-semibold text-white">Total</span>
-                <span className="text-xl font-bold text-primary">₹{selectedPlan.total.toLocaleString()}</span>
+              <div className="flex justify-between gap-3">
+                <span className="text-gray-400">Email</span>
+                <span className="text-white text-right break-all">{user.email}</span>
               </div>
             </div>
-          </div>
-
-          {/* CTA */}
-          <Button onClick={handleConfirmPayment} className="w-full" size="lg" glow>
-            {isAuthenticated ? `Confirm & Pay ₹${selectedPlan.total.toLocaleString()}` : `Sign In & Pay ₹${selectedPlan.total.toLocaleString()}`}
+          ) : (
+            <div className="mb-6 bg-white/5 rounded-xl p-4 text-center border border-white/10">
+              <p className="text-sm text-gray-300">Sign in to enroll</p>
+            </div>
+          )}
+          <Button onClick={handleConfirm} className="w-full" size="lg" glow>
+            {isAuthenticated ? 'Confirm Enrollment' : 'Sign In & Enroll'}
           </Button>
-
           <p className="text-xs text-gray-500 text-center mt-4">
             By proceeding, you agree to our Terms of Service and Privacy Policy.
           </p>

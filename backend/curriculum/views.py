@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status

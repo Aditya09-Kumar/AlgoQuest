@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useEffect, useState } from "react";
 import { CheckCircle2, Download, Lightbulb, Loader2, Lock, Send, Droplet, Terminal } from "lucide-react";
 import { Modal, Button } from "~/components/ui";

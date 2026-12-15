@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState, useEffect } from "react";
 import { Link, useParams, useNavigate } from "react-router";
 import { useAuth } from "~/lib/auth";

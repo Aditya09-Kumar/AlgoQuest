@@ -60,7 +60,7 @@ function renderModal(props: Partial<React.ComponentProps<typeof DeviceBlockedMod
   const defaultProps = {
     isOpen: true,
     onClose: vi.fn(),
-    supportEmail: "support@algouniversity.com",
+    supportEmail: "support@example.com",
     canSubmitTransferRequest: true,
     transferTicket: "ticket-12345",
     ...props,
@@ -91,11 +91,11 @@ describe("DeviceBlockedModal", () => {
       screen.getByText(/Your account is already registered on another device/i)
     ).toBeInTheDocument();
     
-    const mailLink = screen.getByRole("link", { name: /support@algouniversity.com/i });
+    const mailLink = screen.getByRole("link", { name: /support@example.com/i });
     expect(mailLink).toBeInTheDocument();
     expect(mailLink).toHaveAttribute(
       "href",
-      "mailto:support@algouniversity.com?subject=Device%20Deregistration%20Request"
+      "mailto:support@example.com?subject=Device%20Deregistration%20Request"
     );
   });
 

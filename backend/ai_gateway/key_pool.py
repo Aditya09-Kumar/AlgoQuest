@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 """Round-robin pool over multiple API keys for one AI provider.
 """
 import hashlib

@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 
 import logging
 from typing import Any, Optional
@@ -75,7 +77,7 @@ def identify(user: Any, extra: Optional[dict] = None) -> None:
             'role': 'staff' if getattr(user, 'is_staff', False) else 'student',
             'date_joined': user.date_joined.isoformat() if getattr(user, 'date_joined', None) else None,
         }
-        if getattr(settings, 'POSTHOG_IDENTIFY_PII', True):
+        if getattr(settings, 'POSTHOG_IDENTIFY_PII', False):
             props['email'] = user.email
             props['name'] = user.get_full_name() or user.username
         props.update(extra or {})

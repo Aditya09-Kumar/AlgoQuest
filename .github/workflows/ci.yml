@@ -150,7 +150,7 @@ jobs:
         working-directory: testing/e2e
         env:
           BASE_URL: http://localhost:3000
-          TEST_USER_EMAIL: testuser@algoelevate.ai
+          TEST_USER_EMAIL: testuser@example.com
           TEST_USER_PASSWORD: TestPass123!
           TEST_COHORT_SLUG: system-design
         run: npm test

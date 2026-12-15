@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 /** Display metadata for DisplayStatus — shared by node, connector, and details panel. */
 import { CheckCircle, PlayCircle, CircleDot, Circle, type LucideIcon } from "lucide-react";
 import type { ModuleStatus } from "~/lib/roadmap";

@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { AnimatedCounter } from "~/components/animations";
@@ -17,22 +19,22 @@ interface StatsStripProps {
 export function StatsStrip({ stats }: StatsStripProps) {
   const items = [
     {
-      value: 20000,
+      value: 1000,
       suffix: "+",
       label: "Students Enrolled",
     },
     {
-      value: 98,
+      value: 90,
       suffix: "%",
       label: "Completion Rate",
     },
     {
-      value: 196,
+      value: 10,
       suffix: "+",
       label: "Companies Hiring",
     },
     {
-      value: 4.6,
+      value: 4.5,
       suffix: "/5",
       label: "Learner Rating",
       decimals: 1,

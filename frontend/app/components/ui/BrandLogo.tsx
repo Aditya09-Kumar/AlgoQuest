@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { cn } from "~/lib/utils";
 
 // Trimmed, transparent artwork (aspect ratio 1333:343). "on-dark" is the

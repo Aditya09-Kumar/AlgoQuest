@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django import forms
 from django.contrib import admin
 from django.utils.safestring import mark_safe

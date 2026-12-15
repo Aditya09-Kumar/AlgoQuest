@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useEffect, useState } from "react";
@@ -18,26 +20,23 @@ interface LogoMarqueeProps {
   twoRows?: boolean;
 }
 
-// Default logos matching the companies in vsl.ts
+// Placeholder logos. Real logos come from the CompanyLogo model via the API.
 const defaultLogosRow1: Logo[] = [
-  { name: "Netflix", logo: "https://upload.wikimedia.org/wikipedia/commons/0/08/Netflix_2015_logo.svg" },
-  { name: "Google", logo: "https://upload.wikimedia.org/wikipedia/commons/2/2f/Google_2015_logo.svg" },
-  { name: "Amazon", logo: "https://upload.wikimedia.org/wikipedia/commons/a/a9/Amazon_logo.svg" },
-  { name: "Microsoft", logo: "https://upload.wikimedia.org/wikipedia/commons/4/44/Microsoft_logo.svg" },
-  { name: "Uber", logo: "https://upload.wikimedia.org/wikipedia/commons/c/cc/Uber_logo_2018.png" },
-  { name: "Adobe", logo: "https://upload.wikimedia.org/wikipedia/commons/8/8d/Adobe_Corporate_Logo.png" },
-  { name: "LinkedIn", logo: "https://upload.wikimedia.org/wikipedia/commons/0/01/LinkedIn_Logo.svg" },
-  { name: "PayPal", logo: "https://upload.wikimedia.org/wikipedia/commons/b/b5/PayPal.svg" },
+  { name: "Company A", logo: "https://placehold.co/160x60?text=Company+A" },
+  { name: "Company B", logo: "https://placehold.co/160x60?text=Company+B" },
+  { name: "Company C", logo: "https://placehold.co/160x60?text=Company+C" },
+  { name: "Company D", logo: "https://placehold.co/160x60?text=Company+D" },
+  { name: "Company E", logo: "https://placehold.co/160x60?text=Company+E" },
+  { name: "Company F", logo: "https://placehold.co/160x60?text=Company+F" },
 ];
 
 const defaultLogosRow2: Logo[] = [
-  { name: "Meta", logo: "https://upload.wikimedia.org/wikipedia/commons/0/05/Facebook_Logo_%282019%29.png" },
-  { name: "Atlassian", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Atlassian-logo.svg/1280px-Atlassian-logo.svg.png" },
-  { name: "Qualcomm", logo: "https://upload.wikimedia.org/wikipedia/commons/f/fc/Qualcomm-Logo.svg" },
-  { name: "IBM", logo: "https://upload.wikimedia.org/wikipedia/commons/thumb/5/51/IBM_logo.svg/960px-IBM_logo.svg.png" },
-  { name: "Walmart", logo: "https://upload.wikimedia.org/wikipedia/commons/b/b1/Walmart_logo_%282008%29.svg" },
-  { name: "Dream11", logo: "https://upload.wikimedia.org/wikipedia/commons/e/e9/Dream11_Logo_2023.png" },
-  { name: "Groww", logo: "https://groww.in/groww-logo-270.png" },
+  { name: "Company G", logo: "https://placehold.co/160x60?text=Company+G" },
+  { name: "Company H", logo: "https://placehold.co/160x60?text=Company+H" },
+  { name: "Company I", logo: "https://placehold.co/160x60?text=Company+I" },
+  { name: "Company J", logo: "https://placehold.co/160x60?text=Company+J" },
+  { name: "Company K", logo: "https://placehold.co/160x60?text=Company+K" },
+  { name: "Company L", logo: "https://placehold.co/160x60?text=Company+L" },
 ];
 
 // Optical normalisation: every logo gets the same visual "weight" (area),

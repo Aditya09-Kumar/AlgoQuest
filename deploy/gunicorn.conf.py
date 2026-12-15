@@ -1,4 +1,6 @@
-# AlgoUniversity Elevate - Gunicorn Configuration
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
+# AlgoQuest - Gunicorn Configuration
 # This file is used by the gunicorn service
 
 import multiprocessing
@@ -16,7 +18,7 @@ timeout = 180
 keepalive = 2
 
 # Process naming
-proc_name = "algoelevate-backend"
+proc_name = "algoquest-backend"
 
 # Server mechanics
 daemon = False

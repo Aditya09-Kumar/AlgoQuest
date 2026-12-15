@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -51,9 +53,7 @@ def enrollments_view(request):
             enrollment = Enrollment.objects.create(
                 user=request.user,
                 cohort=cohort,
-                payment_id=serializer.validated_data.get('paymentId', ''),
-                order_id=serializer.validated_data.get('orderId', ''),
-                amount=serializer.validated_data['amount'],
+                amount=0,
                 status='active'
             )
 
@@ -68,10 +68,6 @@ def enrollments_view(request):
                 properties={
                     'cohort_id': cohort.id,
                     'cohort_slug': cohort.slug,
-                    'order_id': enrollment.order_id,
-                    'payment_id': enrollment.payment_id,
-                    'revenue': float(enrollment.amount),
-                    'currency': 'INR',
                 },
                 groups={'cohort': cohort.slug},
             )

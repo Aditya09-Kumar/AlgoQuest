@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 
 import type { PostHog } from "posthog-js";
 
@@ -5,7 +7,7 @@ const POSTHOG_KEY = import.meta.env.VITE_POSTHOG_KEY as string | undefined;
 
 const POSTHOG_HOST = (import.meta.env.VITE_POSTHOG_HOST as string | undefined) || "https://us.i.posthog.com";
 const POSTHOG_UI_HOST = (import.meta.env.VITE_POSTHOG_UI_HOST as string | undefined) || "https://us.posthog.com";
-const RECORDINGS_ENABLED = (import.meta.env.VITE_POSTHOG_RECORDINGS as string | undefined) !== "false";
+const RECORDINGS_ENABLED = (import.meta.env.VITE_POSTHOG_RECORDINGS as string | undefined) === "true";
 
 /** Event catalogue (object_action, snake_case, past tense). Keep in sync with backend/analytics/events.py. */
 export const AnalyticsEvent = {

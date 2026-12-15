@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django.core.management.base import BaseCommand
 from cohorts.models import Cohort, PricingPlan
 from content.models import (

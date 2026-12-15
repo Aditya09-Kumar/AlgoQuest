@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { type RouteConfig, index, route } from "@react-router/dev/routes";
 
 export default [

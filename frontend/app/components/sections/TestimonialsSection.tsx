@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 "use client";
 
 import { useState, useEffect } from "react";
@@ -19,35 +21,19 @@ interface Testimonial {
 const testimonials: Testimonial[] = [
   {
     id: 1,
-    name: "Sarah Chen",
-    role: "Senior Software Engineer",
-    company: "Google",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=sarah",
-    content: "The AI Engineering cohort completely transformed my understanding of LLMs. Within 3 months of completing the program, I landed my dream job at Google.",
+    name: "Sample Learner A",
+    role: "Software Engineer",
+    company: "Example Co.",
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=a",
+    content: "Sample testimonial. Replace this placeholder text with feedback from your own learners.",
   },
   {
     id: 2,
-    name: "Rahul Sharma",
-    role: "Tech Lead",
-    company: "Microsoft",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=rahul",
-    content: "The System Design cohort gave me the confidence to tackle any architecture challenge. The mentors were incredibly knowledgeable and supportive.",
-  },
-  {
-    id: 3,
-    name: "Emily Rodriguez",
-    role: "ML Engineer",
-    company: "Meta",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=emily",
-    content: "Best investment in my career. The hands-on projects and peer learning environment pushed me to achieve things I never thought possible.",
-  },
-  {
-    id: 4,
-    name: "Alex Kim",
-    role: "Staff Engineer",
-    company: "Stripe",
-    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=alex",
-    content: "The curriculum is incredibly well-structured. I went from junior developer to staff engineer in just 18 months after completing the program.",
+    name: "Sample Learner B",
+    role: "Data Engineer",
+    company: "Example Co.",
+    image: "https://api.dicebear.com/7.x/avataaars/svg?seed=b",
+    content: "Sample testimonial. This is placeholder content and not a real learner's review.",
   },
 ];
 

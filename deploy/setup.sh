@@ -1,5 +1,7 @@
 #!/bin/bash
-# AlgoUniversity Elevate - Initial Server Setup Script
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
+# AlgoQuest - Initial Server Setup Script
 # Run this once on a fresh Azure VM (Ubuntu 22.04)
 #
 # Usage: sudo bash deploy/setup.sh
@@ -26,7 +28,7 @@ fi
 APP_DIR="/home/appuser/AlgoQuest-LMS"
 APP_USER="${SUDO_USER:-appuser}"
 
-log "Starting AlgoUniversity Elevate server setup..."
+log "Starting AlgoQuest server setup..."
 
 # ===================
 # System Updates

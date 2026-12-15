@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 /**
  * API Client for the Cohort App
  *
@@ -93,19 +95,6 @@ interface CohortResponse {
   pricingPlans: PricingPlan[];
 }
 
-interface OrderResponse {
-  orderId: string;
-  amount: number;
-  currency: string;
-  applicationId: string;
-}
-
-interface PaymentVerifyResponse {
-  success: boolean;
-  message: string;
-  paymentId?: string;
-}
-
 // Auth types
 export interface User {
   id: string;
@@ -149,8 +138,6 @@ export interface Enrollment {
   userId: string;
   cohortId: string;
   cohortSlug: string;
-  paymentId?: string;
-  orderId?: string;
   amount: number;
   status: "pending" | "active" | "completed" | "refunded";
   enrolledAt: string;
@@ -427,40 +414,6 @@ export const api = {
     return apiFetch<CohortResponse>(`/api/cohorts/${slug}`);
   },
 
-  /**
-   * Create a payment order
-   * Note: This uses the existing Razorpay integration
-   */
-  async createOrder(data: {
-    name: string;
-    email: string;
-    phone: string;
-    cohortId: string;
-    paymentPlan: string;
-    amount: number;
-  }): Promise<OrderResponse> {
-    return apiFetch<OrderResponse>("/api/order", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-  },
-
-  /**
-   * Verify payment after Razorpay callback
-   * Note: This uses the existing Razorpay integration
-   */
-  async verifyPayment(data: {
-    razorpay_order_id: string;
-    razorpay_payment_id: string;
-    razorpay_signature: string;
-    applicationId: string;
-  }): Promise<PaymentVerifyResponse> {
-    return apiFetch<PaymentVerifyResponse>("/api/payment/verify", {
-      method: "POST",
-      body: JSON.stringify(data),
-    });
-  },
-
   // Auth methods
 
   /**
@@ -596,9 +549,6 @@ export const api = {
   async createEnrollment(data: {
     cohortId: string;
     cohortSlug: string;
-    paymentId?: string;
-    orderId?: string;
-    amount: number;
   }): Promise<{ enrollment: Enrollment }> {
     const token = typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
     if (!token) {
@@ -1505,8 +1455,6 @@ export type {
   PricingPlan,
   CohortsResponse,
   CohortResponse,
-  OrderResponse,
-  PaymentVerifyResponse,
 };
 
 // ── Showcase types ────────────────────────────────────────────────────────────

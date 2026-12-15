@@ -1,4 +1,4 @@
-# AlgoUniversity Elevate - Development Commands
+# AlgoQuest - Development Commands
 
 .PHONY: help install install-backend install-frontend dev dev-backend dev-frontend redis db-create db-migrate db-seed lint test clean
 

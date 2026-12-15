@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useMemo } from "react";
 import { MODULE_STATUS_META, type DisplayStatus } from "~/lib/roadmapStatus";
 

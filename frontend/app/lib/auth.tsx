@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { createContext, useContext, useState, useEffect, useCallback, type ReactNode } from "react";
 import { api, type User } from "~/lib/api";
 import { getDeviceIdentity } from "~/lib/device";

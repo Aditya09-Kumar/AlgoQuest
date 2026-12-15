@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useNavigate, useSearchParams, Link } from "react-router";
 import { LoginForm } from "~/components/auth";
 import { useAuth } from "~/lib/auth";

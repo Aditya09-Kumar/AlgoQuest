@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 import datetime
 from django.db.models.signals import post_save
 from django.dispatch import receiver

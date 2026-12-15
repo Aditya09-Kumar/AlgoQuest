@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useState } from "react";
 import { Link, useLoaderData } from "react-router";
 import { motion, AnimatePresence } from "motion/react";
@@ -24,7 +26,7 @@ export function meta() {
   ];
 }
 
-const categories = ["All", "Program", "Payments", "Support", "Career"] as const;
+const categories = ["All", "Program", "Support", "Career"] as const;
 type Category = (typeof categories)[number];
 
 interface FAQ {
@@ -67,32 +69,6 @@ const fallbackFaqs: FAQ[] = [
       "You get lifetime access to all recorded sessions, notes, and resources from your cohort. New content and updates are included at no extra cost.",
   },
 
-  // Payments
-  {
-    category: "Payments",
-    question: "What payment options are available?",
-    answer:
-      "We offer three options: Pay Upfront (best value, one-time payment), Monthly EMI (split across instalments), and Starter Access (2-week trial with limited content). All prices are inclusive of 18% GST. Payments are processed securely via Razorpay.",
-  },
-  {
-    category: "Payments",
-    question: "Is there a refund policy?",
-    answer:
-      "Yes. We offer a 7-day no-questions-asked full refund policy on Upfront and EMI plans. If you're not satisfied within the first week, email us at contact@algoelevate.ai and we'll process your refund promptly. Starter Access (trial) is non-refundable.",
-  },
-  {
-    category: "Payments",
-    question: "Are there any scholarships or discounts available?",
-    answer:
-      "We occasionally run early bird offers and limited-time discounts — these are announced on the cohort page. We also offer referral discounts if you refer a friend who enrols.",
-  },
-  {
-    category: "Payments",
-    question: "Is my payment information secure?",
-    answer:
-      "All payments are processed through Razorpay, which is PCI-DSS compliant. We do not store your card details on our servers.",
-  },
-
   // Support
   {
     category: "Support",
@@ -110,7 +86,7 @@ const fallbackFaqs: FAQ[] = [
     category: "Support",
     question: "Can I pause the program if something comes up?",
     answer:
-      "Yes. You can defer to the next cohort batch if you need to pause due to personal or work circumstances. Reach out to us at contact@algoelevate.ai and we'll sort it out.",
+      "Yes. You can defer to the next cohort batch if you need to pause due to personal or work circumstances. Contact your program administrator and they'll sort it out.",
   },
 
   // Career
@@ -118,19 +94,13 @@ const fallbackFaqs: FAQ[] = [
     category: "Career",
     question: "What career outcomes can I expect?",
     answer:
-      "Our alumni have gone on to join companies like Google, Microsoft, Amazon, Flipkart, and many funded startups. We have an 85%+ placement rate with an average salary increase of 2–3x for active job seekers who complete the program.",
+      "This is sample FAQ text. Replace it with your own program's outcomes. Edit FAQs in the Django admin under Content > FAQs.",
   },
   {
     category: "Career",
     question: "Do you provide placement assistance?",
     answer:
-      "Yes. We offer resume reviews, mock interviews, LinkedIn profile optimisation, and direct referrals to our hiring partner network. Career support is included in all full cohort enrolments.",
-  },
-  {
-    category: "Career",
-    question: "Is this program recognised by employers?",
-    answer:
-      "AlgoUniversity is backed by Y Combinator and our certificates are recognised across the industry. Many of our hiring partners actively recruit from our alumni network.",
+      "This is sample FAQ text. Describe the career support your organisation offers, if any.",
   },
 ];
 
@@ -232,7 +202,7 @@ export default function FAQPage() {
                 Everything you need to know about our cohort programs.
                 Can't find your answer?{" "}
                 <a
-                  href="mailto:contact@algoelevate.ai"
+                  href="mailto:contact@example.com"
                   className="text-primary hover:underline"
                 >
                   Drop us a message.
@@ -311,7 +281,7 @@ export default function FAQPage() {
                 Our team typically responds within a few hours on weekdays.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <a href="mailto:contact@algoelevate.ai">
+                <a href="mailto:contact@example.com">
                   <Button variant="primary" size="lg" className="gap-2 w-full sm:w-auto">
                     <Mail className="w-4 h-4" />
                     Email Us
@@ -325,7 +295,7 @@ export default function FAQPage() {
                 </Link>
               </div>
               <p className="text-xs text-muted mt-6">
-                contact@algoelevate.ai &nbsp;·&nbsp; +91 8790191552
+                contact@example.com
               </p>
             </div>
           </ScrollReveal>

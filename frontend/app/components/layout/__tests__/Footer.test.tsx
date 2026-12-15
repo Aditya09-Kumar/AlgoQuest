@@ -29,8 +29,7 @@ describe("Footer Component", () => {
     expect(screen.queryByText("Cohort updates")).not.toBeInTheDocument();
 
     expect(screen.getByText("Contact")).toBeInTheDocument();
-    expect(screen.getByText("contact@algoelevate.ai")).toBeInTheDocument();
-    expect(screen.getByText("+91 8790191552")).toBeInTheDocument();
+    expect(screen.getByText("contact@example.com")).toBeInTheDocument();
 
     expect(screen.getByText(/2026 AlgoQuest/i)).toBeInTheDocument();
     expect(screen.getByText("Learn with purpose. Build with people.")).toBeInTheDocument();

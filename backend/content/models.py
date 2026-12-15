@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 from django.db import models
 
 
@@ -32,8 +34,8 @@ class LandingPageConfig(models.Model):
     guarantee_days = models.PositiveIntegerField(default=7)
 
     # Contact & Footer
-    contact_email = models.EmailField(default='contact@algoelevate.ai')
-    contact_phone = models.CharField(max_length=20, default='+91 8790191552')
+    contact_email = models.EmailField(default='contact@example.com')
+    contact_phone = models.CharField(max_length=20, default='')
     footer_tagline = models.CharField(
         max_length=200,
         default='5,000+ engineers trained. 85%+ placement rate.',

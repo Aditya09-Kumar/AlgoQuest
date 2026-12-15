@@ -1,4 +1,4 @@
-# AlgoUniversity Elevate - Production Deployment Guide
+# AlgoQuest - Production Deployment Guide
 
 Complete guide for deploying to Azure VM with Nginx, Gunicorn, and PM2.
 
@@ -59,11 +59,11 @@ pm2 status
 # Restart services
 sudo systemctl restart nginx
 sudo systemctl restart gunicorn
-pm2 restart algoelevate-frontend
+pm2 restart algoquest-frontend
 
 # View logs
 sudo journalctl -u gunicorn -f
-pm2 logs algoelevate-frontend
+pm2 logs algoquest-frontend
 sudo tail -f /var/log/nginx/error.log
 ```
 
@@ -79,7 +79,7 @@ python manage.py collectstatic --noinput
 cd /home/appuser/AlgoQuest-LMS/frontend
 npm install
 npm run build
-pm2 restart algoelevate-frontend
+pm2 restart algoquest-frontend
 ```
 
 ---
@@ -220,13 +220,13 @@ pm2 startup  # Follow the instructions it prints
 
 ```bash
 # Copy config
-sudo cp /home/appuser/AlgoQuest-LMS/deploy/nginx.conf /etc/nginx/sites-available/algoelevate
+sudo cp /home/appuser/AlgoQuest-LMS/deploy/nginx.conf /etc/nginx/sites-available/algoquest
 
 # Update domain name in config
-sudo nano /etc/nginx/sites-available/algoelevate
+sudo nano /etc/nginx/sites-available/algoquest
 
 # Enable site
-sudo ln -sf /etc/nginx/sites-available/algoelevate /etc/nginx/sites-enabled/
+sudo ln -sf /etc/nginx/sites-available/algoquest /etc/nginx/sites-enabled/
 sudo rm -f /etc/nginx/sites-enabled/default
 
 # Test and reload
@@ -298,7 +298,7 @@ sudo systemctl restart gunicorn
 cd ../frontend
 npm install
 npm run build
-pm2 restart algoelevate-frontend
+pm2 restart algoquest-frontend
 ```
 
 ---
@@ -319,7 +319,7 @@ sudo journalctl -u gunicorn -f
 sudo journalctl -u gunicorn --since "1 hour ago"
 
 # PM2/Frontend logs
-pm2 logs algoelevate-frontend --lines 100
+pm2 logs algoquest-frontend --lines 100
 
 # Nginx logs
 sudo tail -f /var/log/nginx/access.log
@@ -394,10 +394,10 @@ Upload new certificates for the target domain to `/home/appuser/AlgoQuest-LMS/ce
 ### 2. Update Nginx Config
 ```bash
 # Replace domain in nginx config
-sudo sed -i 's/dev.example.com/example.com/g' /etc/nginx/sites-available/algoelevate
+sudo sed -i 's/dev.example.com/example.com/g' /etc/nginx/sites-available/algoquest
 
 # For production, you may want www redirect too:
-sudo nano /etc/nginx/sites-available/algoelevate
+sudo nano /etc/nginx/sites-available/algoquest
 # Add: server_name example.com www.example.com;
 
 # Test and reload
@@ -414,7 +414,7 @@ sed -i 's/dev.example.com/example.com/g' .env.backend
 # Frontend (requires rebuild)
 sed -i 's/dev.example.com/example.com/g' .env.frontend
 cd frontend && npm run build
-pm2 restart algoelevate-frontend
+pm2 restart algoquest-frontend
 ```
 
 ---

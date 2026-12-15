@@ -1,3 +1,5 @@
+// Copyright 2026 AlgoUniversity YC S21
+// SPDX-License-Identifier: Apache-2.0
 import { useEffect, useRef, useCallback, useState } from "react";
 import { api } from "~/lib/api";
 import type { User } from "~/lib/api";

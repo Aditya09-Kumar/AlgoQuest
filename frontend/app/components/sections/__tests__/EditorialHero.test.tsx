@@ -25,7 +25,7 @@ describe("EditorialHero Component", () => {
     expect(screen.getByText("Learn by Building, Together")).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1 })).toBeInTheDocument();
     expect(screen.getByText(/Elevate Your Skills/i)).toBeInTheDocument();
-    expect(screen.getByText(/Learn from FAANG mentors in live cohorts/i)).toBeInTheDocument();
+    expect(screen.getByText(/Learn in live cohorts/i)).toBeInTheDocument();
 
     const exploreLink = screen.getByRole("link", { name: /Explore the cohorts/i });
     expect(exploreLink).toBeInTheDocument();

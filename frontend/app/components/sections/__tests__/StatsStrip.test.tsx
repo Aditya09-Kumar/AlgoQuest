@@ -18,10 +18,10 @@ describe("StatsStrip Component", () => {
     expect(screen.getByText("Companies Hiring")).toBeInTheDocument();
     expect(screen.getByText("Learner Rating")).toBeInTheDocument();
 
-    expect(screen.getByText("20000+")).toBeInTheDocument();
-    expect(screen.getByText("98%")).toBeInTheDocument();
-    expect(screen.getByText("196+")).toBeInTheDocument();
-    expect(screen.getByText("4.6/5")).toBeInTheDocument();
+    expect(screen.getByText("1000+")).toBeInTheDocument();
+    expect(screen.getByText("90%")).toBeInTheDocument();
+    expect(screen.getByText("10+")).toBeInTheDocument();
+    expect(screen.getByText("4.5/5")).toBeInTheDocument();
   });
 
   it("renders semantic section with accessible label", () => {

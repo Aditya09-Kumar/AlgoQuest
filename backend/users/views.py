@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 import logging
 import uuid
 from datetime import timedelta
@@ -7,11 +9,12 @@ from django.contrib.auth import authenticate, get_user_model
 from django.core.mail import get_connection, send_mail
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 
 from analytics import events, identify, track
+from config.throttling import AuthRateThrottle, OtpRateThrottle
 from devices.models import RefreshToken as DeviceRefreshToken
 from devices.models import hash_token
 from devices.views import (
@@ -49,6 +52,7 @@ User = get_user_model()
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
 def signup_view(request):
     """Register a new user, register their device (always first-time — a brand
     new account can never have a mismatch), and return a JWT access token plus
@@ -84,6 +88,7 @@ def signup_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
 def login_view(request):
     """Login and return JWT token. Locks account after 5 failed attempts for 24 hours."""
     serializer = LoginSerializer(data=request.data)
@@ -194,6 +199,7 @@ def me_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
 def forgot_password_view(request):
     email = request.data.get('email', '').strip()
     _SAFE_RESPONSE = Response(
@@ -228,11 +234,11 @@ def forgot_password_view(request):
     <tr><td align="center" style="padding:40px 16px;">
       <table width="480" cellpadding="0" cellspacing="0" style="background:#1a1a1a;border-radius:12px;overflow:hidden;">
         <tr><td style="padding:32px 40px 24px;">
-          <h1 style="margin:0 0 8px;font-size:22px;color:#ffffff;">AlgoElevate</h1>
+          <h1 style="margin:0 0 8px;font-size:22px;color:#ffffff;">AlgoUniversity</h1>
           <p style="margin:0 0 24px;font-size:14px;color:#888;">Password Reset Request</p>
           <p style="margin:0 0 16px;font-size:15px;">Hi {first_name},</p>
           <p style="margin:0 0 28px;font-size:15px;line-height:1.6;">
-            We received a request to reset your AlgoElevate password. Click the button below to choose a new one.
+            We received a request to reset your AlgoUniversity password. Click the button below to choose a new one.
           </p>
           <a href="{reset_url}"
              style="display:inline-block;padding:12px 28px;background:#6366f1;color:#ffffff;
@@ -251,7 +257,7 @@ def forgot_password_view(request):
 
     try:
         send_mail(
-            subject='Reset your AlgoElevate password',
+            subject='Reset your AlgoUniversity password',
             message=plain_body,
             from_email=settings.DEFAULT_FROM_EMAIL,
             recipient_list=[user.email],
@@ -266,6 +272,7 @@ def forgot_password_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
 def reset_password_view(request):
     token_str = request.data.get('token', '').strip()
     password = request.data.get('password', '')
@@ -354,6 +361,7 @@ def _send_otp_email(user, code):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([OtpRateThrottle])
 def request_otp_view(request):
     """Request a login OTP for an existing account. Always returns the same generic
     response regardless of whether the email exists, is locked, or is rate-limited,
@@ -407,6 +415,7 @@ def request_otp_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([OtpRateThrottle])
 def verify_otp_view(request):
     """Verify a login OTP and return the same JWT response as password login."""
     serializer = VerifyOTPSerializer(data=request.data)
@@ -483,7 +492,7 @@ def verify_otp_view(request):
 
 
 def _send_password_reset_otp_email(user, code):
-    """Send a password-reset OTP from the dedicated OTP mailbox (otp@algouniversity.com)."""
+    """Send a password-reset OTP from the dedicated OTP mailbox (the dedicated OTP mailbox)."""
     first_name = user.first_name or user.email.split('@')[0]
 
     plain_body = (
@@ -540,6 +549,7 @@ def _send_password_reset_otp_email(user, code):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([OtpRateThrottle])
 def password_reset_request_view(request):
     """Send a password-reset OTP to the registered email address.
     Always returns the same safe response to avoid leaking account existence."""
@@ -591,6 +601,7 @@ def password_reset_request_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([OtpRateThrottle])
 def password_reset_verify_otp_view(request):
     """Verify a password-reset OTP. On success, returns a short-lived reset_session_token
     (15 min) that the frontend must present to /password-reset/set-password."""
@@ -652,6 +663,7 @@ def password_reset_verify_otp_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([OtpRateThrottle])
 def password_reset_set_password_view(request):
     """Set a new password using a valid reset_session_token obtained after OTP verification.
     Revokes all device refresh tokens so the user must log in again with the new password."""
@@ -693,6 +705,7 @@ def password_reset_set_password_view(request):
 
 @api_view(['POST'])
 @permission_classes([AllowAny])
+@throttle_classes([AuthRateThrottle])
 def refresh_view(request):
     """Mint a new access token from the HttpOnly device refresh-token cookie.
     AllowAny because the cookie — not a Bearer header — is the credential here."""

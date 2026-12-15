@@ -1,3 +1,5 @@
+# Copyright 2026 AlgoUniversity YC S21
+# SPDX-License-Identifier: Apache-2.0
 
 
 # Auth
@@ -17,11 +19,7 @@ SESSION_REFRESH_FAILED = 'session_refresh_failed'
 DEVICE_LOGIN_BLOCKED = 'device_login_blocked'
 DEVICE_TRANSFER_REQUESTED = 'device_transfer_requested'
 
-# Commerce
-PAYMENT_ORDER_CREATED = 'payment_order_created'
-PAYMENT_ORDER_FAILED = 'payment_order_failed'
-PAYMENT_VERIFIED = 'payment_verified'
-PAYMENT_VERIFICATION_FAILED = 'payment_verification_failed'
+# Enrollment
 ENROLLMENT_CREATED = 'enrollment_created'
 
 # Learning

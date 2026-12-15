@@ -1,10 +1,13 @@
-from django.core.management.base import BaseCommand
+import os
+
+from django.conf import settings
+from django.core.management.base import BaseCommand, CommandError
 from django.contrib.auth import get_user_model
 
 User = get_user_model()
 
-TEST_EMAIL = "testuser@algoelevate.ai"
-TEST_PASSWORD = "TestPass123!"
+TEST_EMAIL = os.getenv("TEST_USER_EMAIL", "testuser@example.com")
+TEST_PASSWORD = os.getenv("TEST_USER_PASSWORD", "TestPass123!")
 TEST_NAME = "E2E Test User"
 TEST_COHORT_SLUG = "system-design"
 
@@ -12,7 +15,17 @@ TEST_COHORT_SLUG = "system-design"
 class Command(BaseCommand):
     help = "Seed test user + cohort data for e2e tests (idempotent — safe to run multiple times)"
 
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--i-know-this-creates-a-staff-user', action='store_true', dest='force',
+            help='Allow running with DEBUG=False. NEVER use this in production.',
+        )
+
     def handle(self, *args, **options):
+        if not settings.DEBUG and not options['force']:
+            raise CommandError(
+                'Refusing to create a staff test user with a known password when DEBUG is False.'
+            )
         self._seed_user()
         self._seed_cohort_data()
 
@@ -74,7 +87,7 @@ class Command(BaseCommand):
         # Enroll test user
         Enrollment.objects.get_or_create(
             user=user, cohort=cohort,
-            defaults={"amount": 0, "status": "active", "payment_id": "e2e_pay", "order_id": "e2e_order"},
+            defaults={"amount": 0, "status": "active"},
         )
         self.stdout.write(f"  Enrolled {TEST_EMAIL} in '{cohort.name}'")
 
