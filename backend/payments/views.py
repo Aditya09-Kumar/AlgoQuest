@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from analytics import events, track
 from .serializers import CreateOrderSerializer, VerifyPaymentSerializer
 
-# Import razorpay only if configured
+# Client stays None if razorpay is unavailable or unconfigured
 try:
     import razorpay
     razorpay_client = razorpay.Client(auth=(settings.RAZORPAY_KEY_ID, settings.RAZORPAY_KEY_SECRET))
@@ -22,7 +22,7 @@ except Exception:
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def create_order(request):
-    """Create a Razorpay order or return demo order."""
+    """Create a Razorpay order."""
     serializer = CreateOrderSerializer(data=request.data)
     if serializer.is_valid():
         amount = int(serializer.validated_data['amount'] * 100)  # Convert to paise
