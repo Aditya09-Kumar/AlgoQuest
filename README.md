@@ -1,3 +1,7 @@
+<p align="center">
+  <a href="https://www.algouniversity.com/"><img src="docs/assets/algouniversity-logo.webp" alt="AlgoUniversity, backed by Y Combinator" width="320"></a>
+</p>
+
 # AlgoQuest by AlgoUniversity YC S21
 
 An open-source, cohort-based learning platform (LMS). Browse programs, enroll, follow a curriculum with lessons, notes and quizzes, and track progress on a dashboard. Includes AI-generated flashcards and quizzes, a capture-the-flag arena and device-bound logins.
