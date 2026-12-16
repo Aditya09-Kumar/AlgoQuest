@@ -6,6 +6,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from cohorts.models import Cohort
+from enrollments.models import Enrollment
 from curriculum.models import Module, Lesson, Flashcard
 from users.models import User
 from ai_gateway.exceptions import AiGatewayError
@@ -21,6 +22,7 @@ class FlashcardsAPITests(APITestCase):
             description="Test Description",
             is_published=True
         )
+        Enrollment.objects.create(user=self.user, cohort=self.cohort, amount=0, status='active')
         self.url = reverse('generate-flashcards', args=[self.lesson.id])
         self.client.force_authenticate(user=self.user)
 
@@ -94,3 +96,19 @@ class FlashcardsAPITests(APITestCase):
         response = self.client.post(self.url)
         self.assertEqual(response.status_code, status.HTTP_503_SERVICE_UNAVAILABLE)
         self.assertEqual(Flashcard.objects.count(), 0)
+
+
+class AiEndpointsRequireEnrollmentTests(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username='outsider', email='out@example.com', password='password')
+        cohort = Cohort.objects.create(name="C", slug="c", price=0, original_price=0)
+        module = Module.objects.create(cohort=cohort, title="M", is_published=True)
+        self.lesson = Lesson.objects.create(module=module, title="L", is_published=True)
+        self.client.force_authenticate(user=self.user)
+
+    @patch('curriculum.views.generate_completion')
+    def test_unenrolled_user_gets_403_and_no_ai_call(self, mock_generate):
+        for name in ('generate-flashcards', 'generate-quiz', 'evaluate-quiz'):
+            res = self.client.post(reverse(name, args=[self.lesson.id]), {'answers': []}, format='json')
+            self.assertEqual(res.status_code, status.HTTP_403_FORBIDDEN, name)
+        mock_generate.assert_not_called()

@@ -187,6 +187,7 @@ REST_FRAMEWORK = {
     # Tests share one process-wide cache, so limits are lifted when testing.
     'DEFAULT_THROTTLE_RATES': {
         'auth': os.getenv('THROTTLE_AUTH', '30/min' if not _TESTING else '100000/min'),
+        'ai': os.getenv('THROTTLE_AI', '30/hour' if not _TESTING else '100000/hour'),
         'otp': os.getenv('THROTTLE_OTP', '10/min' if not _TESTING else '100000/min'),
     },
 }

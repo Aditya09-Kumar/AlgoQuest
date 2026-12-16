@@ -7,7 +7,7 @@ NOTE: counters live in Django's cache. The default per-process cache is not
 shared between gunicorn workers; configure a shared cache (e.g. Redis) in
 production for accurate limits.
 """
-from rest_framework.throttling import AnonRateThrottle
+from rest_framework.throttling import AnonRateThrottle, UserRateThrottle
 
 
 class AuthRateThrottle(AnonRateThrottle):
@@ -16,3 +16,8 @@ class AuthRateThrottle(AnonRateThrottle):
 
 class OtpRateThrottle(AnonRateThrottle):
     scope = 'otp'
+
+
+class AiRateThrottle(UserRateThrottle):
+    """Per-user limit on endpoints that call the paid AI gateway."""
+    scope = 'ai'

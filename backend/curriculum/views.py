@@ -3,7 +3,7 @@
 from django.db.models import Q
 from django.utils import timezone
 from rest_framework import status
-from rest_framework.decorators import api_view, permission_classes
+from rest_framework.decorators import api_view, permission_classes, throttle_classes
 from rest_framework.permissions import AllowAny, IsAdminUser, IsAuthenticated
 from rest_framework.response import Response
 
@@ -14,6 +14,7 @@ from batches.models import BatchEnrollment
 from progress.models import DailyActivity
 from ai_gateway.services import generate_completion
 from ai_gateway.exceptions import AiGatewayError
+from config.throttling import AiRateThrottle
 import json
 import logging
 from .models import Module, Lesson, ContentEvent, VideoNote, LessonPost, LessonReply, Flashcard, GeneratedQuizQuestion, GeneratedQuizAttempt
@@ -537,11 +538,15 @@ def search_index(request, cohort_slug):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([AiRateThrottle])
 def generate_flashcards(request, lesson_id):
     try:
         lesson = Lesson.objects.get(id=lesson_id, is_published=True)
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, lesson.module.cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
 
     # 1. Check if flashcards already exist for this user
     existing_flashcards = Flashcard.objects.filter(lesson=lesson, user=request.user).order_by('order')
@@ -692,6 +697,7 @@ def generate_flashcards(request, lesson_id):
 
 @api_view(['POST'])
 @permission_classes([IsAuthenticated])
+@throttle_classes([AiRateThrottle])
 def generate_quiz(request, lesson_id):
     """
     POST /api/curriculum/lessons/<lesson_id>/generate-quiz
@@ -708,6 +714,9 @@ def generate_quiz(request, lesson_id):
         lesson = Lesson.objects.get(id=lesson_id)
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, lesson.module.cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
 
     # 1. Deduplication: Return existing generated quiz for this user and lesson if available
     existing_questions = GeneratedQuizQuestion.objects.filter(user=request.user, lesson=lesson).order_by('order')
@@ -894,6 +903,9 @@ def evaluate_quiz(request, lesson_id):
         lesson = Lesson.objects.get(id=lesson_id)
     except Lesson.DoesNotExist:
         return Response({'error': 'Lesson not found'}, status=status.HTTP_404_NOT_FOUND)
+
+    if not _is_enrolled(request.user, lesson.module.cohort):
+        return Response({'error': 'Enrollment required'}, status=status.HTTP_403_FORBIDDEN)
 
     answers = request.data.get('answers', [])
     if not isinstance(answers, list):
