@@ -26,7 +26,7 @@ An open-source, cohort-based learning platform (LMS). Browse programs, enroll, f
 
 ![AlgoQuest architecture](docs/architecture.svg)
 
-A browser talks to nginx, which serves the React Router 7 frontend and proxies `/api` to the Django REST backend. The backend stores data in PostgreSQL (SQLite in dev) and calls out to the AI providers, PostHog and SMTP. The diagram is editable: open [`docs/architecture.excalidraw`](docs/architecture.excalidraw) at excalidraw.com.
+A browser talks to nginx, which serves the React Router 7 frontend and proxies `/api` to the Django REST backend. The backend stores data in PostgreSQL (SQLite in dev) and calls out to the AI providers, PostHog and SMTP.
 
 ## Prerequisites
 
