@@ -8,7 +8,7 @@ and personal attacks are not tolerated.
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainers at **swapnil@algouniversity.com**.
+Report unacceptable behaviour to the maintainers at **support@algouniversity.com**.
 All reports are reviewed and handled confidentially. Maintainers may remove,
 edit or reject contributions, and may ban contributors, as they judge
 appropriate.
