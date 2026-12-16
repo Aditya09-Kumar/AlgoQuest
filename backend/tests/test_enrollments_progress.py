@@ -93,6 +93,17 @@ class EnrollmentModelAndViewsTests(APITestCase):
         res_list_after = self.client.get(reverse("enrollments"))
         self.assertEqual(len(res_list_after.data["enrollments"]), 1)
 
+    def test_cannot_self_enroll_in_inactive_cohort(self):
+        self.client.force_authenticate(user=self.user)
+        self.cohort.is_active = False
+        self.cohort.save()
+        res = self.client.post(reverse("enrollments"), {
+            "cohortId": self.cohort.slug,
+            "cohortSlug": self.cohort.slug,
+        }, format="json")
+        self.assertEqual(res.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertFalse(Enrollment.objects.filter(user=self.user, cohort=self.cohort).exists())
+
     def test_enrollments_view_requires_authentication(self):
         res = self.client.get(reverse("enrollments"))
         self.assertEqual(res.status_code, status.HTTP_401_UNAUTHORIZED)

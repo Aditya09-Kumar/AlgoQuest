@@ -1,5 +1,6 @@
 # Copyright 2026 AlgoUniversity YC S21
 # SPDX-License-Identifier: Apache-2.0
+from django.db.models import F
 from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated, AllowAny
@@ -33,10 +34,12 @@ def enrollments_view(request):
 
             # cohortId can be either a slug or numeric ID
             try:
+                # Only active cohorts are open for self-enrollment.
+                active = Cohort.objects.filter(is_active=True)
                 if cohort_id.isdigit():
-                    cohort = Cohort.objects.get(id=cohort_id)
+                    cohort = active.get(id=cohort_id)
                 else:
-                    cohort = Cohort.objects.get(slug=cohort_id)
+                    cohort = active.get(slug=cohort_id)
             except Cohort.DoesNotExist:
                 return Response(
                     {'error': 'Cohort not found'},
@@ -58,8 +61,7 @@ def enrollments_view(request):
             )
 
             # Increment enrolled count
-            cohort.enrolled_count += 1
-            cohort.save()
+            Cohort.objects.filter(pk=cohort.pk).update(enrolled_count=F('enrolled_count') + 1)
 
             track(
                 events.ENROLLMENT_CREATED,
