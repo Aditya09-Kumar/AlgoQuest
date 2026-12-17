@@ -13,6 +13,14 @@ make db-migrate && make db-seed
 make dev
 ```
 
+## Claiming an issue
+
+Comment `/claim` on an issue to have it assigned to you. Open a PR that
+references it (e.g. `Fixes #123`) within **4 days**, or the issue is released
+automatically. An assigned issue cannot be claimed by someone else, and you
+can hold only **one** claimed issue at a time. Comment
+`/unclaim` to give it up early.
+
 ## Workflow
 
 1. Fork the repo and create a branch (`feat/...` or `fix/...`).
